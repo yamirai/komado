@@ -181,3 +181,15 @@ private func draft() -> AnswerDraft {
     let older = Data(#"{"questionID":"q","version":3,"optionID":"files"}"#.utf8)
     #expect(try JSONDecoder().decode(AnswerDraft.self, from: older).via == .app)
 }
+
+@Test func keepsOneClaudeDraftPerQuestion() throws {
+    let drafts = ClaudeDrafts(store: MemoryWaitingAnswerStore())
+    let first = try #require(AnswerDraft(questionID: "q", version: 3, card: choice, optionID: "files", note: "", via: .claudeDraft))
+    let second = try #require(AnswerDraft(questionID: "q", version: 3, card: choice, optionID: "files", note: "why", via: .claudeDraft))
+    try drafts.save(first)
+    try drafts.save(second)
+    #expect(drafts.all() == [second])
+    #expect(drafts.draft(for: "q")?.note == "why")
+    try drafts.remove("q")
+    #expect(drafts.all().isEmpty)
+}

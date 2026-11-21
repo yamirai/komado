@@ -27,6 +27,10 @@ final class AccountModel {
     private(set) var assets: AssetLoader
     /// Answers waiting out the undo window, for the signed-in user once /me has named them.
     private(set) var answers: AnswerQueue?
+    /// Answers Claude drafted for this user to confirm (spec 8.6).
+    private(set) var claudeDrafts: ClaudeDrafts?
+    /// Changed when a draft is saved or removed, so the inbox shows it.
+    var draftsChanged = 0
     /// Answers and requests handed to Claude Code sessions, for the signed-in user.
     private(set) var deliveries: Deliveries?
     /// The last answer the server refused, shown until the next decision or until dismissed.
@@ -99,6 +103,9 @@ final class AccountModel {
                         )
                         stranded = StrandedAnswers(announced: DefaultsIDSet("strandedAnswers", server: serverURL, userID: me.userId))
                         neglected = NeglectedQuestions(announced: DefaultsIDSet("neglectedQuestions", server: serverURL, userID: me.userId))
+                    }
+                    if claudeDrafts == nil {
+                        claudeDrafts = ClaudeDrafts(store: KeychainWaitingAnswerStore.drafts(server: serverURL, userID: me.userId))
                     }
                     if answers == nil {
                         let queue = makeAnswerQueue(for: me.userId)
@@ -178,8 +185,14 @@ final class AccountModel {
         sync = nil
         store = MemoryLocalStore()
         assets = AssetLoader(client: session.client)
-        if accountDeleted { await answers?.cancelAll() } else { await answers?.stop() }
+        if accountDeleted {
+            await answers?.cancelAll()
+            try? claudeDrafts?.removeAll()
+        } else {
+            await answers?.stop()
+        }
         answers = nil
+        claudeDrafts = nil
         deliveries = nil
         refusedAnswer = nil
         me = nil

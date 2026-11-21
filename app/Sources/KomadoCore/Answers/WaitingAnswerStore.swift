@@ -12,8 +12,13 @@ public protocol WaitingAnswerStore: Sendable {
 public struct KeychainWaitingAnswerStore: WaitingAnswerStore {
     let item: KeychainItem
 
-    public init(server: URL, userID: String) {
-        item = KeychainItem(service: "dev.komado.app.waiting-answers", account: "\(server.absoluteString) \(userID)")
+    public init(server: URL, userID: String, service: String = "dev.komado.app.waiting-answers") {
+        item = KeychainItem(service: service, account: "\(server.absoluteString) \(userID)")
+    }
+
+    /// Claude's drafts, kept apart from the answers waiting to be sent (spec 8.6).
+    public static func drafts(server: URL, userID: String) -> KeychainWaitingAnswerStore {
+        KeychainWaitingAnswerStore(server: server, userID: userID, service: "dev.komado.app.claude-drafts")
     }
 
     public func load() throws -> [AnswerDraft] {

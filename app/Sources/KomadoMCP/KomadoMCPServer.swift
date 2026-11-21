@@ -51,7 +51,8 @@ public enum KomadoMCPServer {
     static let answer = Tool(
         name: "komado_answer",
         description: """
-            Answer a question waiting for the user's decision, only when the user tells you to send it and             with the choice they made: optionId for a choice card, done for a task, a note for an open             question (a note may go with any). komado sends it after 10 seconds, during which the user can             undo it from the notification. Never answer on your own.
+            Answer a question waiting for the user's decision, only when the user tells you to send it and             with the choice they made: optionId for a choice card, done for a task, a note for an open             question (a note may go with any). komado sends it after 10 seconds, during which the user can             undo it from the notification. With draft: true it is saved for the user to confirm in the \
+            komado app instead. Never answer on your own.
             """,
         inputSchema: .object([
             "type": .string("object"),
@@ -59,6 +60,7 @@ public enum KomadoMCPServer {
                 "questionId": .object(["type": .string("string"), "description": .string("A question ID from komado_inbox")]),
                 "optionId": .object(["type": .string("string"), "description": .string("The option the user chose, for a choice card")]),
                 "note": .object(["type": .string("string"), "description": .string("The user's words, required for an open question")]),
+                "draft": .object(["type": .string("boolean"), "description": .string("Save it as a draft for the user to confirm")]),
             ]),
             "required": .array([.string("questionId")]),
         ])
@@ -204,6 +206,7 @@ public enum KomadoMCPServer {
                 for key in ["optionId", "note"] {
                     if let value = arguments[key]?.stringValue { params[key] = .string(value) }
                 }
+                if let draft = arguments["draft"]?.boolValue { params["draft"] = .bool(draft) }
                 return try callText("answer", params, connection)
             case cancel.name:
                 guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }

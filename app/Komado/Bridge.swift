@@ -194,8 +194,11 @@ struct BridgeMethods {
     /// An answer the user told Claude to send (spec 8.6): it waits out the undo window like one
     /// decided in the app, and the notification can take it back.
     private func answer(_ params: JSONValue?) async throws -> String {
-        guard let me = account.me?.userId, let answers = account.answers else { throw Self.signInFirst }
+        guard let me = account.me?.userId, let answers = account.answers, let drafts = account.claudeDrafts else {
+            throw Self.signInFirst
+        }
         guard let id = params?["questionId"]?.stringValue else { throw BridgeError.invalidParams }
+        let asDraft = params?["draft"]?.boolValue == true
         guard let question = Inbox.toYou(await account.store.questions(), me: me).first(where: { $0.id == id }),
             !(await answers.pendingIDs.contains(id))
         else {
@@ -207,15 +210,20 @@ struct BridgeMethods {
             card: question.card,
             optionID: params?["optionId"]?.stringValue,
             note: params?["note"]?.stringValue ?? "",
-            via: .claudeSession
+            via: asDraft ? .claudeDraft : .claudeSession
         ) else {
             throw BridgeError(
                 code: "invalid_answer",
                 message: "Give an optionId from the card for a choice, or a note for an open question."
             )
         }
-        await answers.submit(draft)
         let label = AnswerDraft.buttonLabel(card: question.card, optionID: draft.optionID)
+        if asDraft {
+            do { try drafts.save(draft) } catch { throw BridgeError(code: "not_saved", message: "The draft could not be saved.") }
+            account.draftsChanged += 1
+            return "Saved \"\(label)\" on \(id) as a draft. The user confirms, changes or discards it in the komado app."
+        }
+        await answers.submit(draft)
         account.notifyClaudeAnswer(question, label)
         await account.updateUnansweredCount()
         return "Sending \"\(label)\" on \(id) in 10 seconds. The user can undo it from the notification."
