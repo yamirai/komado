@@ -34,9 +34,14 @@ struct BridgeMethods {
         case "ask":
             guard account.me?.handle != nil else { throw Self.signInFirst }
             guard case .object(let params)? = request.params, let card = params["card"] else { throw BridgeError.badRequest }
+            guard case .string(let directory)? = params["directory"], directory.hasPrefix("/") else { throw BridgeError.badRequest }
             var sessionID: String?
             if case .string(let id)? = params["sessionId"] { sessionID = id }
-            let id = try await QuestionSender(client: account.session.client).send(card: card, sessionID: sessionID)
+            let id = try await QuestionSender(client: account.session.client).send(
+                card: card,
+                sessionID: sessionID,
+                directory: URL(fileURLWithPath: directory, isDirectory: true)
+            )
             // The new question shows under "From you" after the next sync.
             Task { try? await account.sync?.syncNow() }
             return .object(["questionId": .string(id)])

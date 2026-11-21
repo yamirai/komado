@@ -67,6 +67,7 @@ public enum KomadoMCPServer {
                 guard let card = arguments["card"] else { return failure("The card is missing.") }
                 var params: [String: JSONValue] = ["card": JSONValue(card).resolvingPaths(against: context.workingDirectory)]
                 if let session = context.sessionID { params["sessionId"] = .string(session) }
+                params["directory"] = .string(context.workingDirectory.standardizedFileURL.path)
                 let result = try connection.call("ask", params: .object(params))
                 guard case .object(let fields) = result, case .string(let id)? = fields["questionId"] else {
                     return failure("komado did not return a question ID.")

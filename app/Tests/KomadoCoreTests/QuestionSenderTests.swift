@@ -5,8 +5,15 @@ import Testing
 
 private let question = #"{"id":"qst_01J0000000000000000000000","threadId":"thr_01J0000000000000000000000","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":{"userId":"usr_01J0000000000000000000000","handle":"@a_user","displayName":"A","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#
 
-private func temporaryFile(_ name: String, _ bytes: [UInt8]) throws -> String {
-    let url = FileManager.default.temporaryDirectory.appending(path: "komado-\(UUID().uuidString)-\(name)")
+/// The session's working directory for these tests.
+private let project: URL = {
+    let url = FileManager.default.temporaryDirectory.appending(path: "komado-project-\(UUID().uuidString)")
+    try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+    return url
+}()
+
+private func temporaryFile(_ name: String, _ bytes: [UInt8], in directory: URL = project) throws -> String {
+    let url = directory.appending(path: "\(UUID().uuidString)-\(name)")
     try Data(bytes).write(to: url)
     return url.path
 }
@@ -45,7 +52,8 @@ private func card(_ extra: [String: JSONValue]) -> JSONValue {
             "explainer": .object(["path": .string(page)]),
             "evidence": .array([.object(["title": .string("Before"), "body": .string("b"), "image": .object(["path": .string(image)])])]),
         ]),
-        sessionID: "session-1"
+        sessionID: "session-1",
+        directory: project
     )
     #expect(id == "qst_01J0000000000000000000000")
     #expect(Set(uploads.value) == ["ok text/html", "ok image/png"])
@@ -61,7 +69,7 @@ private func card(_ extra: [String: JSONValue]) -> JSONValue {
     let text = try temporaryFile("notes.txt", Array("secret".utf8))
     let sender = QuestionSender(client: signedInSession(MockTransport { _, _ in (500, "") }).client) { _, _, _ in }
     await #expect(throws: QuestionSender.Failure.self) {
-        _ = try await sender.send(card: card(["explainer": .object(["path": .string(text)])]), sessionID: nil)
+        _ = try await sender.send(card: card(["explainer": .object(["path": .string(text)])]), sessionID: nil, directory: project)
     }
 }
 
@@ -71,6 +79,20 @@ private func card(_ extra: [String: JSONValue]) -> JSONValue {
     }
     let sender = QuestionSender(client: signedInSession(transport).client) { _, _, _ in }
     await #expect(throws: QuestionSender.Failure(message: "Invalid card: options: 2 to 4 for choice")) {
-        _ = try await sender.send(card: card([:]), sessionID: nil)
+        _ = try await sender.send(card: card([:]), sessionID: nil, directory: project)
+    }
+}
+
+@Test func readsOnlyFilesInsideTheProject() async throws {
+    let outside = FileManager.default.temporaryDirectory.appending(path: "komado-outside-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: outside, withIntermediateDirectories: true)
+    let secret = try temporaryFile("secret.html", Array("<p>key</p>".utf8), in: outside)
+    let link = project.appending(path: "\(UUID().uuidString)-link.html")
+    try FileManager.default.createSymbolicLink(atPath: link.path, withDestinationPath: secret)
+    let sender = QuestionSender(client: signedInSession(MockTransport { _, _ in (500, "") }).client) { _, _, _ in }
+    for path in [secret, link.path, project.path + "/../" + outside.lastPathComponent + "/x.html"] {
+        await #expect(throws: QuestionSender.Failure.self) {
+            _ = try await sender.send(card: card(["explainer": .object(["path": .string(path)])]), sessionID: nil, directory: project)
+        }
     }
 }

@@ -108,6 +108,7 @@ private final class Received: @unchecked Sendable {
     #expect(received.params == .object([
         "card": .object(["title": .string("Q"), "explainer": .object(["path": .string("/work/project/docs/page.html")])]),
         "sessionId": .string("session-9"),
+        "directory": .string("/work/project"),
     ]))
 
     let missing = try await client.callTool(name: "komado_ask", arguments: [:])

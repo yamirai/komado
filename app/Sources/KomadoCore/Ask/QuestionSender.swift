@@ -22,8 +22,9 @@ public struct QuestionSender: Sendable {
         self.upload = upload
     }
 
-    public func send(card: JSONValue, sessionID: String?) async throws -> String {
-        let resolved = try await replacingFiles(in: card, key: nil)
+    /// Files named in the card must be inside `directory`, the session's working directory (D-074).
+    public func send(card: JSONValue, sessionID: String?, directory: URL) async throws -> String {
+        let resolved = try await replacingFiles(in: card, key: nil, directory: directory)
         let parsed: Components.Schemas.QuestionCard
         do {
             parsed = try JSONDecoder().decode(Components.Schemas.QuestionCard.self, from: JSONEncoder().encode(resolved))
@@ -45,27 +46,31 @@ public struct QuestionSender: Sendable {
     /// Where a card holds a file: explainer, options[].image, options[].html, evidence[].image.
     static let assetKeys: Set<String> = ["explainer", "image", "html"]
 
-    private func replacingFiles(in value: JSONValue, key: String?) async throws -> JSONValue {
+    private func replacingFiles(in value: JSONValue, key: String?, directory: URL) async throws -> JSONValue {
         switch value {
         case .object(let fields):
             if let key, Self.assetKeys.contains(key), fields.count == 1, case .string(let path)? = fields["path"] {
-                return try await uploadFile(at: path)
+                return try await uploadFile(at: path, within: directory)
             }
             var replaced: [String: JSONValue] = [:]
-            for (name, field) in fields { replaced[name] = try await replacingFiles(in: field, key: name) }
+            for (name, field) in fields { replaced[name] = try await replacingFiles(in: field, key: name, directory: directory) }
             return .object(replaced)
         case .array(let items):
             var replaced: [JSONValue] = []
-            for item in items { replaced.append(try await replacingFiles(in: item, key: key)) }
+            for item in items { replaced.append(try await replacingFiles(in: item, key: key, directory: directory)) }
             return .array(replaced)
         default:
             return value
         }
     }
 
-    private func uploadFile(at path: String) async throws -> JSONValue {
+    private func uploadFile(at path: String, within directory: URL) async throws -> JSONValue {
         let file: AttachmentFile
-        do { file = try AttachmentFile(path: path) } catch let error as AttachmentFile.Failure { throw Failure(message: error.message) }
+        do {
+            file = try AttachmentFile(path: path, within: directory)
+        } catch let error as AttachmentFile.Failure {
+            throw Failure(message: error.message)
+        }
         let request: Components.Schemas.CreateAssetRequest
         switch file.kind {
         case .image:

@@ -19,9 +19,20 @@ public struct AttachmentFile: Equatable, Sendable {
         public let message: String
     }
 
-    public init(path: String) throws {
-        let url = URL(fileURLWithPath: path)
-        guard let data = try? Data(contentsOf: url) else { throw Failure(message: "Cannot read \(path)") }
+    /// Reads the file only if, with links resolved, it is a regular file inside `directory` (the
+    /// Claude Code session's working directory) and no larger than an attachment may be.
+    public init(path: String, within directory: URL) throws {
+        let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+        let root = directory.resolvingSymlinksInPath().path
+        guard url.path.hasPrefix(root.hasSuffix("/") ? root : root + "/") else {
+            throw Failure(message: "\(path) is outside the project directory; only files there can be attached")
+        }
+        let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
+        guard values?.isRegularFile == true, let size = values?.fileSize else { throw Failure(message: "Cannot read \(path)") }
+        guard size <= Self.maxImage else { throw Failure(message: "\(path) is larger than 5 MB") }
+        guard let handle = try? FileHandle(forReadingFrom: url),
+            let data = try? handle.read(upToCount: Self.maxImage + 1), data.count <= Self.maxImage
+        else { throw Failure(message: "Cannot read \(path)") }
         if let mediaType = Self.imageType(of: data) {
             guard data.count <= Self.maxImage else { throw Failure(message: "\(path) is larger than 5 MB") }
             (kind, self.mediaType) = (.image, mediaType)
