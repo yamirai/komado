@@ -2,7 +2,7 @@
 import { validateCreateAssetRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
 import type { Schemas } from "../contract";
-import { matchesMediaType } from "../assets/content";
+import { matchesMediaType, readAtMost } from "../assets/content";
 import { signedContentUrl, URL_SECONDS, verifySignature } from "../assets/signing";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { sha256Hex } from "../hash";
@@ -69,8 +69,17 @@ export function assetRoutes(deps: AppDeps) {
           `The file must be sent as ${asset.media_type}`,
         );
       }
-      const data = new Uint8Array(await c.req.arrayBuffer());
-      if (data.byteLength !== Number(asset.size)) {
+      // The declared size bounds what is read, so a large body cannot exhaust memory.
+      const declared = Number(asset.size);
+      const contentLength = c.req.header("content-length");
+      if (contentLength !== undefined && Number(contentLength) !== declared) {
+        throw new ProblemError(422, "wrong_size", "The file size does not match what was declared");
+      }
+      const data = await readAtMost(c.req.raw.body, declared);
+      if (!data) {
+        throw new ProblemError(413, "too_large", "The file is larger than what was declared");
+      }
+      if (data.byteLength !== declared) {
         throw new ProblemError(422, "wrong_size", "The file size does not match what was declared");
       }
       if ((await sha256Hex(data)) !== asset.sha256) {

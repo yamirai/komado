@@ -75,6 +75,17 @@ export function assetsContract(openDb: OpenDb): void {
       expect(response.status).toBe(422);
       expect(await response.json()).toMatchObject({ code });
     }
+    const tooLarge = await upload(created, new Uint8Array(html.byteLength + 1000));
+    expect(tooLarge.status).toBe(413);
+    expect(await tooLarge.json()).toMatchObject({ code: "too_large" });
+    const lying = await h.request(
+      "PUT",
+      pathOf(created.uploadUrl),
+      { "content-type": "text/html", "content-length": String(html.byteLength + 1) },
+      html,
+    );
+    expect(lying.status).toBe(422);
+
     const notPng = await declare(html, "image/png", "image");
     const fake = await upload(notPng, html);
     expect(fake.status).toBe(422);
