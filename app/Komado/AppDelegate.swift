@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let connections: ConnectionsModel
     let inbox: InboxModel
     let integration = IntegrationModel()
+    let sideWindow = SideWindowModel(mcpPath: Bundle.main.bundleURL.appending(path: "Contents/MacOS/komado-mcp").path)
     private var notifications: Notifications?
     private var bridge: BridgeServer?
 

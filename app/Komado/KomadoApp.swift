@@ -34,6 +34,11 @@ struct KomadoApp: App {
             ConnectionsView(model: delegate.connections)
         }
         .windowResizability(.contentSize)
+
+        Window("Side window", id: "side") {
+            SideWindowView(model: delegate.sideWindow)
+        }
+        .windowResizability(.contentSize)
     }
 }
 
@@ -51,6 +56,7 @@ private struct MenuContent: View {
         }
         Button("Connections…") { show("connections") }
         Button("Connect Claude Code…") { show("integration") }
+        Button("Side window…") { show("side") }
         Button("Account…") { show("welcome") }
         Divider()
         Button("Quit komado") { NSApplication.shared.terminate(nil) }

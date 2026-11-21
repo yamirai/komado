@@ -169,6 +169,16 @@
         }
       }
     },
+    "A Claude Code session in ~/.komado checks the questions sent to you every ten minutes and sums each up in one line. It can only read; it answers only when you tell it to, and Claude Code asks you first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.komado で動く Claude Code のセッションが、届いた質問を 10 分ごとに確かめ、1 行ずつ要点をまとめます。できるのは読むことだけで、回答はあなたが指示したときだけ、Claude Code の確認を経て送ります。"
+          }
+        }
+      }
+    },
     "Accept": {
       "localizations": {
         "ja": {
@@ -465,6 +475,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code %@ は komado が対応する版より古いため、更新してください。"
+          }
+        }
+      }
+    },
+    "Claude Code could not be run.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code を実行できませんでした。"
           }
         }
       }
@@ -1149,6 +1169,16 @@
         }
       }
     },
+    "Open the side window": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓を開く"
+          }
+        }
+      }
+    },
     "Open this link in your browser?": {
       "localizations": {
         "ja": {
@@ -1335,6 +1365,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "接続先：%@"
+          }
+        }
+      }
+    },
+    "Side window": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓"
+          }
+        }
+      }
+    },
+    "Side window…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓…"
           }
         }
       }
@@ -1615,6 +1665,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "サーバに接続できませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The side window did not start (%@).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓を起動できませんでした（%@）。"
+          }
+        }
+      }
+    },
+    "The side window started. Open it in Terminal with %@, then paste %@, which is on the clipboard.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓を起動しました。ターミナルで %@ を実行して開き、クリップボードにある %@ を貼り付けてください。"
           }
         }
       }

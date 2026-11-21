@@ -128,12 +128,14 @@ public struct ClaudeIntegration: Sendable {
     public static func run(
         _ executable: URL,
         _ arguments: [String],
+        in directory: URL? = nil,
         timeout: TimeInterval = 60
     ) throws -> (status: Int32, output: String) {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = executable
         process.arguments = arguments
+        process.currentDirectoryURL = directory
         process.standardOutput = pipe
         process.standardError = pipe
         try process.run()
