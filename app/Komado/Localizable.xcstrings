@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ could not be read, so it was left as it is.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を読めなかったため、そのままにしました。"
+          }
+        }
+      }
+    },
+    "%@ could not be written.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に書き込めませんでした。"
+          }
+        }
+      }
+    },
     "%@ has already decided this question.": {
       "localizations": {
         "ja": {
@@ -355,6 +375,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code"
+          }
+        }
+      }
+    },
+    "Claude Code could not be run. Run this in a terminal: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code を実行できませんでした。ターミナルで次を実行してください：%@"
           }
         }
       }
@@ -719,6 +749,16 @@
         }
       }
     },
+    "Move komado to the Applications folder and open it from there before connecting Claude Code.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code と連携する前に、komado をアプリケーションフォルダに移し、そこから開いてください。"
+          }
+        }
+      }
+    },
     "Network: allowed": {
       "localizations": {
         "ja": {
@@ -1079,6 +1119,16 @@
         }
       }
     },
+    "The hooks in settings.json are not in the expected form; fix them before connecting komado.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "settings.json の hooks が想定した形ではありません。直してから komado と連携してください。"
+          }
+        }
+      }
+    },
     "The image could not be shown.": {
       "localizations": {
         "ja": {
@@ -1215,6 +1265,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "このつながりはもうありません。"
+          }
+        }
+      }
+    },
+    "This copy of komado is missing its Claude Code tools. Install komado again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この komado には Claude Code 用のツールがありません。komado を入れ直してください。"
           }
         }
       }
@@ -1499,6 +1559,16 @@
         }
       }
     },
+    "claude mcp add did not finish (%@). Run it in a terminal: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude mcp add が完了しませんでした（%1$@）。ターミナルで次を実行してください：%2$@"
+          }
+        }
+      }
+    },
     "komado": {
       "localizations": {
         "ja": {
@@ -1519,12 +1589,12 @@
         }
       }
     },
-    "komado will make these changes. Nothing else in your settings changes.": {
+    "komado will make these changes. Your other settings keep their values; the file is reformatted.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado は次の変更を行います。ほかの設定は変えません。"
+            "value": "komado は次の変更を行います。ほかの設定の値はそのままで、ファイルの書式は整え直されます。"
           }
         }
       }
@@ -1567,12 +1637,12 @@
         }
       }
     },
-    "~/.claude/settings.json could not be written.": {
+    "settings.json is not a JSON object; fix it before connecting komado.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "~/.claude/settings.json に書き込めませんでした。"
+            "value": "settings.json が JSON のオブジェクトではありません。直してから komado と連携してください。"
           }
         }
       }

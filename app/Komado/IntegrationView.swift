@@ -11,7 +11,7 @@ struct IntegrationView: View {
             if model.isInstalled {
                 Label("Claude Code is connected.", systemImage: "checkmark.circle")
             } else {
-                Text("komado will make these changes. Nothing else in your settings changes.")
+                Text("komado will make these changes. Your other settings keep their values; the file is reformatted.")
                 Text("1. Add this entry under the Stop and UserPromptSubmit hooks in \(model.settingsPath) (the current file is kept as settings.json.komado-backup):")
                     .fixedSize(horizontal: false, vertical: true)
                 ScrollView { Text(model.preview).font(.caption.monospaced()).textSelection(.enabled) }
@@ -28,6 +28,9 @@ struct IntegrationView: View {
         }
         .padding(24)
         .frame(width: 560)
-        .onAppear { model.refresh() }
+        .onAppear {
+            model.refresh()
+            model.markOffered()
+        }
     }
 }

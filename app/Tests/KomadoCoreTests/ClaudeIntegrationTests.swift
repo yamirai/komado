@@ -35,7 +35,7 @@ private func json(_ data: Data) throws -> [String: Any] {
 
 @Test func replacesEntriesFromAnEarlierAppLocation() throws {
     let claude = try integration()
-    let old = Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"/Users/me/Downloads/Komado.app/Contents/MacOS/komado-hook"}]}]}}"#.utf8)
+    let old = Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"'/Users/me/Downloads/Komado.app/Contents/MacOS/komado-hook'"}]}]}}"#.utf8)
     let stop = try #require((try json(claude.installing(into: old))["hooks"] as? [String: Any])?["Stop"] as? [[String: Any]])
     #expect(stop.count == 1)
 }
@@ -62,12 +62,15 @@ private func json(_ data: Data) throws -> [String: Any] {
     var ran: [[String]] = []
     try claude.install { arguments in
         ran.append(arguments)
-        return 0
+        return (0, "")
     }
-    #expect(ran == [["mcp", "add", "--scope", "user", "komado", "--", "/Applications/Komado.app/Contents/MacOS/komado-mcp"]])
+    #expect(ran == [
+        ["mcp", "remove", "--scope", "user", "komado"],
+        ["mcp", "add", "--scope", "user", "komado", "--", "/Applications/Komado.app/Contents/MacOS/komado-mcp"],
+    ])
     #expect(try Data(contentsOf: claude.backupFile) == original)
     #expect(claude.isInstalled(in: try Data(contentsOf: claude.settingsFile)))
-    #expect(throws: ClaudeIntegration.Failure.self) { try claude.install { _ in 1 } }
+    #expect(throws: ClaudeIntegration.Failure.self) { try claude.install { _ in (1, "already exists") } }
 }
 
 @Test func keepsTheSettingsPrivate() throws {
@@ -75,13 +78,13 @@ private func json(_ data: Data) throws -> [String: Any] {
     try FileManager.default.createDirectory(at: claude.claudeDirectory, withIntermediateDirectories: true)
     try Data(#"{"env":{"API_KEY":"x"}}"#.utf8).write(to: claude.settingsFile)
     try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: claude.settingsFile.path)
-    try claude.install { _ in 0 }
+    try claude.install { _ in (0, "") }
     let mode = { (url: URL) in (try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue }
     #expect(try mode(claude.settingsFile) == 0o600)
     #expect(try mode(claude.backupFile) == 0o600)
 
     let fresh = try integration()
-    try fresh.install { _ in 0 }
+    try fresh.install { _ in (0, "") }
     #expect(try mode(fresh.settingsFile) == 0o600)
 }
 
@@ -100,4 +103,50 @@ private func json(_ data: Data) throws -> [String: Any] {
     let stop = ((written?["hooks"] as? [String: Any])?["Stop"] as? [Any])?.first
     let shown = try JSONSerialization.jsonObject(with: Data(claude.hookEntryText.utf8))
     #expect(NSDictionary(dictionary: shown as? [String: Any] ?? [:]).isEqual(stop as? [String: Any] ?? [:]))
+}
+
+@Test func keepsTheFirstBackupAndALinkedFile() throws {
+    let claude = try integration()
+    let dotfiles = FileManager.default.temporaryDirectory.appending(path: "komado-dotfiles-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: dotfiles, withIntermediateDirectories: true)
+    try FileManager.default.createDirectory(at: claude.claudeDirectory, withIntermediateDirectories: true)
+    let real = dotfiles.appending(path: "settings.json")
+    let original = Data(#"{"model":"opus"}"#.utf8)
+    try original.write(to: real)
+    try FileManager.default.createSymbolicLink(at: claude.settingsFile, withDestinationURL: real)
+    try claude.writeSettings()
+    try claude.writeSettings()
+    #expect(try Data(contentsOf: claude.backupFile) == original)
+    #expect((try? FileManager.default.destinationOfSymbolicLink(atPath: claude.settingsFile.path)) == real.path)
+    #expect(claude.isInstalled(in: try Data(contentsOf: real)))
+}
+
+@Test func leavesAFileItCannotReadAlone() throws {
+    let claude = try integration()
+    try FileManager.default.createDirectory(at: claude.settingsFile, withIntermediateDirectories: true)
+    #expect(throws: ClaudeIntegration.Failure.self) { try claude.writeSettings() }
+}
+
+@Test func takesKomadoOutOfSharedEntriesOnly() throws {
+    let claude = try integration()
+    let shared = Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"say done"},{"type":"command","command":"'/old/Komado.app/Contents/MacOS/komado-hook'"}]},{"hooks":[{"type":"command","command":"/opt/tools/komado-hook-logger.sh"}]}]}}"#.utf8)
+    let stop = try #require(((try json(claude.installing(into: shared)))["hooks"] as? [String: Any])?["Stop"] as? [[String: Any]])
+    #expect(stop.count == 3)
+    #expect((stop[0]["hooks"] as? [Any])?.count == 1)
+    #expect(((stop[1]["hooks"] as? [[String: Any]])?.first?["command"] as? String) == "/opt/tools/komado-hook-logger.sh")
+}
+
+@Test func quotesTheHookPathForTheShell() throws {
+    let claude = ClaudeIntegration(
+        claudeDirectory: FileManager.default.temporaryDirectory,
+        hookPath: "/Users/me/Komado(1).app/Contents/MacOS/komado-hook",
+        mcpPath: "/x"
+    )
+    #expect(claude.hookEntry["hooks"]?.arrayValue?.first?["command"]?.stringValue == "'/Users/me/Komado(1).app/Contents/MacOS/komado-hook'")
+}
+
+@Test func refusesHooksOfAnUnexpectedShape() throws {
+    let claude = try integration()
+    #expect(throws: ClaudeIntegration.Failure.self) { try claude.installing(into: Data(#"{"hooks":["x"]}"#.utf8)) }
+    #expect(throws: ClaudeIntegration.Failure.self) { try claude.installing(into: Data(#"{"hooks":{"Stop":"x"}}"#.utf8)) }
 }

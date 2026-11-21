@@ -3,7 +3,7 @@ import Foundation
 
 /// Connecting Claude Code to komado in v0.1 (spec 7.7, 8.1, 8.4, D-023, D-075): the hooks go into
 /// ~/.claude/settings.json and the MCP server is registered with `claude mcp add`. What will be
-/// written is shown first; nothing else in the file changes.
+/// written is shown first; every other setting keeps its value.
 public struct ClaudeIntegration: Sendable {
     public static let hookEvents = ["Stop", "UserPromptSubmit"]
 
@@ -26,6 +26,8 @@ public struct ClaudeIntegration: Sendable {
 
     /// The command that registers the MCP server (spec 8.1), as arguments to `claude`.
     public var mcpArguments: [String] { ["mcp", "add", "--scope", "user", "komado", "--", mcpPath] }
+    /// Removing an earlier registration first lets a moved app register its new path.
+    var mcpRemoveArguments: [String] { ["mcp", "remove", "--scope", "user", "komado"] }
 
     /// The entry added under each hook event; its command marks it as komado's (D-075).
     public var hookEntry: JSONValue {
@@ -40,9 +42,9 @@ public struct ClaudeIntegration: Sendable {
     /// The settings with komado's hook entries in place of any earlier ones.
     public func installing(into current: Data?) throws -> Data {
         var settings = try Self.object(current)
-        var hooks = settings["hooks"]?.objectValue ?? [:]
+        var hooks = try Self.hooks(in: settings)
         for event in Self.hookEvents {
-            hooks[event] = .array(Self.othersOnly(hooks[event]) + [hookEntry])
+            hooks[event] = .array(try Self.withoutKomado(hooks[event]) + [hookEntry])
         }
         settings["hooks"] = .object(hooks)
         return try Self.encode(.object(settings))
@@ -51,9 +53,9 @@ public struct ClaudeIntegration: Sendable {
     /// The settings without komado's hook entries, for undoing the install.
     public func removing(from current: Data?) throws -> Data {
         var settings = try Self.object(current)
-        guard var hooks = settings["hooks"]?.objectValue else { return try Self.encode(.object(settings)) }
+        var hooks = try Self.hooks(in: settings)
         for event in Self.hookEvents {
-            let others = Self.othersOnly(hooks[event])
+            let others = try Self.withoutKomado(hooks[event])
             hooks[event] = others.isEmpty ? nil : .array(others)
         }
         settings["hooks"] = hooks.isEmpty ? nil : .object(hooks)
@@ -65,27 +67,42 @@ public struct ClaudeIntegration: Sendable {
         return Self.hookEvents.allSatisfy { hooks[$0]?.arrayValue?.contains(hookEntry) == true }
     }
 
-    /// Writes the hooks, keeping the previous file as a backup.
+    /// The file written, following a symbolic link so a link kept in a dotfiles repository stays.
+    var target: URL { settingsFile.resolvingSymlinksInPath() }
+
+    /// Writes the hooks. The file as it was before komado first touched it is kept as a backup.
     public func writeSettings() throws {
         let files = FileManager.default
-        let current = try? Data(contentsOf: settingsFile)
+        var current: Data?
+        if files.fileExists(atPath: target.path) {
+            // A file that exists but cannot be read is never treated as empty and overwritten.
+            guard let data = try? Data(contentsOf: target) else {
+                throw Failure(message: String(localized: "\(settingsFile.path) could not be read, so it was left as it is."))
+            }
+            current = data
+        }
         let updated = try installing(into: current)
-        try files.createDirectory(at: claudeDirectory, withIntermediateDirectories: true)
-        // settings.json can hold secrets such as API keys in "env": the new file keeps the old
-        // one's permissions, and a new file or the backup is readable by the user alone.
-        let mode = (try? files.attributesOfItem(atPath: settingsFile.path)[.posixPermissions] as? NSNumber)?.intValue ?? 0o600
-        if let current { try Self.write(current, to: backupFile, mode: 0o600) }
-        try Self.write(updated, to: settingsFile, mode: mode)
+        try files.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
+        // settings.json can hold secrets such as API keys in "env": it keeps its permissions but never
+        // more open than 0644, and a new file or the backup is readable by the user alone.
+        let existing = (try? files.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber)?.intValue
+        if let current, !files.fileExists(atPath: backupFile.path) {
+            try Self.write(current, to: backupFile, mode: 0o600)
+        }
+        try Self.write(updated, to: target, mode: (existing ?? 0o600) & 0o644)
     }
 
-    /// Registers the MCP server with Claude Code's own command.
-    public func registerMCP(run: (_ arguments: [String]) throws -> Int32) throws {
-        guard try run(mcpArguments) == 0 else {
-            throw Failure(message: "claude mcp add did not finish. Run: claude \(mcpArguments.joined(separator: " "))")
+    /// Registers the MCP server with Claude Code's own command, replacing an earlier registration.
+    public func registerMCP(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws {
+        _ = try? run(mcpRemoveArguments)
+        let result = try run(mcpArguments)
+        guard result.status == 0 else {
+            let command = (["claude"] + mcpArguments).joined(separator: " ")
+            throw Failure(message: String(localized: "claude mcp add did not finish (\(result.output)). Run it in a terminal: \(command)"))
         }
     }
 
-    public func install(run: (_ arguments: [String]) throws -> Int32) throws {
+    public func install(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws {
         try writeSettings()
         try registerMCP(run: run)
     }
@@ -99,48 +116,88 @@ public struct ClaudeIntegration: Sendable {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 
-    /// Runs a command and waits for it; call it off the main thread.
-    public static func run(_ executable: URL, _ arguments: [String]) throws -> Int32 {
+    /// Runs a command and waits for it, keeping what it printed; call it off the main thread.
+    public static func run(_ executable: URL, _ arguments: [String]) throws -> (status: Int32, output: String) {
         let process = Process()
+        let pipe = Pipe()
         process.executableURL = executable
         process.arguments = arguments
+        process.standardOutput = pipe
+        process.standardError = pipe
         try process.run()
+        let output = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
-        return process.terminationStatus
+        return (process.terminationStatus, String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Written to a file created with `mode` and moved into place, so it is never readable by others.
     static func write(_ data: Data, to url: URL, mode: Int) throws {
         let temporary = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).komado-\(UUID().uuidString)")
-        guard FileManager.default.createFile(atPath: temporary.path, contents: data, attributes: [.posixPermissions: mode]) else {
-            throw Failure(message: "\(url.path) could not be written.")
+        let failed = Failure(message: String(localized: "\(url.path) could not be written."))
+        // Created with its mode before any byte is written, so the content is never readable by others.
+        let fd = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL, mode_t(mode))
+        guard fd >= 0 else { throw failed }
+        let written = data.withUnsafeBytes { buffer in
+            var offset = 0
+            while offset < buffer.count {
+                let count = Foundation.write(fd, buffer.baseAddress! + offset, buffer.count - offset)
+                if count < 0, errno == EINTR { continue }
+                guard count > 0 else { return false }
+                offset += count
+            }
+            return fsync(fd) == 0
         }
-        guard rename(temporary.path, url.path) == 0 else {
-            try? FileManager.default.removeItem(at: temporary)
-            throw Failure(message: "\(url.path) could not be written.")
+        close(fd)
+        guard written, rename(temporary.path, url.path) == 0 else {
+            unlink(temporary.path)
+            throw failed
         }
     }
 
     static func object(_ data: Data?) throws -> [String: JSONValue] {
         guard let data, !data.isEmpty else { return [:] }
-        guard case .object(let fields) = try? JSONDecoder().decode(JSONValue.self, from: data) else {
-            throw Failure(message: "settings.json is not a JSON object; fix it before connecting komado.")
+        guard let fields = (try? JSONDecoder().decode(JSONValue.self, from: data))?.objectValue else {
+            throw Failure(message: String(localized: "settings.json is not a JSON object; fix it before connecting komado."))
         }
         return fields
     }
 
-    /// The entries of one event that are not komado's, so other tools' hooks stay as they are.
-    static func othersOnly(_ value: JSONValue?) -> [JSONValue] {
-        (value?.arrayValue ?? []).filter { !isKomado($0) }
+    /// The "hooks" object; a value of another shape is the user's to fix, never overwritten.
+    static func hooks(in settings: [String: JSONValue]) throws -> [String: JSONValue] {
+        guard let value = settings["hooks"] else { return [:] }
+        guard let hooks = value.objectValue else { throw unexpectedHooks }
+        return hooks
     }
 
-    static func isKomado(_ entry: JSONValue) -> Bool {
-        guard let hooks = entry["hooks"]?.arrayValue else { return false }
-        return !hooks.isEmpty && hooks.allSatisfy { $0["command"]?.stringValue?.contains("komado-hook") == true }
+    static let unexpectedHooks = Failure(message: String(localized: "The hooks in settings.json are not in the expected form; fix them before connecting komado."))
+
+    /// One event's entries without komado's commands; an entry left with no commands goes.
+    static func withoutKomado(_ value: JSONValue?) throws -> [JSONValue] {
+        guard let value else { return [] }
+        guard let entries = value.arrayValue else { throw unexpectedHooks }
+        return entries.compactMap { entry in
+            guard var fields = entry.objectValue, let hooks = fields["hooks"]?.arrayValue else { return entry }
+            let kept = hooks.filter { !isKomado(command: $0["command"]?.stringValue) }
+            if kept.count == hooks.count { return entry }
+            guard !kept.isEmpty else { return nil }
+            fields["hooks"] = .array(kept)
+            return .object(fields)
+        }
     }
 
+    /// A command running an executable named komado-hook, wherever the app was.
+    static func isKomado(command: String?) -> Bool {
+        guard let command else { return false }
+        let path = command.hasPrefix("'") && command.hasSuffix("'") && command.count > 1
+            ? String(command.dropFirst().dropLast()).replacingOccurrences(of: "'\\''", with: "'")
+            : command
+        return URL(fileURLWithPath: path).lastPathComponent == "komado-hook"
+    }
+
+    /// Always quoted: Claude Code runs the command through a shell, and an app path can hold
+    /// any character.
     static func shellQuoted(_ path: String) -> String {
-        path.contains(where: { $0 == " " || $0 == "'" }) ? "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'" : path
+        "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     static func encode(_ value: JSONValue) throws -> Data {
