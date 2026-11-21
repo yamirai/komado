@@ -35,7 +35,7 @@ struct BridgeMethods {
                 directory.hasPrefix("/")
             else { throw BridgeError.invalidParams }
             let recipient = try await recipient(for: card, directory: directory)
-            card["to"] = .string(recipient.person.handle)
+            card["to"] = .string(recipient.handle)
             let question = try await QuestionSender(client: account.session.client).send(
                 card: .object(card),
                 sessionID: request.params?["sessionId"]?.stringValue,
@@ -44,10 +44,9 @@ struct BridgeMethods {
             // Kept at once, so "From you" and an immediate komado_status show it before the next sync.
             await account.store.remember(question)
             account.syncSoon()
-            var notes: [String] = []
-            if recipient.chosen { notes.append("Asking \(recipient.person.handle), the first suggestion.") }
-            if recipient.person.away { notes.append("\(recipient.person.handle) is away and may answer later.") }
-            return .object(["questionId": .string(question.id), "note": .string(notes.joined(separator: " "))])
+            var result: [String: JSONValue] = ["questionId": .string(question.id)]
+            if recipient.away { result["note"] = .string("\(recipient.handle) is away and may answer later.") }
+            return .object(result)
         case "status":
             return .string(try await status(request.params))
         case "cancel":
@@ -128,53 +127,64 @@ struct BridgeMethods {
         return InboxReport.detail(question)
     }
 
-    /// The card's recipient checked against the user's connections, or the first suggestion when the
-    /// card names nobody (spec 8.2).
-    private func recipient(
-        for card: [String: JSONValue],
-        directory: String
-    ) async throws -> (person: Components.Schemas.UserSummary, chosen: Bool) {
+    /// The recipient the card names, checked against the user's connections; a card naming nobody
+    /// or someone else is refused with suggestions (spec 8.2).
+    private func recipient(for card: [String: JSONValue], directory: String) async throws -> Components.Schemas.UserSummary {
         guard let me = account.me?.userId else { throw Self.signInFirst }
+        if let to = card["to"], to.stringValue == nil { throw BridgeError.invalidParams }
+        var check = await checkRecipient(card, me: me, directory: directory)
+        if case .unknown = check {
+            // A connection made a moment ago may not be synced yet.
+            try? await account.sync?.syncNow()
+            check = await checkRecipient(card, me: me, directory: directory)
+        }
+        guard case .send(let person) = check else {
+            throw BridgeError(code: "recipient_needed", message: RecipientCheck.explanation(check) ?? "")
+        }
+        return person
+    }
+
+    private func checkRecipient(_ card: [String: JSONValue], me: String, directory: String) async -> RecipientCheck.Outcome {
+        let (people, suggestions) = await suggestions(me: me, directory: directory, threadID: card["thread"]?["id"]?.stringValue, topic: nil)
+        return RecipientCheck.resolve(card["to"]?.stringValue, connections: people, suggestions: suggestions)
+    }
+
+    /// The user's connected people and who among them to ask first (spec 8.2).
+    private func suggestions(
+        me: String,
+        directory: String?,
+        threadID: String?,
+        topic: String?
+    ) async -> (people: [Components.Schemas.UserSummary], ranked: [Components.Schemas.UserSummary]) {
         let people = Inbox.connectedPeople(await account.store.connections(), excluding: [me])
-        let suggestions = RecipientSuggestions.rank(
-            threadID: card["thread"]?["id"]?.stringValue,
-            topic: nil,
-            audience: ProjectAudience.load(from: URL(fileURLWithPath: directory, isDirectory: true)),
+        let ranked = RecipientSuggestions.rank(
+            threadID: threadID,
+            topic: topic,
+            audience: directory.map { ProjectAudience.load(from: URL(fileURLWithPath: $0, isDirectory: true)) } ?? [:],
             sent: await account.store.questions().filter { $0.asker.userId == me },
             favorites: Favorites().userIDs,
             connections: people,
             now: Date()
         )
-        switch RecipientCheck.resolve(card["to"]?.stringValue, connections: people, suggestions: suggestions) {
-        case .send(let person, let chosen):
-            return (person, chosen)
-        case .nobody:
-            throw BridgeError(code: "no_recipient", message: "Name a recipient: you have no connections in komado yet.")
-        case .unknown(let named, let close):
-            let hint = close.isEmpty
-                ? (suggestions.first.map { " Suggested: \($0.handle)." } ?? "")
-                : " Close matches: \(close.map(\.handle).joined(separator: ", "))."
-            throw BridgeError(code: "recipient_not_connected", message: "\(named) is not one of your connections.\(hint)")
-        }
+        return (people, ranked)
     }
 
-    /// Past decisions and recipient suggestions for Claude (spec 8.1 komado_search, 8.2).
+    /// Past decisions and recipient suggestions for Claude (spec 8.1 komado_search, 8.2). The
+    /// suggestions are local, so they come back even when the server cannot be searched.
     private func search(_ params: JSONValue?) async throws -> String {
         guard let me = account.me?.userId else { throw Self.signInFirst }
         let text = params?["query"]?.stringValue ?? ""
-        let decisions = text.isEmpty ? [] : try await QuestionsService(client: account.session.client).searchDecisions(text, limit: 10)
-        let audience = params?["directory"]?.stringValue.map { ProjectAudience.load(from: URL(fileURLWithPath: $0, isDirectory: true)) } ?? [:]
-        let questions = await account.store.questions()
-        let suggestions = RecipientSuggestions.rank(
+        var decisions: [Decision]? = []
+        if !text.isEmpty {
+            decisions = try? await QuestionsService(client: account.session.client).searchDecisions(text, limit: 10)
+        }
+        let (_, ranked) = await suggestions(
+            me: me,
+            directory: params?["directory"]?.stringValue,
             threadID: params?["threadId"]?.stringValue,
-            topic: params?["topic"]?.stringValue,
-            audience: audience,
-            sent: questions.filter { $0.asker.userId == me },
-            favorites: Favorites().userIDs,
-            connections: Inbox.connectedPeople(await account.store.connections(), excluding: [me]),
-            now: Date()
+            topic: params?["topic"]?.stringValue
         )
-        return SearchReport.render(decisions: decisions, suggestions: Array(suggestions.prefix(5)))
+        return SearchReport.render(decisions: decisions, suggestions: Array(ranked.prefix(5)))
     }
 
     /// A clarification request on a question waiting for the user, or a supplement on one of the

@@ -83,9 +83,8 @@ public actor Deliveries {
                 }
                 guard !new.isEmpty else { continue }
                 parts.append(
-                    StatusReport.render(detail.question, decision: nil, replies: new)
-                        + "\nThe question waits for a supplement. Agree with the engineer on what to add, then write it"
-                        + " with komado_reply on \(question.id)."
+                    StatusReport.render(detail.question, decision: nil, replies: new) + "\n"
+                        + StatusReport.clarificationNote(question.id)
                 )
                 handOff.replyIDs += new.map(\.id)
             default:

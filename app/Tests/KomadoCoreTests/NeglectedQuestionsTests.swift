@@ -46,5 +46,6 @@ import Testing
     }
     let neglected = NeglectedQuestions(announced: DefaultsIDSet("neglected", server: exampleServer, userID: "me", defaults: freshDefaults()))
     #expect(neglected.due(many, me: "me", away: false, now: start + 5 * 3600).count == 3)
+    #expect(neglected.due(many, me: "me", away: false, now: start + 5 * 3600).count == 3)
     #expect(neglected.due(many, me: "me", away: false, now: start + 5 * 3600).isEmpty)
 }

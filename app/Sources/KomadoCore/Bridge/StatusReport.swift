@@ -19,6 +19,12 @@ public enum StatusReport {
         return lines.joined(separator: "\n")
     }
 
+    /// Told after a clarification request handed to the asking session, outside the wrapped text.
+    public static func clarificationNote(_ questionID: String) -> String {
+        "The question waits for a supplement. Agree with the engineer on what to add, then write it"
+            + " with komado_reply on \(questionID)."
+    }
+
     /// How many of a session's questions komado_status reports at once.
     public static let limit = 20
 

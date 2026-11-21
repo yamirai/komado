@@ -18,7 +18,7 @@ public struct NeglectedQuestions: Sendable {
             && question.card.urgency == .blocking
             && QuestionHistory.isWaiting(question)
             // One whose recipient is gone is shown as such instead.
-            && question.recipient != nil
+            && !QuestionHistory.hasInvalidRecipient(question)
             && now.timeIntervalSince(question.updatedAt) >= patience
     }
 
@@ -33,9 +33,10 @@ public struct NeglectedQuestions: Sendable {
         let neglected = questions.filter { Self.isNeglected($0, me: me, now: now) }
         guard !neglected.isEmpty else { return [] }
         let done = announced.ids()
-        let due = neglected.filter { !done.contains($0.id) }.sorted { $0.updatedAt > $1.updatedAt }
+        // The rest wait for the next rounds, a few at a time.
+        let due = Array(neglected.filter { !done.contains($0.id) }.sorted { $0.updatedAt > $1.updatedAt }.prefix(Self.burst))
         announced.insert(due.map(\.id))
-        return Array(due.prefix(Self.burst))
+        return due
     }
 
     public static func message(for question: Question) -> (title: String, body: String) {

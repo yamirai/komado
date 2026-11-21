@@ -2,14 +2,14 @@
 import Foundation
 import KomadoAPI
 
-/// Who a question from Claude goes to (spec 8.2): the named recipient if they are a connection,
-/// otherwise a refusal with close matches; with no name, the first suggestion.
+/// Who a question from Claude goes to (spec 8.2): the named recipient if they are a connection. A
+/// card naming nobody is not sent; Claude is told the first suggestion, says to the engineer who it
+/// will ask, and sends again naming them, so nobody is asked without the engineer knowing.
 public enum RecipientCheck {
     public enum Outcome: Equatable, Sendable {
-        /// Send to this person; `chosen` when komado picked them because nobody was named.
-        case send(Components.Schemas.UserSummary, chosen: Bool)
-        /// Nobody named and nobody to suggest.
-        case nobody
+        case send(Components.Schemas.UserSummary)
+        /// Nobody named; the first suggestion, if any, to propose.
+        case unnamed(suggestion: Components.Schemas.UserSummary?)
         /// The name is not a connection; these are close.
         case unknown(String, close: [Components.Schemas.UserSummary])
     }
@@ -20,20 +20,38 @@ public enum RecipientCheck {
         suggestions: [Components.Schemas.UserSummary]
     ) -> Outcome {
         let named = to?.trimmingCharacters(in: .whitespaces) ?? ""
-        guard !named.isEmpty else {
-            return suggestions.first.map { .send($0, chosen: true) } ?? .nobody
+        let bare = String(RecipientSuggestions.normalized(named).dropFirst())
+        guard !bare.isEmpty else { return .unnamed(suggestion: suggestions.first) }
+        if let match = connections.first(where: { bareHandle($0) == bare }) { return .send(match) }
+        return .unknown(named, close: Array(connections.filter { isClose($0, to: bare) }.prefix(5)))
+    }
+
+    /// What Claude is told when the card cannot be sent as it is.
+    public static func explanation(_ outcome: Outcome) -> String? {
+        switch outcome {
+        case .send:
+            return nil
+        case .unnamed(let suggestion?):
+            return "No recipient named. The first suggestion is \(suggestion.handle). Tell the engineer"
+                + " \"Asking \(suggestion.handle)\", then send again with to set to \(suggestion.handle)."
+        case .unnamed(nil):
+            return "No recipient named, and there is nobody to suggest: connect with someone in the komado app first."
+        case .unknown(let named, let close):
+            let hint = close.isEmpty ? " Use komado_search to see who to ask." : " Close matches: \(close.map(\.handle).joined(separator: ", "))."
+            return "\(named) is not one of your connections.\(hint)"
         }
-        let wanted = RecipientSuggestions.normalized(named)
-        if let match = connections.first(where: { $0.handle.lowercased() == wanted }) {
-            return .send(match, chosen: false)
-        }
-        let bare = String(wanted.dropFirst())
-        let close = connections.filter { person in
-            let handle = String(person.handle.lowercased().dropFirst())
-            return handle.contains(bare) || bare.contains(handle) || person.displayName.lowercased().contains(bare)
-                || distance(handle, bare) <= 2
-        }
-        return .unknown(named, close: Array(close.prefix(5)))
+    }
+
+    static func bareHandle(_ person: Components.Schemas.UserSummary) -> String {
+        String(RecipientSuggestions.normalized(person.handle).dropFirst())
+    }
+
+    /// A connection whose ID or name contains the name, or whose ID is a typo away from it; short
+    /// names allow fewer typos, so they do not match everyone.
+    static func isClose(_ person: Components.Schemas.UserSummary, to bare: String) -> Bool {
+        let handle = bareHandle(person)
+        if bare.count >= 2, handle.contains(bare) || person.displayName.lowercased().contains(bare) { return true }
+        return distance(handle, bare) <= (bare.count <= 4 ? 1 : 2)
     }
 
     /// Edit distance between two short IDs.

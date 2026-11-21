@@ -14,6 +14,7 @@ import Testing
     let report = SearchReport.render(decisions: [decision], suggestions: [person("sato"), away])
     #expect(report.contains(#"<komado-message kind="answer" from="@sato" via="app""#))
     #expect(report.components(separatedBy: "</komado-message>").count == 2)
-    #expect(report.contains("Suggested recipients, most likely first: @sato (sato), @suzuki (suzuki, away)"))
+    #expect(report.contains("Suggested recipients, most likely first: @sato, @suzuki (away)"))
+    #expect(SearchReport.render(decisions: nil, suggestions: [person("sato")]).hasPrefix("Past decisions could not be read now."))
     #expect(SearchReport.render(decisions: [], suggestions: []).contains("No past decisions match."))
 }
