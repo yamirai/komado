@@ -43,8 +43,15 @@ final class InboxModel {
             chosenOptionID = nil
             sample = nil
             note = ""
+            showDraft()
         }
     }
+    /// Questions with an answer Claude drafted (spec 7.1).
+    private(set) var draftIDs: Set<String> = []
+    /// Claude's draft in the decision bar, until the user edits, sends or discards it (spec 7.1).
+    private(set) var shownDraft: AnswerDraft?
+    /// Changes when Claude saves a draft.
+    var draftsRevision: Int { account.draftsChanged }
     /// The option chosen on the open card, which the decision bar sends.
     var chosenOptionID: String?
     var sample: Sample?
@@ -136,6 +143,7 @@ final class InboxModel {
             (toYou, fromYou, allDecisions, incomingRequests) = ([], [], [], 0)
             (questionsByID, decisionsByID, selection) = ([:], [:], nil)
             foundOnServer = []
+            draftIDs = []
             return
         }
         let questions = await account.store.questions()
@@ -147,6 +155,36 @@ final class InboxModel {
         decisionsByID = Dictionary(allDecisions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         refreshDecisions()
         incomingRequests = await account.store.connections().count { $0.state == .incoming }
+        refreshDrafts()
+    }
+
+    /// Reads which questions have a draft; one that arrives for the open card, still untouched,
+    /// fills the decision bar.
+    func refreshDrafts() {
+        draftIDs = Set((account.claudeDrafts?.all() ?? []).map(\.questionID))
+        if shownDraft == nil, chosenOptionID == nil, note.isEmpty { showDraft() }
+    }
+
+    private func showDraft() {
+        guard let selection, let draft = account.claudeDrafts?.draft(for: selection) else {
+            shownDraft = nil
+            return
+        }
+        shownDraft = draft
+        chosenOptionID = draft.optionID
+        note = draft.note ?? ""
+    }
+
+    /// Keeps the draft's content in the bar for the user to change; what is sent is theirs.
+    func editDraft() {
+        shownDraft = nil
+    }
+
+    func discardDraft() {
+        guard let draft = shownDraft else { return }
+        try? account.claudeDrafts?.remove(draft.questionID)
+        (shownDraft, chosenOptionID, note) = (nil, nil, "")
+        refreshDrafts()
     }
 
     var refusal: (draft: AnswerDraft, refusal: AnswerRefusal)? { account.refusedAnswer }
@@ -165,7 +203,16 @@ final class InboxModel {
 
     func draft(for open: OpenCard) -> AnswerDraft? {
         guard let version = open.answerableVersion else { return nil }
-        return AnswerDraft(questionID: open.questionID, version: version, card: open.card, optionID: chosenOptionID, note: note)
+        // Claude's draft sent as it is keeps its route; anything the user changed is their own answer.
+        let asDrafted = shownDraft.map { $0.questionID == open.questionID && $0.optionID == chosenOptionID && ($0.note ?? "") == note }
+        return AnswerDraft(
+            questionID: open.questionID,
+            version: version,
+            card: open.card,
+            optionID: chosenOptionID,
+            note: note,
+            via: asDrafted == true ? .claudeDraft : .app
+        )
     }
 
     /// Queues the answer behind the undo window and opens the next question waiting (spec 7.2).
@@ -173,6 +220,9 @@ final class InboxModel {
         guard let draft = draft(for: open), let answers = account.answers else { return }
         account.refusedAnswer = nil
         let saved = await answers.submit(draft)
+        try? account.claudeDrafts?.remove(draft.questionID)
+        shownDraft = nil
+        refreshDrafts()
         saveWarning = saved ? nil : String(localized: "This answer could not be saved on this Mac. Keep komado open until it is sent.")
         let label = AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID)
         undoable.removeAll { $0.draft.questionID == draft.questionID }

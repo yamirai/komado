@@ -22,6 +22,7 @@ struct InboxView: View {
                 }
         }
         .task(id: model.syncRevision) { await model.showStored() }
+        .onChange(of: model.draftsRevision) { model.refreshDrafts() }
         .onChange(of: model.section) { model.selection = nil }
         .sheet(item: $model.sample) { sample in
             TrySample(sample: sample, assets: model.assets, network: model.htmlNetwork)
@@ -54,10 +55,10 @@ struct InboxView: View {
             if model.toYou.isEmpty {
                 ContentUnavailableView("Nothing for you to decide", systemImage: "checkmark.circle")
             } else {
-                List(model.toYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: true) }
+                List(model.toYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: true, hasDraft: model.draftIDs.contains($0.id)) }
             }
         case .fromYou:
-            List(model.fromYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: false) }
+            List(model.fromYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: false, hasDraft: false) }
         case .decisions:
             List(model.decisions, id: \.id, selection: $model.selection) { decision in
                 VStack(alignment: .leading) {
@@ -125,6 +126,7 @@ struct InboxView: View {
 private struct QuestionRow: View {
     let question: Question
     let showsAsker: Bool
+    let hasDraft: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -134,6 +136,11 @@ private struct QuestionRow: View {
                         .accessibilityLabel("Blocking")
                 }
                 Text(question.card.title).lineLimit(1)
+                if hasDraft {
+                    Spacer()
+                    Text("Draft").font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                        .background(Capsule().fill(Color.purple.opacity(0.2)))
+                }
                 if !showsAsker {
                     Spacer()
                     if QuestionHistory.hasInvalidRecipient(question) {

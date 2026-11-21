@@ -549,6 +549,16 @@
         }
       }
     },
+    "Claude drafted this answer.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude が下書きした回答です。"
+          }
+        }
+      }
+    },
     "Claude is answering %@": {
       "localizations": {
         "ja": {
@@ -779,6 +789,16 @@
         }
       }
     },
+    "Discard": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破棄"
+          }
+        }
+      }
+    },
     "Display name": {
       "localizations": {
         "ja": {
@@ -799,12 +819,32 @@
         }
       }
     },
+    "Draft": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下書きあり"
+          }
+        }
+      }
+    },
     "Each part": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "項目ごと"
+          }
+        }
+      }
+    },
+    "Edit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正"
           }
         }
       }
@@ -1385,6 +1425,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問を選んでください"
+          }
+        }
+      }
+    },
+    "Send as is": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この内容で送信"
           }
         }
       }

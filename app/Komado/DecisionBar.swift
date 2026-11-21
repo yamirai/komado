@@ -32,6 +32,15 @@ struct DecisionBar: View {
 
     private var decisionBody: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if model.shownDraft?.questionID == open.questionID {
+                HStack {
+                    Label("Claude drafted this answer.", systemImage: "pencil.and.outline")
+                    Spacer()
+                    Button("Edit") { model.editDraft() }
+                    Button("Discard") { model.discardDraft() }
+                }
+                .font(.callout)
+            }
             TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $model.note, axis: .vertical)
                 .lineLimit(1...4)
             HStack {
@@ -52,7 +61,11 @@ struct DecisionBar: View {
                     }
                 }
                 Spacer()
-                Button(AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)) {
+                Button(
+                    model.shownDraft?.questionID == open.questionID
+                        ? String(localized: "Send as is")
+                        : AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)
+                ) {
                     Task { await model.decide(open) }
                 }
                 .keyboardShortcut(.return, modifiers: .command)
