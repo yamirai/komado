@@ -36,11 +36,14 @@ export async function replyToQuestion(
   const now = clock.toISOString();
   const current = await db
     .selectFrom("questions")
-    .select(["asker_id", "state"])
+    .select(["asker_id", "recipient_id", "state"])
     .where("id", "=", questionId)
     .executeTakeFirst();
   const action = current?.asker_id === userId ? "supplement" : "clarify";
-  if (current && allows(action, current.state)) {
+  // Only the asker or the recipient gets these answers; anyone else learns nothing from the
+  // transition but its 404 or 403.
+  const inRole = current?.asker_id === userId || current?.recipient_id === userId;
+  if (current && inRole && allows(action, current.state)) {
     rejectSecrets(request.body);
     await checkHourlyRate(db, "answers", limits.answersPerHour, userId, clock);
   }

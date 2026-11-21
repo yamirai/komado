@@ -13,7 +13,8 @@ let lastRandom: number[] = [];
  * in this process sort in the order they were made, as with replies to the same question.
  */
 export function newId(prefix: IdPrefix): string {
-  const now = Date.now();
+  // A clock stepped back keeps the last time, so IDs still sort in the order they were made.
+  const now = Math.max(Date.now(), lastTime);
   if (now === lastTime) {
     lastRandom = increment(lastRandom);
   } else {

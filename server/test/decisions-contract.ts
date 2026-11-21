@@ -37,6 +37,7 @@ export function decisionsContract(openDb: OpenDb): void {
     await decide("Cache size", "Storage tuning");
     await decide("保存ボタンの位置", "本の登録画面");
     await decide("100% width_header", "Layout");
+    await decide('The "Done" label', "Wording");
   });
 
   it("finds decisions by title or thread name, newest first", async () => {
@@ -53,6 +54,7 @@ export function decisionsContract(openDb: OpenDb): void {
     ).toEqual(["保存ボタンの位置"]);
     const all = (await search(asker, "")).decisions.map((d) => d.card.title);
     expect(all).toEqual([
+      'The "Done" label',
       "100% width_header",
       "保存ボタンの位置",
       "Cache size",
@@ -69,6 +71,11 @@ export function decisionsContract(openDb: OpenDb): void {
     expect((await search(asker, "?q=wid_h")).decisions).toEqual([]);
     expect((await search(asker, `?q=${encodeURIComponent("%")}`)).decisions).toHaveLength(1);
     expect((await search(outsider, "")).decisions).toEqual([]);
+    expect(
+      (await search(asker, `?q=${encodeURIComponent('"done"')}`)).decisions.map(
+        (d) => d.card.title,
+      ),
+    ).toEqual(['The "Done" label']);
     expect((await h.call("GET", "/v1/decisions?limit=0", { token: asker.token })).status).toBe(400);
   });
 }

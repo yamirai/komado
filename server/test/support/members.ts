@@ -58,3 +58,17 @@ export async function uploadHtml(
   await h.request("PUT", url.pathname + url.search, { "content-type": "text/html" }, bytes);
   return created.asset;
 }
+
+/** The recipient picks an option at the given version. */
+export function answer(
+  h: Harness,
+  who: Member,
+  questionId: string,
+  version: number,
+  optionId = "A",
+) {
+  return h.call("POST", `/v1/questions/${questionId}/answer`, {
+    token: who.token,
+    body: { version, optionId, via: "app" },
+  });
+}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { type Kysely, type Selectable, sql } from "kysely";
+import { type Kysely, type Selectable } from "kysely";
 import { attachToQuestion } from "./assets/lifecycle";
 import { hashToken } from "./auth/tokens";
 import { connectedUserId } from "./connections";
@@ -9,7 +9,7 @@ import { newId } from "./ids";
 import { checkQuestionRate, type Limits } from "./limits";
 import { ProblemError, questionNotFound } from "./problem";
 import { isoBefore } from "./time";
-import { IN_LIST_SIZE } from "./db-limits";
+import { inListChunks } from "./db-limits";
 import { rejectSecrets } from "./secrets";
 import type { Database, DecisionTable } from "./schema";
 import { decisionsFor, questionsFor } from "./scope";
@@ -310,13 +310,14 @@ function toDecision(
   };
 }
 
-/** How many of the viewer's most recent decisions a search reads at most. */
-const SEARCH_SCAN = 1000;
+/** Decisions read per round of a search. */
+const SEARCH_PAGE = 500;
 
 /**
- * The viewer's decisions whose title or thread name contains `query`, newest first (spec 6.4).
- * The stored card is JSON text, so SQL narrows it with LIKE and the match is then checked on the
- * two fields; JSON functions differ between SQLite and PostgreSQL.
+ * The viewer's decisions whose title or thread name contains `query`, ignoring case, newest first
+ * (spec 6.4). The card is stored as JSON text and JSON functions differ between SQLite and
+ * PostgreSQL, so the viewer's decisions are read newest first a page at a time and matched on the
+ * two fields until `limit` are found.
  */
 export async function searchDecisions(
   db: Kysely<Database>,
@@ -324,25 +325,27 @@ export async function searchDecisions(
   query: string,
   limit: number,
 ): Promise<Schemas["Decision"][]> {
-  const needle = query.trim().toLowerCase();
-  let rows = decisionsFor(db, viewerId).selectAll();
-  // Text with quotes or backslashes is escaped inside JSON, so it is matched after reading.
-  if (needle && !/["\\]/.test(needle)) {
-    const pattern = `%${needle.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
-    rows = rows.where(sql<boolean>`lower(d.card) like ${pattern} escape '\\'`);
+  const needle = query.trim().toLocaleLowerCase();
+  const matches = (row: Selectable<DecisionTable>) => {
+    if (!needle) return true;
+    const card = JSON.parse(row.card) as QuestionCard;
+    return (
+      card.title.toLocaleLowerCase().includes(needle) ||
+      card.thread.title.toLocaleLowerCase().includes(needle)
+    );
+  };
+  const found: Selectable<DecisionTable>[] = [];
+  for (let offset = 0; found.length < limit; offset += SEARCH_PAGE) {
+    const page = await decisionsFor(db, viewerId)
+      .selectAll()
+      .orderBy("d.decided_at", "desc")
+      .orderBy("d.id", "desc")
+      .limit(SEARCH_PAGE)
+      .offset(offset)
+      .execute();
+    found.push(...page.filter(matches).slice(0, limit - found.length));
+    if (page.length < SEARCH_PAGE) break;
   }
-  const found = (
-    await rows.orderBy("d.decided_at", "desc").orderBy("d.id", "desc").limit(SEARCH_SCAN).execute()
-  )
-    .filter((row) => {
-      if (!needle) return true;
-      const card = JSON.parse(row.card) as QuestionCard;
-      return (
-        card.title.toLowerCase().includes(needle) ||
-        card.thread.title.toLowerCase().includes(needle)
-      );
-    })
-    .slice(0, limit);
   const deciders = [
     ...new Set(found.flatMap((row) => (row.decided_by === null ? [] : [row.decided_by]))),
   ];
@@ -379,8 +382,7 @@ export async function deleteQuestions(
   actorId: string | null,
   now: string,
 ): Promise<void> {
-  for (let i = 0; i < ids.length; i += IN_LIST_SIZE) {
-    const chunk = ids.slice(i, i + IN_LIST_SIZE);
+  for (const chunk of inListChunks(ids)) {
     const parties = await db
       .selectFrom("question_parties")
       .select(["question_id", "user_id"])

@@ -3,7 +3,7 @@ import { beforeAll, expect, it } from "vitest";
 import type { Schemas } from "../src/core/contract";
 import { choiceCard } from "./questions-contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
-import { ask, connectMembers, type Member, member } from "./support/members";
+import { answer, ask, connectMembers, type Member, member } from "./support/members";
 
 type Question = Schemas["Question"];
 
@@ -83,5 +83,20 @@ export function forwardContract(openDb: OpenDb): void {
     const old = await forward(question.id, recipient, { version: 7, to: colleague.handle });
     expect(old.status).toBe(409);
     expect(await old.json()).toMatchObject({ code: "version_conflict" });
+  });
+
+  it("takes a question back to someone who forwarded it, keeping the history in order", async () => {
+    const question = await ask(h, asker, choiceCard(recipient.handle, { title: "f3 forward" }));
+    expect(
+      (await forward(question.id, recipient, { version: 1, to: colleague.handle })).status,
+    ).toBe(200);
+    const back = await forward(question.id, colleague, { version: 2, to: recipient.handle });
+    expect(back.status).toBe(200);
+    expect(await json<Question>(back)).toMatchObject({
+      recipient: { userId: recipient.userId },
+      forwardedFrom: [{ userId: colleague.userId }],
+    });
+    expect((await answer(h, recipient, question.id, 3)).status).toBe(200);
+    expect((await answer(h, colleague, question.id, 3)).status).toBe(409);
   });
 }

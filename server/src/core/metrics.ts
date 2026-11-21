@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
 import type { Schemas } from "./contract";
-import { IN_LIST_SIZE } from "./db-limits";
+import { inListChunks } from "./db-limits";
 import type { Database } from "./schema";
 
 type Urgency = Schemas["Urgency"];
@@ -40,36 +40,44 @@ export async function aggregateMetrics(
     .where("created_at", "<", until)
     .execute();
   const ids = asked.map((q) => q.id);
-  const decidedAt = new Map<string, string>();
-  const clarified = new Set<string>();
-  for (const chunk of chunks(ids)) {
-    for (const d of await db
-      .selectFrom("decisions")
-      .select(["question_id", "decided_at"])
-      .where("question_id", "in", chunk)
-      .execute()) {
-      decidedAt.set(d.question_id, d.decided_at);
-    }
-    for (const r of await db
-      .selectFrom("replies")
-      .select("question_id")
-      .where("question_id", "in", chunk)
-      .where("kind", "=", "clarification")
-      .execute()) {
-      clarified.add(r.question_id);
-    }
-  }
-  // Later questions in the same threads, wherever they fall, show which ones were resent.
   const threads = [...new Set(asked.map((q) => q.thread_id))];
-  const sameThread: { thread_id: string; asker_id: string | null; created_at: string }[] = [];
-  for (const chunk of chunks(threads)) {
-    sameThread.push(
-      ...(await db
-        .selectFrom("questions")
-        .select(["thread_id", "asker_id", "created_at"])
-        .where("thread_id", "in", chunk)
-        .execute()),
-    );
+  // Independent reads run together; later questions in the same threads, wherever they fall in
+  // time, show which ones were resent.
+  const [decisions, clarifications, sameThread] = await Promise.all([
+    Promise.all(
+      inListChunks(ids).map((chunk) =>
+        db
+          .selectFrom("decisions")
+          .select(["question_id", "decided_at"])
+          .where("question_id", "in", chunk)
+          .execute(),
+      ),
+    ),
+    Promise.all(
+      inListChunks(ids).map((chunk) =>
+        db
+          .selectFrom("replies")
+          .select("question_id")
+          .where("question_id", "in", chunk)
+          .where("kind", "=", "clarification")
+          .execute(),
+      ),
+    ),
+    Promise.all(
+      inListChunks(threads).map((chunk) =>
+        db
+          .selectFrom("questions")
+          .select(["thread_id", "asker_id", "created_at"])
+          .where("thread_id", "in", chunk)
+          .execute(),
+      ),
+    ),
+  ]);
+  const decidedAt = new Map(decisions.flat().map((d) => [d.question_id, d.decided_at]));
+  const clarified = new Set(clarifications.flat().map((r) => r.question_id));
+  const byThread = new Map<string, { asker_id: string | null; created_at: string }[]>();
+  for (const other of sameThread.flat()) {
+    byThread.set(other.thread_id, [...(byThread.get(other.thread_id) ?? []), other]);
   }
 
   const minutes: Record<Urgency, number[]> = { blocking: [], soon: [], whenever: [] };
@@ -84,9 +92,8 @@ export async function aggregateMetrics(
       if (question.state === "delivered") delivered += 1;
     }
     if (question.state === "cancelled") cancelled += 1;
-    const followedUndecided = sameThread.some(
+    const followedUndecided = (byThread.get(question.thread_id) ?? []).some(
       (other) =>
-        other.thread_id === question.thread_id &&
         other.asker_id === question.asker_id &&
         other.created_at > question.created_at &&
         (decided === undefined || decided > other.created_at),
@@ -114,12 +121,6 @@ export async function aggregateMetrics(
     cancelledShare: share(cancelled, asked.length),
     resentShare: share(resent, asked.length),
   };
-}
-
-function chunks<T>(items: T[]): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < items.length; i += IN_LIST_SIZE) out.push(items.slice(i, i + IN_LIST_SIZE));
-  return out;
 }
 
 function share(part: number, whole: number): number | null {

@@ -84,6 +84,10 @@ export function repliesContract(openDb: OpenDb): void {
       409,
     );
     expect((await reply(question.id, stranger, { version: 1, body: "Hi" })).status).toBe(404);
+    // Not even a secret in the body tells a non-party that the question exists.
+    expect(
+      (await reply(question.id, stranger, { version: 1, body: `ghp_${"a".repeat(36)}` })).status,
+    ).toBe(404);
     expect((await reply(question.id, answerer, { version: 1, body: "Which one?" })).status).toBe(
       201,
     );
