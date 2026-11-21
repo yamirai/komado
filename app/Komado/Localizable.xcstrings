@@ -419,6 +419,36 @@
         }
       }
     },
+    "Change server": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続先を変える"
+          }
+        }
+      }
+    },
+    "Change…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更…"
+          }
+        }
+      }
+    },
+    "Check and save": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確かめて保存"
+          }
+        }
+      }
+    },
     "Choose an option": {
       "localizations": {
         "ja": {
@@ -895,6 +925,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "表示名を 50 文字以内で入力してください。"
+          }
+        }
+      }
+    },
+    "Enter an https:// address.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https:// で始まるアドレスを入力してください。"
           }
         }
       }
@@ -1469,6 +1509,16 @@
         }
       }
     },
+    "Saved. Quit and reopen komado to connect to %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存しました。komado を終了して開き直すと %@ に接続します。"
+          }
+        }
+      }
+    },
     "Scan with the camera": {
       "localizations": {
         "ja": {
@@ -1879,12 +1929,32 @@
         }
       }
     },
+    "The server could not be reached.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバに接続できませんでした。"
+          }
+        }
+      }
+    },
     "The server could not be reached. Try again.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "サーバに接続できませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The server's sign-in provider could not be read.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバのログイン先を読み取れませんでした。"
           }
         }
       }
@@ -1945,6 +2015,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "この ID はすでに使われています。"
+          }
+        }
+      }
+    },
+    "This address is not a komado server.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このアドレスは komado のサーバではありません。"
           }
         }
       }
@@ -2109,6 +2189,16 @@
         }
       }
     },
+    "This server does not support this version of komado.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このサーバは、この版の komado に対応していません。"
+          }
+        }
+      }
+    },
     "Title or thread": {
       "localizations": {
         "ja": {
@@ -2245,6 +2335,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado の版を使う"
+          }
+        }
+      }
+    },
+    "Use komado.dev": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado.dev を使う"
           }
         }
       }
@@ -2399,6 +2499,16 @@
         }
       }
     },
+    "Your organization's komado server. Data from each server is kept apart.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組織の komado のサーバです。データは接続先ごとに分けて保存します。"
+          }
+        }
+      }
+    },
     "a deleted account": {
       "localizations": {
         "ja": {
@@ -2425,6 +2535,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "claude mcp remove が完了しませんでした（%@）。"
+          }
+        }
+      }
+    },
+    "https://komado.example.com": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "https://komado.example.com"
           }
         }
       }
@@ -2533,6 +2653,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "~/.komado/config.toml を読めませんでした（%1$@）。直すまでは、接続先を %2$@ にし、HTML の外部通信を止めて動きます。"
+          }
+        }
+      }
+    },
+    "~/.komado/config.toml could not be written.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.komado/config.toml を書き込めませんでした。"
           }
         }
       }

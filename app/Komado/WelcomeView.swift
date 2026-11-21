@@ -20,7 +20,7 @@ struct WelcomeView: View {
                     .keyboardShortcut(.defaultAction)
             case .signIn:
                 Text("Sign in").font(.title2)
-                Button("Sign in with Google") {
+                Button(KomadoConfig.isSampleServer(account.serverURL) ? String(localized: "Sign in with Google") : String(localized: "Sign in")) {
                     Task { await account.signIn(with: webAuthentication) }
                 }
                 .keyboardShortcut(.defaultAction)
@@ -86,18 +86,77 @@ private struct DeleteAccountSection: View {
     }
 }
 
-/// Which server the app talks to, and for komado.dev that it is a sample (spec 7.8).
+/// Which server the app talks to, and for komado.dev that it is a sample (spec 7.8). Another
+/// server can be chosen here; komado connects to it when it is opened again (D-082).
 private struct ServerNotice: View {
     let server: URL
+    @State private var changing = false
+    @State private var address = "https://"
+    @State private var checking = false
+    @State private var message: String?
 
     var body: some View {
         Divider()
-        Text("Server: \(server.host() ?? server.absoluteString)").font(.caption)
+        HStack {
+            Text("Server: \(server.host() ?? server.absoluteString)").font(.caption)
+            Button("Change…") { changing = true }.buttonStyle(.link).font(.caption)
+        }
+        .sheet(isPresented: $changing) { changeSheet }
         if KomadoConfig.isSampleServer(server) {
             Text("komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and set `server` in ~/.komado/config.toml.")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+        }
+        if let message {
+            Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    private var changeSheet: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Change server").font(.headline)
+            Text("Your organization's komado server. Data from each server is kept apart.").font(.caption)
+            TextField("https://komado.example.com", text: $address)
+            HStack {
+                Button("Use komado.dev") { Task { await save(KomadoConfig.defaultServer, check: false) } }
+                Spacer()
+                Button("Cancel") { changing = false }.keyboardShortcut(.cancelAction)
+                Button("Check and save") {
+                    Task {
+                        guard let url = URL(string: address.trimmingCharacters(in: .whitespaces)) else { return }
+                        await save(url, check: true)
+                    }
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(checking)
+            }
+        }
+        .padding(20)
+        .frame(width: 440)
+    }
+
+    /// Checks the server is a komado server this app can use, then writes it to config.toml.
+    private func save(_ url: URL, check: Bool) async {
+        checking = true
+        defer { checking = false }
+        if check {
+            do {
+                _ = try await ServerDiscovery.fetch(server: url)
+            } catch let failure as ServerDiscovery.Failure {
+                message = ServerDiscovery.describe(failure)
+                return
+            } catch {
+                message = ServerDiscovery.describe(.unreachable)
+                return
+            }
+        }
+        do {
+            try KomadoHome().setServer(url)
+            changing = false
+            message = String(localized: "Saved. Quit and reopen komado to connect to \(url.host() ?? url.absoluteString).")
+        } catch {
+            message = String(localized: "~/.komado/config.toml could not be written.")
         }
     }
 }

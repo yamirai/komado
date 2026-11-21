@@ -136,17 +136,36 @@ final class AccountModel {
         await refreshStep()
     }
 
+    /// komado.dev signs in with the built-in Google client; another server with the provider it
+    /// publishes (D-082).
+    private func signInConfiguration() async throws -> (OIDCAuthorization.Configuration, scheme: String) {
+        guard KomadoConfig.isSampleServer(serverURL) else {
+            let discovery = try await ServerDiscovery.fetch(server: serverURL)
+            return (try await discovery.signInConfiguration(), ServerDiscovery.callbackScheme)
+        }
+        guard !googleClientID.isEmpty else { throw Self.noGoogleClient }
+        // A Google native-app client redirects to its reversed client ID.
+        let scheme = googleClientID.split(separator: ".").reversed().joined(separator: ".")
+        return (.google(clientID: googleClientID, redirectURI: URL(string: "\(scheme):/oauth2redirect")!), scheme)
+    }
+
+    private struct NoGoogleClient: Error {}
+    private static let noGoogleClient = NoGoogleClient()
+
     func signIn(with webAuthentication: WebAuthenticationSession) async {
         errorMessage = nil
-        guard !googleClientID.isEmpty else {
+        let configuration: OIDCAuthorization.Configuration
+        let scheme: String
+        do {
+            (configuration, scheme) = try await signInConfiguration()
+        } catch let failure as ServerDiscovery.Failure {
+            errorMessage = ServerDiscovery.describe(failure)
+            return
+        } catch {
             errorMessage = String(localized: "This build has no Google sign-in configured.")
             return
         }
-        // A Google native-app client redirects to its reversed client ID.
-        let scheme = googleClientID.split(separator: ".").reversed().joined(separator: ".")
-        let authorization = OIDCAuthorization(
-            configuration: .google(clientID: googleClientID, redirectURI: URL(string: "\(scheme):/oauth2redirect")!)
-        )
+        let authorization = OIDCAuthorization(configuration: configuration)
         do {
             let callback = try await webAuthentication.authenticate(
                 using: authorization.authorizationURL,
