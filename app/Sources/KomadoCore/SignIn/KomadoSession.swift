@@ -20,6 +20,8 @@ public actor KomadoSession {
     let refreshMargin: TimeInterval = 60
     /// The tokens as last read from or written to the store; the Keychain is read once.
     private var cached: StoredTokens??
+    /// The refresh under way; a refresh token works only once, so concurrent requests share it.
+    private var refreshing: Task<StoredTokens, any Error>?
 
     public init(
         serverURL: URL,
@@ -47,6 +49,12 @@ public actor KomadoSession {
         _ = try await exchange(.init(value1: .init(idToken: idToken)))
     }
 
+    /// Forgets the tokens, for when the server no longer accepts them.
+    public func signOut() throws {
+        try store.clear()
+        cached = .some(nil)
+    }
+
     private func tokens() throws -> StoredTokens? {
         if let cached { return cached }
         let loaded = try store.load()
@@ -58,12 +66,15 @@ public actor KomadoSession {
     func accessToken() async throws -> String {
         guard let tokens = try tokens() else { throw Failure.signedOut }
         if tokens.accessExpiresAt.timeIntervalSince(now()) > refreshMargin { return tokens.accessToken }
+        if let refreshing { return try await refreshing.value.accessToken }
+        let refresh = Task { try await exchange(.init(value2: .init(refreshToken: tokens.refreshToken))) }
+        refreshing = refresh
+        defer { refreshing = nil }
         do {
-            return try await exchange(.init(value2: .init(refreshToken: tokens.refreshToken))).accessToken
+            return try await refresh.value.accessToken
         } catch Failure.signedOut {
             // The refresh token expired or was used elsewhere.
-            try store.clear()
-            cached = .some(nil)
+            try signOut()
             throw Failure.signedOut
         }
     }

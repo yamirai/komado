@@ -9,6 +9,7 @@ import Testing
     #expect(link.server == exampleServer)
     #expect(link.isFor(server: exampleServer))
     #expect(!link.isFor(server: URL(string: "https://komado.example.com:8443")!))
+    #expect(link.isFor(server: URL(string: "https://Komado.Example.com:443")!))
     #expect(InviteLink("komado://invite?token=inv_abc&server=http%3A%2F%2Fkomado.example.com") == nil)
     #expect(InviteLink("https://komado.example.com/invite?token=inv_abc") == nil)
     #expect(InviteLink("komado://invite?server=https%3A%2F%2Fkomado.example.com") == nil)
@@ -51,6 +52,8 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
         (404, "user_not_found", .userNotFound, { _ = try await $0.request(handle: "@nobody") }),
         (403, "blocked", .blocked, { _ = try await $0.request(handle: "@b_user") }),
         (409, "handle_required", .needsID, { _ = try await $0.createInvite() }),
+        (409, "handle_required", .needsID, { _ = try await $0.request(handle: "@b_user") }),
+        (422, "invalid_request", .rejected, { _ = try await $0.request(handle: "@B") }),
         (409, "not_pending", .notPending, { _ = try await $0.accept("con_1") }),
         (404, "connection_not_found", .connectionNotFound, { try await $0.remove("con_1") }),
     ]

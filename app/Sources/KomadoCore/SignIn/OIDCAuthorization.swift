@@ -74,16 +74,22 @@ public struct OIDCAuthorization: Sendable {
         var request = URLRequest(url: configuration.tokenEndpoint)
         request.httpMethod = "POST"
         request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
-        var form = URLComponents()
-        form.queryItems = [
-            URLQueryItem(name: "grant_type", value: "authorization_code"),
-            URLQueryItem(name: "code", value: code),
-            URLQueryItem(name: "client_id", value: configuration.clientID),
-            URLQueryItem(name: "redirect_uri", value: configuration.redirectURI.absoluteString),
-            URLQueryItem(name: "code_verifier", value: pkce.verifier),
+        let form = [
+            ("grant_type", "authorization_code"),
+            ("code", code),
+            ("client_id", configuration.clientID),
+            ("redirect_uri", configuration.redirectURI.absoluteString),
+            ("code_verifier", pkce.verifier),
         ]
-        request.httpBody = Data((form.percentEncodedQuery ?? "").utf8)
+        request.httpBody = Data(form.map { "\($0)=\(Self.formEncode($1))" }.joined(separator: "&").utf8)
         return request
+    }
+
+    /// application/x-www-form-urlencoded: everything but unreserved characters is escaped, so `+`,
+    /// `&` and `=` in a value reach the provider unchanged.
+    static func formEncode(_ value: String) -> String {
+        let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        return value.addingPercentEncoding(withAllowedCharacters: unreserved)!
     }
 
     /// The ID token in the provider's token response; the server verifies it (D-058).

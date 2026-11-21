@@ -54,3 +54,33 @@ private let question = """
     await engine.stop()
 }
 
+
+@Test func stopsAPageLoopThatDoesNotMove() async throws {
+    let paged = MockTransport { _, _ in (200, #"{"events":[],"cursor":"7","hasMore":true}"#) }
+    let store = MemoryLocalStore()
+    await store.apply([], cursor: "7")
+    try await SyncEngine(session: signedInSession(paged), store: store, isForeground: { true }).syncNow()
+    #expect(paged.sent.count == 1)
+}
+
+@Test func stopsAndReportsWhenSignedOut() async throws {
+    let transport = MockTransport { _, _ in (401, problem(401, "invalid_grant")) }
+    let expired = Date(timeIntervalSince1970: 1_800_000_000)
+    let session = signedInSession(
+        transport,
+        store: MemoryTokenStore(StoredTokens(accessToken: "a", refreshToken: "r", accessExpiresAt: expired)),
+        now: { expired }
+    )
+    let reports = Locked<[Bool]>([])
+    let engine = SyncEngine(
+        session: session,
+        store: MemoryLocalStore(),
+        isForeground: { true },
+        sleep: { _ in },
+        onRound: { error in reports.withLock { $0.append(error.map(KomadoSession.requiresSignIn) ?? false) } }
+    )
+    await engine.start()
+    for _ in 0..<100 where reports.value.isEmpty { try await Task.sleep(for: .milliseconds(10)) }
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(reports.value == [true])
+}

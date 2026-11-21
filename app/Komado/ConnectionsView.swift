@@ -10,6 +10,7 @@ struct ConnectionsView: View {
     @State private var handle = "@"
     @State private var inviteText = ""
     @State private var scanning = false
+    @State private var cameraProblem: String?
     @State private var choosingImage = false
 
     var body: some View {
@@ -34,13 +35,21 @@ struct ConnectionsView: View {
         .padding(24)
         .frame(width: 480)
         .task { await model.reload() }
+        .task(id: model.syncRevision) { await model.showStored() }
         .sheet(isPresented: $scanning) {
             VStack {
-                QRCameraView { text in
-                    scanning = false
-                    model.review(inviteText: text)
+                if let cameraProblem {
+                    Text(cameraProblem).frame(width: 400, height: 300)
+                } else {
+                    QRCameraView(
+                        onRead: { text in
+                            scanning = false
+                            model.review(inviteText: text)
+                        },
+                        onUnavailable: { cameraProblem = $0 }
+                    )
+                    .frame(width: 400, height: 300)
                 }
-                .frame(width: 400, height: 300)
                 Button("Cancel") { scanning = false }
             }
             .padding()
@@ -82,7 +91,10 @@ struct ConnectionsView: View {
                 Button("Connect") { model.review(inviteText: inviteText) }
             }
             HStack {
-                Button("Scan with the camera") { scanning = true }
+                Button("Scan with the camera") {
+                    cameraProblem = nil
+                    scanning = true
+                }
                 Button("Read from an image…") { choosingImage = true }
             }
             HStack {

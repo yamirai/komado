@@ -117,3 +117,29 @@ private let configuration = OIDCAuthorization.Configuration.google(
     #expect(!consent.isAccepted)
 }
 
+
+@Test func refreshesOnceForConcurrentRequests() async throws {
+    let expired = Date(timeIntervalSince1970: 1_800_000_000)
+    let refreshes = Locked(0)
+    let transport = MockTransport { operation, _ in
+        if operation == "V1_exchangeToken" {
+            let n = refreshes.withLock { $0 += 1; return $0 }
+            return (200, #"{"accessToken":"a\#(n)","refreshToken":"r\#(n)","expiresIn":3600}"#)
+        }
+        return (200, #"{"userId":"usr_01J0000000000000000000000","away":false,"discoverable":true}"#)
+    }
+    let store = MemoryTokenStore(StoredTokens(accessToken: "old", refreshToken: "r0", accessExpiresAt: expired))
+    let session = signedInSession(transport, store: store, now: { expired })
+    async let first = session.client.meOpsGet()
+    async let second = session.client.meOpsGet()
+    _ = try await (first, second)
+    #expect(refreshes.value == 1)
+}
+
+@Test func formEncodesTheTokenRequest() {
+    let auth = OIDCAuthorization(configuration: configuration, pkce: PKCE(verifier: "v"), state: "s")
+    let body = String(decoding: auth.tokenRequest(code: "a+b&c=d e/f").httpBody!, as: UTF8.self)
+    #expect(body.contains("code=a%2Bb%26c%3Dd%20e%2Ff&"))
+    #expect(ProfileSetup.isValidDisplayName("Tanaka"))
+    #expect(!ProfileSetup.isValidDisplayName("   "))
+}

@@ -10,22 +10,27 @@ import SwiftUI
 @MainActor
 @Observable
 final class AccountModel {
-    enum Step { case terms, signIn, setUp, done }
+    enum Step { case terms, signIn, setUp, done, unreachable }
 
     let serverURL: URL
+    /// Why ~/.komado/config.toml was not used, shown until the file is fixed.
+    let configProblem: String?
     private(set) var step: Step = .terms
     var errorMessage: String?
     let session: KomadoSession
     /// What the app knows from the server; kept in memory until the encrypted cache is settled (D-069).
-    let store = MemoryLocalStore()
+    private(set) var store = MemoryLocalStore()
     private(set) var sync: SyncEngine?
+    /// Counts successful sync rounds, so open windows reread the store after each.
+    private(set) var syncRevision = 0
     private let consent = TermsConsent()
 
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
     let googleClientID = Bundle.main.object(forInfoDictionaryKey: "KomadoGoogleClientID") as? String ?? ""
 
-    init(serverURL: URL) {
+    init(serverURL: URL, configProblem: String?) {
         self.serverURL = serverURL
+        self.configProblem = configProblem
         session = KomadoSession(
             serverURL: serverURL,
             transport: URLSessionTransport(),
@@ -38,11 +43,18 @@ final class AccountModel {
         if !consent.isAccepted { step = .terms; return }
         guard await session.isSignedIn else { step = .signIn; return }
         do {
-            let me = try await session.client.meOpsGet().ok.body.json
-            step = me.handle == nil ? .setUp : .done
-            if step == .done { await startSync() }
+            switch try await session.client.meOpsGet() {
+            case .ok(let ok):
+                let me = try ok.body.json
+                step = me.handle == nil ? .setUp : .done
+                if step == .done { startSync() }
+            case .unauthorized:
+                await signedOut()
+            default:
+                step = .unreachable
+            }
         } catch {
-            step = KomadoSession.requiresSignIn(error) ? .signIn : .setUp
+            if KomadoSession.requiresSignIn(error) { await signedOut() } else { step = .unreachable }
         }
     }
 
@@ -87,19 +99,37 @@ final class AccountModel {
             errorMessage = String(localized: "Use @ and 3 to 30 lowercase letters, digits or _.")
         } catch ProfileSetup.Failure.invalidDisplayName {
             errorMessage = String(localized: "Enter a display name of up to 50 characters.")
+        } catch where KomadoSession.requiresSignIn(error) {
+            await signedOut()
         } catch {
             errorMessage = String(localized: "The ID could not be saved. Try again.")
         }
     }
 
-    private func startSync() async {
+    /// The server no longer accepts the tokens. What was synced belonged to that sign-in, so it is
+    /// dropped before anyone signs in again, possibly as someone else.
+    private func signedOut() async {
+        await sync?.stop()
+        sync = nil
+        store = MemoryLocalStore()
+        try? await session.signOut()
+        step = .signIn
+    }
+
+    private func startSync() {
         guard sync == nil else { return }
         let engine = SyncEngine(
             session: session,
             store: store,
-            isForeground: { await MainActor.run { NSApplication.shared.isActive } }
+            isForeground: { await MainActor.run { NSApplication.shared.isActive } },
+            onRound: { [weak self] error in await self?.finishedRound(error) }
         )
         sync = engine
-        await engine.start()
+        Task { await engine.start() }
+    }
+
+    private func finishedRound(_ error: (any Error)?) async {
+        guard let error else { syncRevision += 1; return }
+        if KomadoSession.requiresSignIn(error) { await signedOut() }
     }
 }

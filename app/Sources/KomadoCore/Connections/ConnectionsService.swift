@@ -30,7 +30,8 @@ public struct ConnectionsService: Sendable {
         switch try await client.v1CreateInvite() {
         case .created(let created):
             let body = try created.body.json
-            return Invite(url: URL(string: body.url)!, expiresAt: body.expiresAt)
+            guard let url = URL(string: body.url) else { throw Failure.rejected }
+            return Invite(url: url, expiresAt: body.expiresAt)
         case .conflict: throw Failure.needsID
         default: throw Failure.rejected
         }
@@ -70,8 +71,10 @@ public struct ConnectionsService: Sendable {
             let code = try? notFound.body.applicationProblemJson.code
             throw code == "invite_not_found" ? Failure.inviteNotFound : Failure.userNotFound
         case .forbidden: throw Failure.blocked
-        case .conflict: throw Failure.needsID
-        case .unprocessableContent: throw Failure.cannotConnectWithSelf
+        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code) == "handle_required":
+            throw Failure.needsID
+        case .unprocessableContent(let invalid) where (try? invalid.body.applicationProblemJson.code) == "self_connection":
+            throw Failure.cannotConnectWithSelf
         default: throw Failure.rejected
         }
     }

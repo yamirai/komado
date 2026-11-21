@@ -28,10 +28,17 @@ final class ConnectionsModel {
         ConnectionsService(client: account.session.client)
     }
 
-    /// Reloads the list after syncing, so a change made here shows at once.
+    /// Changes after each sync round, so the view rereads the store.
+    var syncRevision: Int { account.syncRevision }
+
+    func showStored() async {
+        connections = await account.store.connections().sorted { $0.user.handle < $1.user.handle }
+    }
+
+    /// Syncs first, so a change made here shows at once.
     func reload() async {
         try? await account.sync?.syncNow()
-        connections = await account.store.connections().sorted { $0.user.handle < $1.user.handle }
+        await showStored()
     }
 
     func createInvite() async {

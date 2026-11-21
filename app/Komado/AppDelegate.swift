@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: Apache-2.0
+import AppKit
+import KomadoCore
+
+/// Owns the app's models and receives komado:// links, which arrive before any window exists.
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    let account: AccountModel
+    let connections: ConnectionsModel
+
+    override init() {
+        LaunchAtLogin().registerOnFirstLaunch()
+        // ~/.komado holds the settings (spec 7.8). If config.toml cannot be read, the defaults apply
+        // with one-pager HTML kept off the network, and the welcome window says why.
+        let home = KomadoHome()
+        var config: KomadoConfig
+        var problem: String?
+        do {
+            try home.prepare()
+            config = try home.loadConfig()
+        } catch {
+            config = KomadoConfig(htmlNetwork: .none)
+            problem = String(
+                localized: "~/.komado/config.toml could not be read (\(String(describing: error))). komado uses \(config.server.absoluteString) with HTML network access off until it is fixed."
+            )
+        }
+        account = AccountModel(serverURL: config.server, configProblem: problem)
+        connections = ConnectionsModel(account: account)
+    }
+
+    /// Invite links (D-061) wait in the connections window for the user to confirm them.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls where url.scheme == "komado" {
+            connections.review(inviteText: url.absoluteString)
+        }
+    }
+}

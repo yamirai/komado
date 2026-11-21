@@ -12,29 +12,44 @@ public actor SyncEngine {
     let store: any LocalStore
     let isForeground: @Sendable () async -> Bool
     let sleep: @Sendable (Duration) async throws -> Void
+    /// Told after each round with its error, if any; a signed-out error also stops the loop.
+    let onRound: @Sendable ((any Error)?) async -> Void
     private var loop: Task<Void, Never>?
+    /// The round under way; a second caller waits for it so two rounds never write the cursor.
+    private var round: Task<Void, any Error>?
 
     public init(
         session: KomadoSession,
         store: any LocalStore,
         isForeground: @escaping @Sendable () async -> Bool,
-        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
+        sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
+        onRound: @escaping @Sendable ((any Error)?) async -> Void = { _ in }
     ) {
         self.session = session
         self.store = store
         self.isForeground = isForeground
         self.sleep = sleep
+        self.onRound = onRound
     }
 
     /// One round: every page from the stored cursor on.
     public func syncNow() async throws {
+        if let round { return try await round.value }
+        let current = Task { try await readPages() }
+        round = current
+        defer { round = nil }
+        try await current.value
+    }
+
+    private func readPages() async throws {
         let client = session.client
         var cursor = await store.cursor()
         while true {
             let page = try await client.v1Sync(query: .init(cursor: cursor)).ok.body.json
             try await store.apply(page.events, cursor: page.cursor)
+            // A page that claims more without moving the cursor would repeat forever.
+            guard page.hasMore, page.cursor != cursor else { break }
             cursor = page.cursor
-            if !page.hasMore { break }
         }
     }
 
@@ -43,7 +58,13 @@ public actor SyncEngine {
         guard loop == nil else { return }
         loop = Task {
             while !Task.isCancelled {
-                try? await syncNow()
+                do {
+                    try await syncNow()
+                    await onRound(nil)
+                } catch {
+                    await onRound(error)
+                    if KomadoSession.requiresSignIn(error) { break }
+                }
                 let interval = await isForeground() ? Self.foregroundInterval : Self.backgroundInterval
                 do { try await sleep(interval) } catch { break }
             }

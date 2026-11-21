@@ -17,7 +17,7 @@ public enum ProfileSetup {
     }
 
     public static func isValidDisplayName(_ name: String) -> Bool {
-        (1...50).contains(name.count)
+        (1...50).contains(name.count) && !name.allSatisfy(\.isWhitespace)
     }
 
     public static func setUp(
@@ -25,6 +25,7 @@ public enum ProfileSetup {
         handle: String,
         displayName: String
     ) async throws -> Components.Schemas.Me {
+        let displayName = displayName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard isValidHandle(handle) else { throw Failure.invalidHandle }
         guard isValidDisplayName(displayName) else { throw Failure.invalidDisplayName }
         let output = try await client.meOpsUpdate(body: .json(.init(handle: handle, displayName: displayName)))

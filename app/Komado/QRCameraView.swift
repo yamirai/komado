@@ -6,11 +6,28 @@ import SwiftUI
 /// The camera preview that reports the first QR code it reads (spec 7.3).
 struct QRCameraView: NSViewRepresentable {
     let onRead: @MainActor (String) -> Void
+    let onUnavailable: @MainActor (String) -> Void
 
     func makeNSView(context: Context) -> NSView {
         let view = NSView()
         view.wantsLayer = true
-        context.coordinator.start(in: view)
+        let coordinator = context.coordinator
+        switch AVCaptureDevice.authorizationStatus(for: .video) {
+        case .authorized:
+            coordinator.start(in: view, onUnavailable: onUnavailable)
+        case .notDetermined:
+            AVCaptureDevice.requestAccess(for: .video) { granted in
+                Task { @MainActor in
+                    if granted {
+                        coordinator.start(in: view, onUnavailable: onUnavailable)
+                    } else {
+                        onUnavailable(Self.deniedMessage)
+                    }
+                }
+            }
+        default:
+            onUnavailable(Self.deniedMessage)
+        }
         return view
     }
 
@@ -21,6 +38,10 @@ struct QRCameraView: NSViewRepresentable {
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(onRead: onRead) }
+
+    static let deniedMessage = String(
+        localized: "komado cannot use the camera. Allow it in System Settings > Privacy & Security > Camera, or read the code from an image."
+    )
 
     final class Coordinator: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
         private let session = AVCaptureSession()
@@ -33,10 +54,13 @@ struct QRCameraView: NSViewRepresentable {
             self.onRead = onRead
         }
 
-        @MainActor func start(in view: NSView) {
+        @MainActor func start(in view: NSView, onUnavailable: @MainActor (String) -> Void) {
             guard let camera = AVCaptureDevice.default(for: .video),
                 let input = try? AVCaptureDeviceInput(device: camera), session.canAddInput(input)
-            else { return }
+            else {
+                onUnavailable(String(localized: "No camera was found. Read the code from an image instead."))
+                return
+            }
             session.addInput(input)
             let output = AVCaptureVideoDataOutput()
             output.setSampleBufferDelegate(self, queue: queue)

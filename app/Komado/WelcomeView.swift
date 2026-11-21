@@ -33,6 +33,14 @@ struct WelcomeView: View {
                     .keyboardShortcut(.defaultAction)
             case .done:
                 Text("You are signed in.").font(.title2)
+            case .unreachable:
+                Text("The komado server cannot be reached").font(.title2)
+                Text(account.serverURL.absoluteString)
+                Button("Try again") { Task { await account.refreshStep() } }
+                    .keyboardShortcut(.defaultAction)
+            }
+            if let problem = account.configProblem {
+                Text(problem).foregroundStyle(.orange)
             }
             if let message = account.errorMessage {
                 Text(message).foregroundStyle(.red)
