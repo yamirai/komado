@@ -41,57 +41,6 @@ async function drain(select: () => Promise<string[]>, handle: (ids: string[]) =>
   return total;
 }
 
-/** Deletes questions not updated since `cutoff` with their files, and older threads and events. */
-async function deletePosts(
-  db: Kysely<Database>,
-  storage: AssetStorage,
-  cutoff: string,
-  iso: string,
-): Promise<RetentionResult> {
-  await db
-    .deleteFrom("threads")
-    .where("updated_at", "<", cutoff)
-    .where(({ not, exists, selectFrom }) =>
-      not(
-        exists(
-          selectFrom("questions")
-            .select("questions.id")
-            .whereRef("questions.thread_id", "=", "threads.id"),
-        ),
-      ),
-    )
-    .execute();
-  await db.deleteFrom("events").where("created_at", "<", cutoff).execute();
-
-  let assets = 0;
-  const questions = await drain(
-    async () =>
-      (
-        await db
-          .selectFrom("questions")
-          .select("id")
-          .where("updated_at", "<", cutoff)
-          .limit(IN_LIST_SIZE)
-          .execute()
-      ).map((q) => q.id),
-    async (ids) => {
-      const files = await db
-        .selectFrom("assets")
-        .select("id")
-        .where("question_id", "in", ids)
-        .execute();
-      // Files first: their rows go with the questions, and the next run must still find them.
-      await deleteStoredFiles(
-        storage,
-        files.map((f) => f.id),
-      );
-      await deleteQuestions(db, ids, null, iso);
-      assets += files.length;
-    },
-  );
-  return { questions, assets };
-}
-
 /**
  * The daily run (D-088): deletes posts past the retention period, if one is set, with their files,
  * telling the parties so their apps drop them at the next sync (spec 6.6), then everything else
@@ -102,17 +51,58 @@ export async function runRetention(
   now: Date,
 ): Promise<RetentionResult> {
   const iso = now.toISOString();
+  let questions = 0;
+  let assets = 0;
 
   // Bounded deletes first, so they run even when a large backlog of posts stops the run early.
   await db.deleteFrom("sessions").where("refresh_expires_at", "<", iso).execute();
   await db.deleteFrom("invites").where("expires_at", "<", iso).execute();
-  const posts =
-    retentionDays === undefined
-      ? { questions: 0, assets: 0 }
-      : await deletePosts(db, storage, isoBefore(now, retentionDays * DAY), iso);
+  if (retentionDays !== undefined) {
+    const cutoff = isoBefore(now, retentionDays * DAY);
+    await db
+      .deleteFrom("threads")
+      .where("updated_at", "<", cutoff)
+      .where(({ not, exists, selectFrom }) =>
+        not(
+          exists(
+            selectFrom("questions")
+              .select("questions.id")
+              .whereRef("questions.thread_id", "=", "threads.id"),
+          ),
+        ),
+      )
+      .execute();
+    await db.deleteFrom("events").where("created_at", "<", cutoff).execute();
+
+    questions = await drain(
+      async () =>
+        (
+          await db
+            .selectFrom("questions")
+            .select("id")
+            .where("updated_at", "<", cutoff)
+            .limit(IN_LIST_SIZE)
+            .execute()
+        ).map((q) => q.id),
+      async (ids) => {
+        const files = await db
+          .selectFrom("assets")
+          .select("id")
+          .where("question_id", "in", ids)
+          .execute();
+        // Files first: their rows go with the questions, and the next run must still find them.
+        await deleteStoredFiles(
+          storage,
+          files.map((f) => f.id),
+        );
+        await deleteQuestions(db, ids, null, iso);
+        assets += files.length;
+      },
+    );
+  }
 
   // Uploads never attached to a question within a day are abandoned.
-  const abandoned = await drain(
+  assets += await drain(
     async () =>
       (
         await db
@@ -129,5 +119,5 @@ export async function runRetention(
     },
   );
 
-  return { questions: posts.questions, assets: posts.assets + abandoned };
+  return { questions, assets };
 }

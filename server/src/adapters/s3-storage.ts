@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { AssetStorage } from "../core/assets/storage";
-import { sha256Hex } from "../core/hash";
+import { sha256Hex, toHex } from "../core/hash";
 
 export interface S3Config {
   /** The service's base URL, such as `https://s3.eu-west-1.amazonaws.com` or a MinIO address. */
@@ -14,7 +14,7 @@ export interface S3Config {
 export interface SignInput {
   method: string;
   url: URL;
-  /** Headers to sign besides host, x-amz-date and x-amz-content-sha256. */
+  /** Headers to sign besides host, x-amz-date and x-amz-content-sha256, with lowercase names. */
   headers?: Record<string, string>;
   payloadHash: string;
   region: string;
@@ -36,9 +36,6 @@ async function hmac(key: Uint8Array, data: string): Promise<Uint8Array> {
   return new Uint8Array(await crypto.subtle.sign("HMAC", imported, encoder.encode(data)));
 }
 
-const hex = (bytes: Uint8Array) =>
-  Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
-
 /** RFC 3986 encoding, which S3 expects in each path segment. */
 const encodeSegment = (segment: string) =>
   encodeURIComponent(segment).replace(
@@ -57,24 +54,21 @@ export async function signV4(input: SignInput): Promise<Record<string, string>> 
     .replace(/\.\d{3}/, "");
   const day = amzDate.slice(0, 8);
   const scope = `${day}/${input.region}/s3/aws4_request`;
-  const headers: Record<string, string> = {
+  const sent: Record<string, string> = {
     ...input.headers,
-    host: input.url.host,
     "x-amz-content-sha256": input.payloadHash,
     "x-amz-date": amzDate,
   };
-  const names = Object.keys(headers)
-    .map((name) => name.toLowerCase())
-    .sort();
-  const lower = Object.fromEntries(
-    Object.entries(headers).map(([name, value]) => [name.toLowerCase(), value.trim()]),
+  // fetch sets Host from the URL, so it is signed but not sent.
+  const signed = Object.entries({ host: input.url.host, ...sent }).sort(([a], [b]) =>
+    a < b ? -1 : 1,
   );
-  const signedHeaders = names.join(";");
+  const signedHeaders = signed.map(([name]) => name).join(";");
   const canonical = [
     input.method,
     input.url.pathname,
     "",
-    ...names.map((name) => `${name}:${lower[name]}`),
+    ...signed.map(([name, value]) => `${name}:${value.trim()}`),
     "",
     signedHeaders,
     input.payloadHash,
@@ -83,9 +77,8 @@ export async function signV4(input: SignInput): Promise<Record<string, string>> 
 
   let key = encoder.encode(`AWS4${input.secretAccessKey}`);
   for (const part of [day, input.region, "s3", "aws4_request"]) key = await hmac(key, part);
-  const signature = hex(await hmac(key, toSign));
+  const signature = toHex(await hmac(key, toSign));
 
-  const { host: _host, ...sent } = headers;
   return {
     ...sent,
     authorization: `AWS4-HMAC-SHA256 Credential=${input.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`,

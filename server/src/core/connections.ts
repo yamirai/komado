@@ -152,11 +152,16 @@ export async function connectedUserId(
 }
 
 /**
- * Connections as `viewerId` sees them, each read with the other user in one query: those the
- * viewer is one of the two in, unless the other side has blocked them.
+ * Connections as `viewerId` sees them, oldest first, each read with the other user in one query:
+ * those the viewer is one of the two in, unless the other side has blocked them. With `id`, only
+ * that one.
  */
-function visibleConnections(db: Kysely<Database>, viewerId: string) {
-  return db
+async function readConnections(
+  db: Kysely<Database>,
+  viewerId: string,
+  id?: string,
+): Promise<Schemas["Connection"][]> {
+  const rows = await db
     .selectFrom("connections as c")
     .innerJoin("users as u", (join) =>
       join.on((eb) =>
@@ -179,31 +184,30 @@ function visibleConnections(db: Kysely<Database>, viewerId: string) {
       "u.display_name",
       "u.away",
     ])
+    .$if(id !== undefined, (q) => q.where("c.id", "=", id!))
     .where((eb) =>
       eb.or([eb("c.requester_id", "=", viewerId), eb("c.addressee_id", "=", viewerId)]),
     )
-    .where((eb) => eb.or([eb("c.state", "!=", "blocked"), eb("c.blocked_by", "=", viewerId)]));
-}
-
-type VisibleRow = Awaited<
-  ReturnType<ReturnType<typeof visibleConnections>["executeTakeFirstOrThrow"]>
->;
-
-function toConnection(row: VisibleRow, viewerId: string): Schemas["Connection"] {
-  // Both sides of a connection have an ID (D-061); a row without one is a bug, not a state.
-  if (row.handle === null) throw new Error(`connection ${row.id} has a user without an ID`);
-  const state =
-    row.state === "requested"
-      ? row.requester_id === viewerId
-        ? "requested"
-        : "incoming"
-      : row.state;
-  return {
-    id: row.id,
-    user: toUserSummary({ ...row, id: row.user_id, handle: row.handle }),
-    state,
-    createdAt: row.created_at,
-  };
+    .where((eb) => eb.or([eb("c.state", "!=", "blocked"), eb("c.blocked_by", "=", viewerId)]))
+    .orderBy("c.created_at")
+    .orderBy("c.id")
+    .execute();
+  return rows.map((row) => {
+    // Both sides of a connection have an ID (D-061); a row without one is a bug, not a state.
+    if (row.handle === null) throw new Error(`connection ${row.id} has a user without an ID`);
+    const state =
+      row.state === "requested"
+        ? row.requester_id === viewerId
+          ? "requested"
+          : "incoming"
+        : row.state;
+    return {
+      id: row.id,
+      user: toUserSummary({ ...row, id: row.user_id, handle: row.handle }),
+      state,
+      createdAt: row.created_at,
+    };
+  });
 }
 
 /** The connection as `viewerId` sees it; undefined when they cannot see it. */
@@ -212,20 +216,15 @@ export async function findConnection(
   id: string,
   viewerId: string,
 ): Promise<Schemas["Connection"] | undefined> {
-  const row = await visibleConnections(db, viewerId).where("c.id", "=", id).executeTakeFirst();
-  return row && toConnection(row, viewerId);
+  return (await readConnections(db, viewerId, id))[0];
 }
 
 /** Every connection `viewerId` can see, oldest first (D-087). */
-export async function listConnections(
+export function listConnections(
   db: Kysely<Database>,
   viewerId: string,
 ): Promise<Schemas["Connection"][]> {
-  const rows = await visibleConnections(db, viewerId)
-    .orderBy("c.created_at")
-    .orderBy("c.id")
-    .execute();
-  return rows.map((row) => toConnection(row, viewerId));
+  return readConnections(db, viewerId);
 }
 
 /** Like findConnection, but 404 when the viewer cannot see it. */

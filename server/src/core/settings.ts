@@ -20,7 +20,7 @@ export function limitVariable(key: string): string {
  * and LIMIT_<NAME> for each send-rate limit, such as LIMIT_QUESTIONS_PER_HOUR (D-036).
  */
 export function settingsFromEnv(env: object): Settings {
-  const number = <T>(name: string, fallback: T) => {
+  const number = (name: string, fallback?: number) => {
     const value = (env as Record<string, unknown>)[name];
     if (value === undefined || value === "") return fallback;
     const parsed = Number(value);
@@ -43,5 +43,5 @@ export function settingsFromEnv(env: object): Settings {
     .split(",")
     .map((domain) => domain.trim().replace(/^@/, "").toLowerCase())
     .filter((domain) => domain !== "");
-  return { retentionDays: number("RETENTION_DAYS", undefined), limits, signInDomains };
+  return { retentionDays: number("RETENTION_DAYS"), limits, signInDomains };
 }
