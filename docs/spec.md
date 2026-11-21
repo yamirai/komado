@@ -273,6 +273,7 @@ Added to make the design document work:
 | `GET` | `/assets/{id}` | Return a signed URL to parties only | "Who can read" |
 
 - The connection list and incoming connection requests are delivered through `/sync`.
+- Signed URLs for images and HTML point to the komado server itself (`/v1/assets/{id}/content`) and are valid for 15 minutes. The server checks the format, size and hash of what it receives before storing it. HTML is served as an attachment that does not run.
 - Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.
 - Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code` (for example `not_connected`).

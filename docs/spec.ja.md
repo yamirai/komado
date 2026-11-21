@@ -273,6 +273,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `GET` | `/assets/{id}` | 当事者にだけ署名付き URL を返す | 「読める範囲」 |
 
 - つながりの一覧と届いた申請は `/sync` で配る。
+- 画像と HTML の署名付き URL は komado サーバ自身の `/v1/assets/{id}/content` を指し、15 分有効。サーバは受け取った中身の形式・大きさ・ハッシュを確かめてからストレージに置く。HTML は実行されない添付ファイルとして返す。
 - API にはバージョンを付け、一つ前のバージョンも使えるようにする。パスは `/v1` のようにメジャーバージョンから始める（`/.well-known/komado` を除く）。
 - リクエストと応答の細かい形は `spec/main.tsp` を正とする。
 - エラーは RFC 9457 の Problem Details（`application/problem+json`）で返し、機械が読む `code`（例：`not_connected`）を足す。
