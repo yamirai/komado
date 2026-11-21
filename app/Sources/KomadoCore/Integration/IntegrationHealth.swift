@@ -9,6 +9,8 @@ public enum IntegrationHealth {
 
     public enum Problem: Equatable, Sendable {
         case missing(IntegrationItem)
+        /// In place but written by an earlier komado.
+        case outdated(IntegrationItem)
         case hooksPointElsewhere
         case claudeNotFound
         case claudeTooOld(String)
@@ -16,15 +18,16 @@ public enum IntegrationHealth {
 
     public static func problems(
         wanted: Set<IntegrationItem>,
+        states: [IntegrationItem: Bool],
         integration: ClaudeIntegration,
-        mcpRegistered: Bool,
         claudeVersionOutput: String?
     ) -> [Problem] {
         var problems: [Problem] = []
-        let settings = try? Data(contentsOf: integration.settingsFile)
-        for item in IntegrationItem.allCases where wanted.contains(item) && !integration.isOn(item, mcpRegistered: mcpRegistered) {
-            // Hooks that are there but run another copy of komado need moving, not reinstalling.
-            if item == .hooks, integration.hasKomadoHooks(in: settings) {
+        for item in IntegrationItem.allCases where wanted.contains(item) {
+            if states[item] == true {
+                if !integration.isCurrent(item) { problems.append(.outdated(item)) }
+            } else if item == .hooks, integration.hasKomadoHooks(in: try? Data(contentsOf: integration.settingsFile)) {
+                // Hooks that are there but run another copy of komado need moving, not reinstalling.
                 problems.append(.hooksPointElsewhere)
             } else {
                 problems.append(.missing(item))
@@ -50,6 +53,7 @@ public enum IntegrationHealth {
     public static func describe(_ problem: Problem) -> String {
         switch problem {
         case .missing(let item): String(localized: "\(item.title) was turned on but is no longer in place.")
+        case .outdated(let item): String(localized: "\(item.title) is from an earlier komado. Turn it off and on again to update it.")
         case .hooksPointElsewhere: String(localized: "The hooks run komado from another location. Turn the hooks off and on again.")
         case .claudeNotFound: String(localized: "Claude Code was not found.")
         case .claudeTooOld(let version): String(localized: "Claude Code \(version) is older than komado supports. Update Claude Code.")

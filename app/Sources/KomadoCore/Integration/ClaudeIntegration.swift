@@ -72,24 +72,31 @@ public struct ClaudeIntegration: Sendable {
 
     /// Writes the hooks. The file as it was before komado first touched it is kept as a backup.
     public func writeSettings() throws {
-        let files = FileManager.default
-        var current: Data?
-        if files.fileExists(atPath: target.path) {
-            // A file that exists but cannot be read is never treated as empty and overwritten.
-            guard let data = try? Data(contentsOf: target) else {
-                throw Failure(message: String(localized: "\(settingsFile.path) could not be read, so it was left as it is."))
-            }
-            current = data
-        }
+        let current = try Self.readExisting(target, shownAs: settingsFile)
         let updated = try installing(into: current)
-        try files.createDirectory(at: target.deletingLastPathComponent(), withIntermediateDirectories: true)
-        // settings.json can hold secrets such as API keys in "env": it keeps its permissions but never
-        // more open than 0644, and a new file or the backup is readable by the user alone.
-        let existing = (try? files.attributesOfItem(atPath: target.path)[.posixPermissions] as? NSNumber)?.intValue
-        if let current, !files.fileExists(atPath: backupFile.path) {
+        if let current, !FileManager.default.fileExists(atPath: backupFile.path) {
             try Self.write(current, to: backupFile, mode: 0o600)
         }
-        try Self.write(updated, to: target, mode: (existing ?? 0o600) & 0o644)
+        try Self.replace(target, with: updated, newMode: 0o600)
+    }
+
+    /// A file of the user's that komado edits, as it is now: nil when there is none. One that exists
+    /// but cannot be read is never treated as empty and overwritten.
+    static func readExisting(_ url: URL, shownAs shown: URL) throws -> Data? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        guard let data = try? Data(contentsOf: url) else {
+            throw Failure(message: String(localized: "\(shown.path) could not be read, so it was left as it is."))
+        }
+        return data
+    }
+
+    /// Writes a file of the user's in place. It keeps its permissions but never more open than 0644,
+    /// since settings.json can hold secrets such as API keys in "env"; a new file gets `newMode`.
+    static func replace(_ url: URL, with data: Data, newMode: Int) throws {
+        let files = FileManager.default
+        try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let existing = (try? files.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue
+        try write(data, to: url, mode: (existing ?? newMode) & 0o644)
     }
 
     /// Registers the MCP server with Claude Code's own command, replacing an earlier registration.
@@ -116,8 +123,13 @@ public struct ClaudeIntegration: Sendable {
         return candidates.first { FileManager.default.isExecutableFile(atPath: $0.path) }
     }
 
-    /// Runs a command and waits for it, keeping what it printed; call it off the main thread.
-    public static func run(_ executable: URL, _ arguments: [String]) throws -> (status: Int32, output: String) {
+    /// Runs a command and waits for it, keeping what it printed; call it off the main thread. One
+    /// still running after `timeout` seconds is stopped.
+    public static func run(
+        _ executable: URL,
+        _ arguments: [String],
+        timeout: TimeInterval = 60
+    ) throws -> (status: Int32, output: String) {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = executable
@@ -125,8 +137,11 @@ public struct ClaudeIntegration: Sendable {
         process.standardOutput = pipe
         process.standardError = pipe
         try process.run()
+        let stop = DispatchWorkItem { if process.isRunning { process.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + timeout, execute: stop)
         let output = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
+        stop.cancel()
         return (process.terminationStatus, String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
     }
 

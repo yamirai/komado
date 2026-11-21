@@ -8,10 +8,12 @@ import Testing
     let permissions = try #require(object?["permissions"] as? [String: [String]])
     #expect(permissions["ask"] == ["mcp__komado__komado_answer", "mcp__komado__komado_reply"])
     let deny = try #require(permissions["deny"])
-    for denied in ["Bash", "Edit", "Write", "Read(./config.toml)", "Read(./cache.db)", "mcp__komado__komado_ask"] {
+    for denied in ["Bash", "Edit", "Write", "Read(./config.toml)", "Read(./cache.db*)", "Read(~/.ssh/**)", "mcp__komado__komado_ask"] {
         #expect(deny.contains(denied), "\(denied)")
     }
     #expect(permissions["allow"]?.contains("mcp__komado__komado_answer") == false)
+    // Reading is allowed inside ~/.komado only.
+    #expect(permissions["allow"]?.filter { $0.hasPrefix("Read") } == ["Read(./**)"])
 }
 
 @Test func loopPromptIsTheOneInTheSpec() {

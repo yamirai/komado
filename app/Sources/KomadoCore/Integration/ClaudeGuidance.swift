@@ -19,17 +19,22 @@ public enum ClaudeGuidance {
         return text + separator + block + "\n"
     }
 
-    /// The file without komado's block, and without the blank line it was given.
+    /// The file without komado's block, and without the line break and blank line `adding` gave it.
     public static func removing(from text: String) -> String {
         guard var range = markedRange(in: text) else { return text }
-        // The line break after the block goes with it.
         if range.upperBound < text.endIndex, text[range.upperBound] == "\n" {
             range = range.lowerBound..<text.index(after: range.upperBound)
         }
-        var result = text.replacingCharacters(in: range, with: "")
-        while result.contains("\n\n\n") { result = result.replacingOccurrences(of: "\n\n\n", with: "\n\n") }
-        return result.hasSuffix("\n\n") ? String(result.dropLast()) : result
+        let before = text[..<range.lowerBound]
+        let after = text[range.upperBound...]
+        if before.hasSuffix("\n\n"), after.isEmpty || after.hasPrefix("\n") {
+            range = text.index(before: range.lowerBound)..<range.upperBound
+        }
+        return text.replacingCharacters(in: range, with: "")
     }
+
+    /// Whether a komado block is there, current or from an earlier komado.
+    public static func isPresent(in text: String) -> Bool { markedRange(in: text) != nil }
 
     public static func isAdded(in text: String) -> Bool {
         guard let range = markedRange(in: text) else { return false }
@@ -44,13 +49,19 @@ public enum ClaudeGuidance {
         return start.lowerBound..<finish.upperBound
     }
 
-    /// Adds or takes out the block in the CLAUDE.md under `claudeDirectory`, creating the file if needed.
+    /// Adds or takes out the block in the CLAUDE.md under `claudeDirectory`, creating the file if
+    /// needed; a symbolic link is followed so a CLAUDE.md kept in a dotfiles repository stays one.
     public static func write(adding: Bool, in claudeDirectory: URL) throws {
         let file = claudeDirectory.appending(path: "CLAUDE.md")
-        let current = (try? String(contentsOf: file, encoding: .utf8)) ?? ""
+        let target = file.resolvingSymlinksInPath()
+        let current = try ClaudeIntegration.readExisting(target, shownAs: file).map { data in
+            guard let text = String(data: data, encoding: .utf8) else {
+                throw ClaudeIntegration.Failure(message: String(localized: "\(file.path) is not UTF-8 text, so it was left as it is."))
+            }
+            return text
+        } ?? ""
         let updated = adding ? self.adding(to: current) : removing(from: current)
         guard updated != current else { return }
-        try FileManager.default.createDirectory(at: claudeDirectory, withIntermediateDirectories: true)
-        try Data(updated.utf8).write(to: file, options: .atomic)
+        try ClaudeIntegration.replace(target, with: Data(updated.utf8), newMode: 0o644)
     }
 }

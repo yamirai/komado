@@ -174,12 +174,19 @@ private func json(_ data: Data) throws -> [String: Any] {
     // Hooks from a copy of the app that has since moved.
     try Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"'/Users/me/Downloads/Komado.app/Contents/MacOS/komado-hook'"}]}]}}"#.utf8)
         .write(to: claude.settingsFile)
-    let problems = IntegrationHealth.problems(
-        wanted: [.hooks, .skill], integration: claude, mcpRegistered: false, claudeVersionOutput: "1.0.9 (Claude Code)"
-    )
-    #expect(problems == [.missing(.skill), .hooksPointElsewhere, .claudeTooOld("1.0.9")])
-    #expect(IntegrationHealth.problems(wanted: [.skill], integration: claude, mcpRegistered: false, claudeVersionOutput: nil).contains(.claudeNotFound))
+    func problems(_ wanted: Set<IntegrationItem>, version: String?) -> [IntegrationHealth.Problem] {
+        IntegrationHealth.problems(
+            wanted: wanted, states: claude.states(mcpRegistered: false), integration: claude, claudeVersionOutput: version
+        )
+    }
+    #expect(problems([.hooks, .skill], version: "1.0.9 (Claude Code)") == [.missing(.skill), .hooksPointElsewhere, .claudeTooOld("1.0.9")])
+    #expect(problems([.skill], version: nil).contains(.claudeNotFound))
     try claude.set(.skill, on: true)
-    #expect(IntegrationHealth.problems(wanted: [.skill], integration: claude, mcpRegistered: false, claudeVersionOutput: "2.1.280 (Claude Code)").isEmpty)
-    #expect(IntegrationHealth.problems(wanted: [], integration: claude, mcpRegistered: false, claudeVersionOutput: nil).isEmpty)
+    #expect(problems([.skill], version: "2.1.280 (Claude Code)").isEmpty)
+    #expect(problems([], version: nil).isEmpty)
+    // A skill written by an earlier komado is still on, and reported as needing an update.
+    try Data("---\nname: komado\ndescription: old\n---\n".utf8).write(to: claude.claudeDirectory.appending(path: "skills/komado/SKILL.md"))
+    #expect(problems([.skill], version: "2.1.280 (Claude Code)") == [.outdated(.skill)])
+    try claude.set(.skill, on: false)
+    #expect(!FileManager.default.fileExists(atPath: claude.claudeDirectory.appending(path: "skills/komado").path))
 }

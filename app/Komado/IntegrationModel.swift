@@ -25,8 +25,12 @@ final class IntegrationModel {
     private static let wantedKey = "claudeIntegrationWanted"
     /// What the last check found wrong, in the user's words.
     private(set) var problems: [String] = []
-    /// `claude --version` as read at startup; nil when Claude Code was not found.
+    /// `claude --version` as last read; nil when Claude Code was not found.
     private var claudeVersionOutput: String?
+    /// Whether Claude Code lists komado's MCP server, as last asked; nil before asking.
+    private var mcpListed: Bool?
+    /// Set while a part is being turned on or off.
+    private(set) var isChanging = false
 
     init() {
         let tools = Bundle.main.bundleURL.appending(path: "Contents/MacOS")
@@ -42,11 +46,15 @@ final class IntegrationModel {
     var preview: String { integration.hookEntryText }
     var command: String { (["claude"] + integration.mcpArguments).joined(separator: " ") }
 
+    /// Reads each part's state and what is wrong with the parts the user turned on.
     func refresh() {
-        let registered = UserDefaults.standard.bool(forKey: Self.registeredKey)
-            && !UserDefaults.standard.bool(forKey: Self.registrationPendingKey)
-        for item in IntegrationItem.allCases { states[item] = integration.isOn(item, mcpRegistered: registered) }
+        let registered = mcpListed
+            ?? (UserDefaults.standard.bool(forKey: Self.registeredKey) && !UserDefaults.standard.bool(forKey: Self.registrationPendingKey))
+        states = integration.states(mcpRegistered: registered)
         isInstalled = states[.hooks] == true && registered
+        problems = IntegrationHealth.problems(
+            wanted: Self.wanted, states: states, integration: integration, claudeVersionOutput: claudeVersionOutput
+        ).map(IntegrationHealth.describe)
     }
 
     /// Offers the connection the first time someone is signed in on this Mac.
@@ -89,6 +97,7 @@ final class IntegrationModel {
             UserDefaults.standard.set(true, forKey: Self.registrationPendingKey)
             guard let claude else {
                 // The hooks still help; the MCP server needs the command run by hand.
+                want([.hooks], on: true)
                 message = String(localized: "The hooks are installed. Claude Code was not found, so run this in a terminal: \(command)")
                 refresh()
                 return
@@ -111,6 +120,8 @@ final class IntegrationModel {
 
     /// Turns one item on or off after the user has seen the preview.
     func set(_ item: IntegrationItem, on: Bool) async {
+        isChanging = true
+        defer { isChanging = false }
         message = nil
         if on, let reason = unsuitableLocation {
             message = reason
@@ -129,6 +140,7 @@ final class IntegrationModel {
                 }.value
                 UserDefaults.standard.set(on, forKey: Self.registeredKey)
                 UserDefaults.standard.set(false, forKey: Self.registrationPendingKey)
+                mcpListed = on
             } else {
                 try await Task.detached { try integration.set(item, on: on) }.value
             }
@@ -145,31 +157,34 @@ final class IntegrationModel {
         var wanted = Self.wanted
         if on { wanted.formUnion(items) } else { wanted.subtract(items) }
         UserDefaults.standard.set(wanted.map(\.rawValue).sorted(), forKey: Self.wantedKey)
-        check()
     }
 
     private static var wanted: Set<IntegrationItem> {
         Set((UserDefaults.standard.stringArray(forKey: wantedKey) ?? []).compactMap(IntegrationItem.init(rawValue:)))
     }
 
-    /// Reads Claude Code's version once, then checks the parts the user turned on every hour
-    /// (spec 7.7); runs for the app's lifetime.
+    /// Checks the parts the user turned on and Claude Code's version every hour (spec 7.7); runs
+    /// for the app's lifetime.
     func watch() async {
-        if let claude = ClaudeIntegration.claudeExecutable() {
-            let result = try? await Task.detached { try ClaudeIntegration.run(claude, ["--version"]) }.value
-            claudeVersionOutput = result.flatMap { $0.status == 0 ? $0.output : nil }
-        }
         while !Task.isCancelled {
+            await askClaudeCode()
             refresh()
-            check()
             try? await Task.sleep(for: .seconds(3600))
         }
     }
 
-    private func check() {
-        let registered = states[.mcp] == true
-        problems = IntegrationHealth.problems(
-            wanted: Self.wanted, integration: integration, mcpRegistered: registered, claudeVersionOutput: claudeVersionOutput
-        ).map(IntegrationHealth.describe)
+    /// Claude Code's version and whether it lists komado's MCP server, from its own commands.
+    private func askClaudeCode() async {
+        guard let claude = ClaudeIntegration.claudeExecutable() else {
+            (claudeVersionOutput, mcpListed) = (nil, nil)
+            return
+        }
+        let get = integration.mcpGetArguments
+        let (version, listed) = await Task.detached {
+            let version = try? ClaudeIntegration.run(claude, ["--version"], timeout: 10)
+            let listed = try? ClaudeIntegration.run(claude, get, timeout: 30)
+            return (version.flatMap { $0.status == 0 ? $0.output : nil }, listed.map { $0.status == 0 })
+        }.value
+        (claudeVersionOutput, mcpListed) = (version, listed)
     }
 }

@@ -18,6 +18,18 @@ import Testing
     let mine = "# My rules\n\nUse tabs.\n"
     #expect(ClaudeGuidance.removing(from: ClaudeGuidance.adding(to: mine)) == mine)
     #expect(ClaudeGuidance.removing(from: mine) == mine)
+    // Blank lines the user wrote elsewhere stay as they are.
+    let spaced = "# A\n\n\n\nB\n\n" + ClaudeGuidance.block + "\n\nC\n"
+    #expect(ClaudeGuidance.removing(from: spaced) == "# A\n\n\n\nB\n\nC\n")
+}
+
+@Test func leavesAnUnreadableClaudeMdAsItIs() throws {
+    let claude = FileManager.default.temporaryDirectory.appending(path: "komado-claudemd-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: claude, withIntermediateDirectories: true)
+    let file = claude.appending(path: "CLAUDE.md")
+    try Data([0xFF, 0xFE, 0x00]).write(to: file)
+    #expect(throws: ClaudeIntegration.Failure.self) { try ClaudeGuidance.write(adding: true, in: claude) }
+    #expect(try Data(contentsOf: file) == Data([0xFF, 0xFE, 0x00]))
 }
 
 @Test func writesTheGuidanceIntoAClaudeDirectory() throws {

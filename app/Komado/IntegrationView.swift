@@ -36,6 +36,7 @@ struct IntegrationView: View {
                         Text(Self.detail(item)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+                .disabled(model.isChanging)
             }
             ForEach(model.problems, id: \.self) { problem in
                 Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
@@ -50,14 +51,19 @@ struct IntegrationView: View {
             if let pending {
                 let preview = model.preview(pending.item, turningOn: pending.on)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(pending.on ? "Turn on \(pending.item.title)?" : "Turn off \(pending.item.title)?").font(.headline)
+                    Text(
+                        pending.on
+                            ? String(localized: "Turn on \(pending.item.title)?")
+                            : String(localized: "Turn off \(pending.item.title)?")
+                    )
+                    .font(.headline)
                     Text(preview.place).font(.caption).textSelection(.enabled)
                     ScrollView { Text(preview.content).font(.caption.monospaced()).textSelection(.enabled) }
                         .frame(maxHeight: 240)
                     HStack {
                         Spacer()
                         Button("Cancel") { self.pending = nil }.keyboardShortcut(.cancelAction)
-                        Button(pending.on ? "Turn on" : "Turn off") {
+                        Button(pending.on ? String(localized: "Turn on") : String(localized: "Turn off")) {
                             let change = pending
                             self.pending = nil
                             Task { await model.set(change.item, on: change.on) }

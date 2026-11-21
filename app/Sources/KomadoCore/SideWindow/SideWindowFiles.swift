@@ -29,26 +29,52 @@ public enum SideWindowFiles {
         Never answer on your own. Send an answer with komado_answer only when the user asks you to.
         """
 
-    /// komado's MCP tools as Claude Code names them, under the "komado" server name.
-    static func tool(_ name: String) -> String { "mcp__komado__\(name)" }
-
-    /// Only komado's tools that read, and reading files, run without asking; sending an answer or a
-    /// clarification request always asks; everything that changes files, runs commands, reaches the
-    /// network, asks or cancels questions, or reads komado's own secrets is denied.
-    public static var settings: String {
-        let permissions: [String: Any] = [
-            "allow": ["komado_inbox", "komado_search", "komado_status"].map(tool) + ["Read", "Glob", "Grep"],
-            "ask": ["komado_answer", "komado_reply"].map(tool),
-            "deny": ["komado_ask", "komado_cancel"].map(tool) + [
-                "Bash", "Edit", "Write", "MultiEdit", "NotebookEdit", "WebFetch", "WebSearch", "Task",
-                "Read(./config.toml)", "Read(./cache.db)", "Read(./run/**)",
+    /// komado's reading tools and files inside ~/.komado run without asking; sending an answer or a
+    /// clarification request always asks; changing files, running commands, the network, subagents,
+    /// asking or cancelling questions, komado's own config and cache, and the usual places of
+    /// secrets are denied. Other MCP servers are left out when the side window is started (T-097).
+    public static let settings = """
+        {
+          "permissions" : {
+            "allow" : [
+              "mcp__komado__komado_inbox",
+              "mcp__komado__komado_search",
+              "mcp__komado__komado_status",
+              "Read(./**)"
             ],
-        ]
-        let data = try! JSONSerialization.data(
-            withJSONObject: ["permissions": permissions], options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        )
-        return String(decoding: data, as: UTF8.self) + "\n"
-    }
+            "ask" : [
+              "mcp__komado__komado_answer",
+              "mcp__komado__komado_reply"
+            ],
+            "deny" : [
+              "mcp__komado__komado_ask",
+              "mcp__komado__komado_cancel",
+              "Agent",
+              "Bash",
+              "Edit",
+              "MultiEdit",
+              "NotebookEdit",
+              "Task",
+              "WebFetch",
+              "WebSearch",
+              "Write",
+              "Read(./cache.db*)",
+              "Read(./config.toml)",
+              "Read(./run/**)",
+              "Read(**/.env*)",
+              "Read(~/.aws/**)",
+              "Read(~/.claude.json)",
+              "Read(~/.claude/**)",
+              "Read(~/.config/**)",
+              "Read(~/.gnupg/**)",
+              "Read(~/.netrc)",
+              "Read(~/.ssh/**)",
+              "Read(~/Library/**)"
+            ]
+          }
+        }
+
+        """
 
     /// The files by path under ~/.komado.
     public static var all: [(path: String, content: String)] {

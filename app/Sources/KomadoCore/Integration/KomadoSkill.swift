@@ -58,10 +58,13 @@ public enum KomadoSkill {
         write it with `komado_reply`.
         """
 
-    /// Writes the skill under the Claude Code directory, replacing an earlier komado skill.
+    /// Writes the skill under the Claude Code directory, replacing an earlier komado skill and
+    /// following a symbolic link.
     public static func write(into claudeDirectory: URL) throws {
-        let file = claudeDirectory.appending(path: relativePath)
-        try FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try Data(text.utf8).write(to: file, options: .atomic)
+        let file = claudeDirectory.appending(path: relativePath).resolvingSymlinksInPath()
+        try ClaudeIntegration.replace(file, with: Data(text.utf8), newMode: 0o644)
     }
+
+    /// Whether a file is a komado skill, this one or one from an earlier komado.
+    static func isKomadoSkill(_ text: String) -> Bool { text.hasPrefix("---\nname: komado\n") }
 }

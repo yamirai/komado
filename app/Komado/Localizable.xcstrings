@@ -51,6 +51,26 @@
         }
       }
     },
+    "%@ is from an earlier komado. Turn it off and on again to update it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は以前の komado が書いたものです。一度外して入れ直すと更新されます。"
+          }
+        }
+      }
+    },
+    "%@ is not UTF-8 text, so it was left as it is.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ は UTF-8 のテキストではないため、そのままにしました。"
+          }
+        }
+      }
+    },
     "%@ was turned on but is no longer in place.": {
       "localizations": {
         "ja": {
@@ -485,6 +505,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code が見つかりません。ターミナルで次を実行してください：%@"
+          }
+        }
+      }
+    },
+    "Claude Code's user configuration": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code の利用者の設定"
           }
         }
       }
@@ -1409,12 +1439,32 @@
         }
       }
     },
+    "The block between the komado markers is taken out.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado の印で囲んだ部分を取り除きます。"
+          }
+        }
+      }
+    },
     "The change could not be written. Try again.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "変更を書き込めませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The file is deleted.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルを削除します。"
           }
         }
       }
@@ -2025,6 +2075,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado は次の変更を行います。ほかの設定の値はそのままで、ファイルの書式は整え直されます。"
+          }
+        }
+      }
+    },
+    "komado's entries under Stop and UserPromptSubmit are taken out.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stop と UserPromptSubmit にある komado の項目を取り除きます。"
           }
         }
       }
