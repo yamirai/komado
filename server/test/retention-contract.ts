@@ -30,6 +30,7 @@ export function retentionContract(openDb: OpenDb): void {
       { ...asker, token: await h.signIn("asker_t") },
       choiceCard(answerer.handle, { title: "fresh" }),
     );
+    h.setNow(new Date(days(80).getTime() + 31_000));
     const cursor = (
       await json<{ cursor: string }>(
         await h.call("GET", "/v1/sync", { token: await h.signIn("answerer_t") }),

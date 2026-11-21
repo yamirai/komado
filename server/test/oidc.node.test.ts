@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: Apache-2.0
 import { exportJWK, generateKeyPair, SignJWT } from "jose";
 import { beforeAll, expect, it } from "vitest";
-import { createOidcVerifier } from "../src/core/auth/oidc";
+import { createOidcVerifier, SignInDomainNotAllowed } from "../src/core/auth/oidc";
 
 const issuer = "https://issuer.example.com";
 const clientId = "komado-client";
-let sign: (claims: { iss?: string; aud?: string; sub?: string }) => Promise<string>;
+let sign: (claims: {
+  iss?: string;
+  aud?: string;
+  sub?: string;
+  email?: string;
+  email_verified?: boolean;
+}) => Promise<string>;
 let fakeFetch: typeof fetch;
 
 beforeAll(async () => {
@@ -19,8 +25,8 @@ beforeAll(async () => {
     if (url === `${issuer}/jwks`) return Response.json({ keys: [jwk] });
     return new Response("not found", { status: 404 });
   }) as typeof fetch;
-  sign = ({ iss = issuer, aud = clientId, sub = "user-1" }) =>
-    new SignJWT({ sub })
+  sign = ({ iss = issuer, aud = clientId, sub = "user-1", ...extra }) =>
+    new SignJWT({ sub, ...extra })
       .setProtectedHeader({ alg: "RS256", kid: "k1" })
       .setIssuer(iss)
       .setAudience(aud)
@@ -50,4 +56,30 @@ it("rejects a token signed with another key", async () => {
     .setExpirationTime("5m")
     .sign(privateKey);
   await expect(verify(forged)).rejects.toThrow();
+});
+
+it("lets only verified addresses in the allowed domains sign in when domains are set", async () => {
+  const verify = createOidcVerifier(
+    { issuer, clientId, allowedDomains: ["Example.com"] },
+    fakeFetch,
+  );
+  await expect(
+    verify(await sign({ email: "ann@EXAMPLE.com", email_verified: true })),
+  ).resolves.toEqual({
+    issuer,
+    subject: "user-1",
+  });
+  for (const claims of [
+    { email: "ann@example.com", email_verified: false },
+    { email: "ann@example.com.evil.test", email_verified: true },
+    { email_verified: true },
+  ]) {
+    await expect(verify(await sign(claims))).rejects.toBeInstanceOf(SignInDomainNotAllowed);
+  }
+  // Without domains every account signs in, and the address is never returned.
+  const open = createOidcVerifier({ issuer, clientId }, fakeFetch);
+  await expect(open(await sign({ email: "bo@other.test" }))).resolves.toEqual({
+    issuer,
+    subject: "user-1",
+  });
 });

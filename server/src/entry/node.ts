@@ -52,6 +52,11 @@ if (import.meta.main) {
     verifyIdToken: createOidcVerifier({
       issuer: env.OIDC_ISSUER ?? "https://accounts.google.com",
       clientId: required(env, "OIDC_CLIENT_ID"),
+      // SIGN_IN_DOMAINS: comma-separated domains allowed to sign in (D-080).
+      allowedDomains: (env.SIGN_IN_DOMAINS ?? "")
+        .split(",")
+        .map((domain) => domain.trim())
+        .filter((domain) => domain !== ""),
     }),
     storage,
     assetSigningKey: required(env, "ASSET_SIGNING_KEY"),

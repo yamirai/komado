@@ -30,6 +30,8 @@ export interface Harness {
     body?: Uint8Array,
   ): Promise<Response>;
   setNow(date: Date): void;
+  /** Moves the clock on, for example past the time /sync lets events settle (D-081). */
+  advance(ms: number): void;
 }
 
 /** Accepts any ID token, using it as the subject. */
@@ -97,6 +99,9 @@ export function useHarness(
     },
     setNow(date) {
       now = date;
+    },
+    advance(ms) {
+      now = new Date(now.getTime() + ms);
     },
   };
 }

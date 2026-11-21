@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { validateTokenRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
+import { SignInDomainNotAllowed } from "../auth/oidc";
 import { refreshSession, startSession } from "../auth/sessions";
 import type { AppDeps, AppEnv } from "../env";
 import { ProblemError } from "../problem";
@@ -19,7 +20,14 @@ export function authRoutes({ db, clock, verifyIdToken }: AppDeps) {
       return c.json(tokens);
     }
 
-    const identity = await verifyIdToken(body.idToken).catch(() => {
+    const identity = await verifyIdToken(body.idToken).catch((error: unknown) => {
+      if (error instanceof SignInDomainNotAllowed) {
+        throw new ProblemError(
+          403,
+          "domain_not_allowed",
+          "This account cannot sign in to this server",
+        );
+      }
       throw new ProblemError(401, "invalid_grant", "The ID token could not be verified");
     });
     const userId = await findOrCreateUser(db, identity.issuer, identity.subject, now.toISOString());

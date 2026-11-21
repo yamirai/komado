@@ -2,6 +2,7 @@
 import { expect, it } from "vitest";
 import type { components } from "@komado/spec/api";
 import type { Schemas } from "../src/core/contract";
+import { SETTLE_MS } from "../src/core/routes/sync";
 import { choiceCard } from "./questions-contract";
 import { type Harness, json, type OpenDb, useHarness } from "./support/harness";
 import { ask, connectMembers, type Member, member } from "./support/members";
@@ -28,12 +29,28 @@ async function sync(h: Harness, who: Member, cursor?: string): Promise<Sync> {
 export function syncContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
 
+  it("keeps the cursor behind recent events so one that shows up late is still delivered", async () => {
+    const asker = await member(h, "asker_settle");
+    const answerer = await member(h, "answerer_settle");
+    await connectMembers(h, asker, answerer);
+    const recent = await sync(h, answerer);
+    expect(recent.events.map((e) => e.type)).toEqual(["connection"]);
+    // Not settled yet: the same event comes again from the returned cursor.
+    expect((await sync(h, answerer, recent.cursor)).events.map((e) => e.type)).toEqual([
+      "connection",
+    ]);
+    h.advance(SETTLE_MS);
+    const settled = await sync(h, answerer, recent.cursor);
+    expect((await sync(h, answerer, settled.cursor)).events).toEqual([]);
+  });
+
   it("delivers connections, questions and decisions to the parties, and nothing to others", async () => {
     const asker = await member(h, "asker_s1");
     const answerer = await member(h, "answerer_s1");
     const stranger = await member(h, "stranger_s1");
     await connectMembers(h, asker, answerer);
 
+    h.advance(SETTLE_MS);
     const first = await sync(h, answerer);
     expect(first.events.map((e) => e.type)).toEqual(["connection"]);
     expect(first.events[0]).toMatchObject({
@@ -63,6 +80,7 @@ export function syncContract(openDb: OpenDb): void {
     ]);
 
     expect((await sync(h, stranger)).events).toEqual([]);
+    h.advance(SETTLE_MS);
     const unchanged = await sync(h, answerer, (await sync(h, answerer)).cursor);
     expect(unchanged.events).toEqual([]);
 

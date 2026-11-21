@@ -17,6 +17,9 @@ services:
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID}
       ASSET_SIGNING_KEY: ${ASSET_SIGNING_KEY:?set ASSET_SIGNING_KEY to a long random value}
       PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, the HTTPS address the app uses}
+      # Optional: comma-separated email domains allowed to sign in (D-080), and days to keep questions.
+      SIGN_IN_DOMAINS: ${SIGN_IN_DOMAINS:-}
+      RETENTION_DAYS: ${RETENTION_DAYS:-90}
     volumes:
       - komado-data:/data
     depends_on:

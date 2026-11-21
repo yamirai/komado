@@ -10,9 +10,11 @@ import { loadReplies } from "../replies";
 type SyncEvent = components["schemas"]["V1.SyncEvent"];
 
 const PAGE = 100;
+/** Events younger than this are returned but not yet passed by the cursor (D-081). */
+export const SETTLE_MS = 30_000;
 
 export function syncRoutes(deps: AppDeps) {
-  const { db } = deps;
+  const { db, clock } = deps;
   return new Hono<AppEnv>().use(...requireMember(deps)).get("/", async (c) => {
     const me = c.var.user.id;
     const raw = c.req.query("cursor") ?? "0";
@@ -28,7 +30,13 @@ export function syncRoutes(deps: AppDeps) {
       .limit(PAGE + 1)
       .execute();
     const page = rows.slice(0, PAGE);
-    const cursor = page.length > 0 ? String(page[page.length - 1]!.seq) : raw;
+    // On PostgreSQL a lower sequence number can become visible after a higher one, so the cursor
+    // stays behind recent events; they come again next time with any that appeared late.
+    const settled = new Date(clock().getTime() - SETTLE_MS).toISOString();
+    const lastSettled = page.findLast((row) => row.created_at <= settled);
+    // A full page of recent events still moves on, so a client paging through never stalls.
+    const last = lastSettled ?? (rows.length > PAGE ? page[page.length - 1] : undefined);
+    const cursor = last ? String(last.seq) : raw;
 
     // The current state is returned, so only the last event per entity in the page matters.
     const latest = new Map<string, (typeof page)[number]>();

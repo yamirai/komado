@@ -12,14 +12,20 @@ export type IdTokenVerifier = (idToken: string) => Promise<VerifiedIdentity>;
 interface OidcConfig {
   issuer: string;
   clientId: string;
+  /** Domains whose verified email addresses may sign in; empty or absent allows every account. */
+  allowedDomains?: string[];
 }
+
+/** The account's verified email domain is not one the server allows (D-080). */
+export class SignInDomainNotAllowed extends Error {}
 
 /**
  * Verifies ID tokens against the issuer's JWKS, found through OIDC discovery (D-058).
- * The `hd` claim and the email address are not used (D-007).
+ * The `hd` claim is not used and the email address is never stored (D-007); with allowed domains,
+ * the verified address's domain is only checked (D-080).
  */
 export function createOidcVerifier(
-  { issuer, clientId }: OidcConfig,
+  { issuer, clientId, allowedDomains = [] }: OidcConfig,
   // Wrapped: Workers reject the global fetch called with another `this`, as jose does.
   fetchImpl: typeof fetch = (input, init) => fetch(input, init),
 ): IdTokenVerifier {
@@ -36,6 +42,15 @@ export function createOidcVerifier(
     }
     const { payload } = await jwtVerify(idToken, jwks, { issuer, audience: clientId });
     if (!payload.sub) throw new Error("ID token has no subject");
+    if (allowedDomains.length > 0) {
+      const email = typeof payload.email === "string" ? payload.email : "";
+      const verified = payload.email_verified === true || payload.email_verified === "true";
+      const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
+      const allowed = allowedDomains.map((d) => d.toLowerCase());
+      if (!verified || !email.includes("@") || !allowed.includes(domain)) {
+        throw new SignInDomainNotAllowed();
+      }
+    }
     return { issuer, subject: payload.sub };
   };
 }
