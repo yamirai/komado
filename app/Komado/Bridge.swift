@@ -51,6 +51,8 @@ struct BridgeMethods {
             return .string(try await status(request.params))
         case "cancel":
             return .string(try await cancel(request.params))
+        case "inbox":
+            return .string(try await inbox(request.params))
         default:
             throw BridgeError.unknownMethod
         }
@@ -79,6 +81,19 @@ struct BridgeMethods {
         return reports.joined(separator: "\n\n")
     }
     static let notYours = BridgeError(code: "not_found", message: "No question of yours has this ID.")
+
+    /// Questions waiting for the user, or one in full (spec 8.1 komado_inbox). Each call is a sign
+    /// that the side window is alive (spec 8.5).
+    private func inbox(_ params: JSONValue?) async throws -> String {
+        guard let me = account.me?.userId else { throw Self.signInFirst }
+        account.recordInboxCall()
+        let waiting = Inbox.toYou(await account.store.questions(), me: me)
+        guard let id = params?["questionId"]?.stringValue else { return InboxReport.list(waiting) }
+        guard let question = waiting.first(where: { $0.id == id }) else {
+            throw BridgeError(code: "not_found", message: "No question waiting for you has this ID.")
+        }
+        return InboxReport.detail(question)
+    }
 
     /// Cancels one of the user's own questions at its current version (spec 8.1 komado_cancel).
     private func cancel(_ params: JSONValue?) async throws -> String {
