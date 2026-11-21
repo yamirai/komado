@@ -10,6 +10,7 @@ it("reports a database failure as a 500 problem without internal details", async
   const app = createApp({
     db,
     verifyIdToken: async () => ({ issuer: "i", subject: "s" }),
+    oidc: { issuer: "https://issuer.example.com", clientId: "c" },
     storage: memoryStorage(),
     assetSigningKey: "k",
   });

@@ -62,6 +62,7 @@ export function useHarness(
       db,
       clock: () => now,
       verifyIdToken,
+      oidc: { issuer: "https://issuer.example.com", clientId: "komado-test" },
       storage,
       assetSigningKey: "test-signing-key",
       limits: { ...DEFAULT_LIMITS, ...limits },

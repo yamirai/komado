@@ -13,6 +13,9 @@ import { syncRoutes } from "./routes/sync";
 import { userRoutes } from "./routes/users";
 import { decisionRoutes } from "./routes/decisions";
 
+/** API versions this server serves, newest first; the previous one stays usable (D-020, D-054). */
+export const API_VERSIONS = ["v1"];
+
 export function createApp(
   options: Omit<AppDeps, "clock" | "limits"> & Partial<AppDeps>,
 ): Hono<AppEnv> {
@@ -26,6 +29,9 @@ export function createApp(
     console.error(err);
     return problemResponse(c, new ProblemError(500, "internal", "Internal error"));
   });
+
+  // Unversioned, so an app of any version can learn which versions and sign-in this server uses.
+  app.get("/.well-known/komado", (c) => c.json({ apiVersions: API_VERSIONS, oidc: deps.oidc }));
 
   app.route("/v1/auth", authRoutes(deps));
   app.route("/v1/me", meRoutes(deps));

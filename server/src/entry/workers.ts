@@ -16,6 +16,7 @@ export default {
     app ??= createApp({
       db: createD1Db(env.DB),
       verifyIdToken: createOidcVerifier({ issuer: env.OIDC_ISSUER, clientId: env.OIDC_CLIENT_ID }),
+      oidc: { issuer: env.OIDC_ISSUER, clientId: env.OIDC_CLIENT_ID },
       storage: r2Storage(env.ASSETS),
       assetSigningKey: env.ASSET_SIGNING_KEY,
       limits: settingsFromEnv(env).limits,

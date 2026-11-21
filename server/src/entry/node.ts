@@ -46,18 +46,22 @@ if (import.meta.main) {
   const db = dbFromEnv(env);
   const storage = fileStorage(env.ASSET_DIR ?? "assets");
   const settings = settingsFromEnv(env);
+  // OIDC_ISSUER defaults to Google.
+  const oidc = {
+    issuer: env.OIDC_ISSUER ?? "https://accounts.google.com",
+    clientId: required(env, "OIDC_CLIENT_ID"),
+  };
   await startNodeServer({
     db,
-    // OIDC_ISSUER defaults to Google.
     verifyIdToken: createOidcVerifier({
-      issuer: env.OIDC_ISSUER ?? "https://accounts.google.com",
-      clientId: required(env, "OIDC_CLIENT_ID"),
+      ...oidc,
       // SIGN_IN_DOMAINS: comma-separated domains allowed to sign in (D-080).
       allowedDomains: (env.SIGN_IN_DOMAINS ?? "")
         .split(",")
         .map((domain) => domain.trim())
         .filter((domain) => domain !== ""),
     }),
+    oidc,
     storage,
     assetSigningKey: required(env, "ASSET_SIGNING_KEY"),
     limits: settings.limits,

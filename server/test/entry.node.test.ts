@@ -13,6 +13,7 @@ beforeAll(async () => {
   server = await startNodeServer({
     db,
     verifyIdToken: () => Promise.reject(new Error("unused")),
+    oidc: { issuer: "https://issuer.example.com", clientId: "c" },
     storage: memoryStorage(),
     assetSigningKey: "k",
     port: 0,

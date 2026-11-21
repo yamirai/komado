@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, it } from "vitest";
+import { SignInDomainNotAllowed } from "../src/core/auth/oidc";
 import type { Schemas } from "../src/core/contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
 
@@ -9,6 +10,7 @@ type Tokens = Schemas["TokenResponse"];
 export function authContract(openDb: OpenDb): void {
   const h = useHarness(openDb, {
     verifyIdToken: async (token) => {
+      if (token.startsWith("outsider:")) throw new SignInDomainNotAllowed();
       if (!token.startsWith("valid:")) throw new Error("bad signature");
       return { issuer: "https://issuer.example.com", subject: token.slice("valid:".length) };
     },
@@ -18,6 +20,21 @@ export function authContract(openDb: OpenDb): void {
   const token = (body: unknown) => h.call("POST", "/v1/auth/token", { body });
   // GET /v1/me stands in for any route that needs a signed-in user.
   const whoami = (accessToken: string) => h.call("GET", "/v1/me", { token: accessToken });
+
+  it("publishes its API versions and sign-in provider without signing in", async () => {
+    const response = await h.call("GET", "/.well-known/komado");
+    expect(response.status).toBe(200);
+    expect(await json(response)).toEqual({
+      apiVersions: ["v1"],
+      oidc: { issuer: "https://issuer.example.com", clientId: "komado-test" },
+    });
+  });
+
+  it("refuses an account outside the allowed domains with its own code", async () => {
+    const response = await token({ idToken: "outsider:carol" });
+    expect(response.status).toBe(403);
+    expect(await json(response)).toMatchObject({ code: "domain_not_allowed" });
+  });
 
   it("signs a user in with an ID token, creating the account once", async () => {
     const first = await token({ idToken: "valid:alice" });

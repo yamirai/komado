@@ -12,6 +12,8 @@ import type { UserRow } from "./users";
 export interface AppDeps {
   db: Kysely<Database>;
   verifyIdToken: IdTokenVerifier;
+  /** The OIDC provider the app signs in with, published at /.well-known/komado (spec 6.4). */
+  oidc: { issuer: string; clientId: string };
   clock: () => Date;
   storage: AssetStorage;
   /** Signs asset upload and download URLs (D-065). */
