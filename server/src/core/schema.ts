@@ -82,6 +82,15 @@ export interface DecisionTable {
   decided_at: string;
 }
 
+export interface ReplyTable {
+  id: string;
+  question_id: string;
+  kind: "clarification" | "supplement";
+  author_id: string;
+  body: string;
+  created_at: string;
+}
+
 export interface EventTable {
   seq: Generated<number>;
   user_id: string;
@@ -125,6 +134,7 @@ export interface Database {
   questions: QuestionTable;
   question_parties: QuestionPartyTable;
   decisions: DecisionTable;
+  replies: ReplyTable;
   events: EventTable;
   assets: AssetTable;
   sessions: SessionTable;

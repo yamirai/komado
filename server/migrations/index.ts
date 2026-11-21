@@ -225,4 +225,34 @@ export const migrations: Record<string, Migration> = {
       await db.schema.dropIndex("questions_asker").execute();
     },
   },
+  "0006_replies": {
+    async up(db: Kysely<any>) {
+      // Clarification requests and supplements (spec 4); they go with their question, and with
+      // their author's account (spec 6.3).
+      await db.schema
+        .createTable("replies")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("question_id", "text", (c) =>
+          c.notNull().references("questions.id").onDelete("cascade"),
+        )
+        .addColumn("kind", "text", (c) => c.notNull())
+        .addColumn("author_id", "text", (c) =>
+          c.notNull().references("users.id").onDelete("cascade"),
+        )
+        .addColumn("body", "text", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
+      await db.schema
+        .createIndex("replies_question_created")
+        .on("replies")
+        .columns(["question_id", "created_at"])
+        .execute();
+      // The hourly limit counts each author's recent replies.
+      await db.schema
+        .createIndex("replies_author_created")
+        .on("replies")
+        .columns(["author_id", "created_at"])
+        .execute();
+    },
+  },
 };

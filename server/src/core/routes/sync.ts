@@ -5,13 +5,9 @@ import type { components } from "@komado/spec/api";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { ProblemError } from "../problem";
 import { findQuestion, loadDecision } from "../questions";
+import { loadReplies } from "../replies";
 
-type SyncEvent =
-  | components["schemas"]["V1.QuestionChanged"]
-  | components["schemas"]["V1.DecisionRecorded"]
-  | components["schemas"]["V1.ConnectionChanged"]
-  | components["schemas"]["V1.QuestionDeleted"]
-  | components["schemas"]["V1.ConnectionRemoved"];
+type SyncEvent = components["schemas"]["V1.SyncEvent"];
 
 const PAGE = 100;
 
@@ -54,6 +50,10 @@ export function syncRoutes(deps: AppDeps) {
             case "decision": {
               const decision = await loadDecision(db, id, me);
               return decision && { type, at, decision };
+            }
+            case "reply": {
+              const [reply] = await loadReplies(db, me, { id });
+              return reply && { type, at, reply };
             }
             case "connection": {
               const connection = await findConnection(db, id, me);

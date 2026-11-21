@@ -9,6 +9,9 @@ const TRANSITIONS = {
   answer: { from: ["open", "clarifying"], to: "decided", role: "recipient" },
   cancel: { from: ["open", "clarifying"], to: "cancelled", role: "asker" },
   deliver: { from: ["decided"], to: "delivered", role: "asker" },
+  // A clarification request puts the question on hold until the asker supplements it (spec 4).
+  clarify: { from: ["open"], to: "clarifying", role: "recipient" },
+  supplement: { from: ["clarifying"], to: "open", role: "asker" },
 } as const satisfies Record<
   string,
   { from: readonly QuestionState[]; to: QuestionState; role: "asker" | "recipient" }

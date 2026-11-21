@@ -14,6 +14,7 @@ import { rejectSecrets } from "./secrets";
 import type { Database } from "./schema";
 import { decisionsFor, questionsFor } from "./scope";
 import { loadSummaries } from "./users";
+import { loadReplies } from "./replies";
 
 type QuestionCard = Schemas["QuestionCard"];
 type AssetRef = Schemas["AssetRef"];
@@ -311,15 +312,16 @@ export async function loadQuestionDetail(
   viewerId: string,
 ): Promise<Schemas["QuestionDetail"]> {
   const question = await loadQuestion(db, id, viewerId);
-  const [thread, decision] = await Promise.all([
+  const [thread, decision, replies] = await Promise.all([
     db
       .selectFrom("threads")
       .select(["id", "title"])
       .where("id", "=", question.threadId)
       .executeTakeFirstOrThrow(),
     loadDecision(db, id, viewerId),
+    loadReplies(db, viewerId, { questionId: id }),
   ]);
-  return { question, thread, replies: [], ...(decision ? { decision } : {}) };
+  return { question, thread, replies, ...(decision ? { decision } : {}) };
 }
 
 /**

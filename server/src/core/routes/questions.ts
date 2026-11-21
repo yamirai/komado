@@ -3,12 +3,14 @@ import {
   validateAnswerRequest,
   validateCancelRequest,
   validateCreateQuestionRequest,
+  validateReplyRequest,
 } from "@komado/spec/validators";
 import { Hono } from "hono";
 import { answerQuestion } from "../answers";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { transition } from "../transitions";
 import { createQuestion, loadDecision, loadQuestion, loadQuestionDetail } from "../questions";
+import { loadReplies, replyToQuestion } from "../replies";
 import { readBody } from "../validate";
 
 export function questionRoutes(deps: AppDeps) {
@@ -52,6 +54,19 @@ export function questionRoutes(deps: AppDeps) {
         now: clock().toISOString(),
       });
       return c.json(await loadQuestion(db, id, c.var.user.id));
+    })
+    .post("/:id/replies", async (c) => {
+      const body = await readBody(c, validateReplyRequest);
+      const id = c.req.param("id");
+      const replyId = await replyToQuestion(db, {
+        questionId: id,
+        userId: c.var.user.id,
+        request: body,
+        now: clock(),
+        limits: deps.limits,
+      });
+      const [reply] = await loadReplies(db, c.var.user.id, { id: replyId });
+      return c.json(reply, 201);
     })
     .post("/:id/delivered", async (c) => {
       // Recorded by the asker's app once the decision reached the asking session (spec 6.4, 8.4).

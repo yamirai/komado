@@ -57,7 +57,7 @@ export async function checkQuestionRate(
   if (Number(counts.day ?? 0) >= limits.questionsPerDay) throw rateLimited(24 * HOUR);
 }
 
-/** Rejects the next answer or upload past the hourly limit. */
+/** Rejects the next answer, reply or upload past the hourly limit; answers and replies count together. */
 export async function checkHourlyRate(
   db: Kysely<Database>,
   what: "answers" | "uploads",
@@ -69,10 +69,21 @@ export async function checkHourlyRate(
   const { n } =
     what === "answers"
       ? await db
-          .selectFrom("decisions")
-          .select((eb) => eb.fn.countAll<number>().as("n"))
-          .where("decided_by", "=", userId)
-          .where("decided_at", ">", since)
+          .selectNoFrom((eb) =>
+            eb(
+              eb
+                .selectFrom("decisions")
+                .select((s) => s.fn.countAll<number>().as("n"))
+                .where("decided_by", "=", userId)
+                .where("decided_at", ">", since),
+              "+",
+              eb
+                .selectFrom("replies")
+                .select((s) => s.fn.countAll<number>().as("n"))
+                .where("author_id", "=", userId)
+                .where("created_at", ">", since),
+            ).as("n"),
+          )
           .executeTakeFirstOrThrow()
       : await db
           .selectFrom("assets")

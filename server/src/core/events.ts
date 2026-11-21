@@ -7,6 +7,7 @@ import type { Database } from "./schema";
 export type EventType =
   | "question"
   | "decision"
+  | "reply"
   | "connection"
   | "question_deleted"
   | "connection_removed";
@@ -51,12 +52,13 @@ export function emit(
   );
 }
 
-/** Records a change of a question (or its decision) for every party, in one statement. */
+/** Records a change of a question (or its decision or a reply) for every party, in one statement. */
 export async function emitToParties(
   db: Kysely<Database>,
   questionId: string,
-  type: "question" | "decision",
+  type: "question" | "decision" | "reply",
   now: string,
+  entityId: string = questionId,
 ): Promise<void> {
   await db
     .insertInto("events")
@@ -67,7 +69,7 @@ export async function emitToParties(
         .select([
           "user_id",
           sql<string>`${type}`.as("type"),
-          sql<string>`${questionId}`.as("entity_id"),
+          sql<string>`${entityId}`.as("entity_id"),
           sql<string>`${now}`.as("created_at"),
         ])
         .where("question_id", "=", questionId),
