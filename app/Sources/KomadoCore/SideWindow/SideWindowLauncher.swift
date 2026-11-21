@@ -7,7 +7,6 @@ import Foundation
 public struct SideWindowLauncher: Sendable {
     public static let sessionName = "komado"
     public static let loopCommand = "/loop 10m"
-    public static let attachCommand = "claude attach \(sessionName)"
 
     public let home: KomadoHome
     public let mcpPath: String
