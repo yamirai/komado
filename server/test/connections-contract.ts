@@ -154,6 +154,47 @@ export function connectionsContract(openDb: OpenDb): void {
     expect(accepted.status).toBe(201);
   });
 
+  it("lists the connections the user can see, oldest first", async () => {
+    const me = await member(h, "lister_l");
+    const sent = await member(h, "sent_l");
+    const received = await member(h, "received_l");
+    const friend = await member(h, "friend_l");
+    const blockedByMe = await member(h, "blocked_by_me_l");
+    const blocksMe = await member(h, "blocks_me_l");
+    const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
+    const request = async (from: { token: string }, to: string) =>
+      json<Connection>(
+        await h.call("POST", "/v1/connections", { token: from.token, body: { handle: to } }),
+      );
+
+    h.setNow(at(1));
+    await request(me, "@sent_l");
+    h.setNow(at(2));
+    await request(received, "@lister_l");
+    h.setNow(at(3));
+    const friendship = await request(friend, "@lister_l");
+    await h.call("POST", `/v1/connections/${friendship.id}/accept`, { token: me.token });
+    h.setNow(at(4));
+    const toBlock = await request(me, "@blocked_by_me_l");
+    await h.call("DELETE", `/v1/connections/${toBlock.id}?block=true`, { token: me.token });
+    h.setNow(at(5));
+    const blocking = await request(blocksMe, "@lister_l");
+    await h.call("DELETE", `/v1/connections/${blocking.id}?block=true`, {
+      token: blocksMe.token,
+    });
+
+    const response = await h.call("GET", "/v1/connections", { token: me.token });
+    expect(response.status).toBe(200);
+    const { connections } = await json<{ connections: Connection[] }>(response);
+    expect(connections.map((c) => [c.user.userId, c.state])).toEqual([
+      [sent.userId, "requested"],
+      [received.userId, "incoming"],
+      [friend.userId, "connected"],
+      [blockedByMe.userId, "blocked"],
+    ]);
+    expect(connections.some((c) => c.user.userId === blocksMe.userId)).toBe(false);
+  });
+
   it("rejects a body with both an invite token and an ID", async () => {
     const reader = await member(h, "reader_e");
     const response = await h.call("POST", "/v1/connections", {

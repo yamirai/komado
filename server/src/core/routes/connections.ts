@@ -7,6 +7,7 @@ import {
   assertNotBlocked,
   connect,
   findableUser,
+  listConnections,
   loadConnection,
   removeConnection,
   requestConnection,
@@ -22,6 +23,7 @@ export function connectionRoutes(deps: AppDeps) {
   const { db, clock } = deps;
   return new Hono<AppEnv>()
     .use(...requireMember(deps))
+    .get("/", async (c) => c.json({ connections: await listConnections(db, c.var.user.id) }))
     .post("/", async (c) => {
       const me = c.var.user.id;
       const body = await readBody(c, validateCreateConnectionRequest);

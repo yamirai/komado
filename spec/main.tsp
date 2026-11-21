@@ -529,6 +529,14 @@ namespace V1 {
 
   @route("/connections")
   interface Connections {
+    /**
+     * Every connection the user can see, oldest first. The app reads it when it syncs without a
+     * cursor, since /sync keeps events only for the retention period (D-087).
+     */
+    @get list(): {
+      connections: Connection[];
+    } | ProblemResponse;
+
     /** Connect with an invite token, or send a connection request by ID. */
     @post create(@body body: CreateConnectionRequest): (CreatedResponse & Body<Connection>) | ProblemResponse;
 

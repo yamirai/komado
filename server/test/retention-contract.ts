@@ -86,6 +86,27 @@ export function retentionContract(openDb: OpenDb): void {
     expect(await readStored(h.storage, abandoned.id)).toBeUndefined();
   });
 
+  it("still lists a connection after the retention run deleted its events", async () => {
+    h.setNow(start);
+    const a = await member(h, "old_friend_a");
+    const b = await member(h, "old_friend_b");
+    const id = await connectMembers(h, a, b);
+
+    await runRetention({ db: h.db, storage: h.storage, retentionDays: 90 }, days(100));
+
+    h.setNow(days(100));
+    const token = await h.signIn("old_friend_a");
+    const sync = await json<{ events: Record<string, unknown>[] }>(
+      await h.call("GET", "/v1/sync", { token }),
+    );
+    expect(sync.events.some((e) => e.type === "connection")).toBe(false);
+    const { connections } = await json<{ connections: { id: string; state: string }[] }>(
+      await h.call("GET", "/v1/connections", { token }),
+    );
+    expect(connections).toEqual([expect.objectContaining({ id, state: "connected" })]);
+    h.setNow(start);
+  });
+
   it("keeps a session that is still valid and an upload younger than a day", async () => {
     h.setNow(start);
     const who = await member(h, "kept_t");

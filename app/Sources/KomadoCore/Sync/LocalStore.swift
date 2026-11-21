@@ -17,6 +17,8 @@ public protocol LocalStore: Sendable {
     /// Keeps a question the app has just created, ahead of the sync that brings it.
     func remember(_ question: Question) async
     func connections() async -> [Connection]
+    /// Replaces every connection with the list from the server, read before a sync without a cursor.
+    func replaceConnections(_ connections: [Connection]) async
     /// Clarification requests and supplements on a question, oldest first.
     func replies(for questionID: String) async -> [Components.Schemas.Reply]
 }
@@ -64,5 +66,8 @@ public actor MemoryLocalStore: LocalStore {
     public func decisions() -> [Decision] { Array(decisionsByQuestion.values) }
     public func remember(_ question: Question) { questionsByID[question.id] = question }
     public func connections() -> [Connection] { Array(connectionsByID.values) }
+    public func replaceConnections(_ connections: [Connection]) {
+        connectionsByID = Dictionary(connections.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
+    }
     public func replies(for questionID: String) -> [Components.Schemas.Reply] { repliesByQuestion[questionID] ?? [] }
 }

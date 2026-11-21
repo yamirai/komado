@@ -7,12 +7,16 @@ private let question = """
 {"type":"question","at":"2026-11-21T00:00:00Z","question":{"id":"qst_01J0000000000000000000000","threadId":"thr_01J0000000000000000000000","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":{"userId":"usr_01J0000000000000000000000","handle":"@a_user","displayName":"A","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}}
 """
 
+private let listOperation = "Connections_list"
+private let noConnections = #"{"connections":[]}"#
+private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId":"usr_c","handle":"@c_user","displayName":"C","away":false},"state":"connected","createdAt":"2026-08-01T00:00:00Z"}"#
+
 @Test func readsEveryWaitingPageAndKeepsTheCursor() async throws {
     let pages = Locked([
         #"{"events":[\#(question)],"cursor":"5","hasMore":true}"#,
         #"{"events":[{"type":"question_deleted","at":"2026-11-21T00:00:01Z","questionId":"qst_01J0000000000000000000000"}],"cursor":"6","hasMore":false}"#,
     ])
-    let paged = MockTransport { _, _ in (200, pages.withLock { $0.removeFirst() }) }
+    let paged = MockTransport { op, _ in op == listOperation ? (200, noConnections) : (200, pages.withLock { $0.removeFirst() }) }
     let store = MemoryLocalStore()
     let engine = SyncEngine(session: signedInSession(paged), store: store, isForeground: { true })
 
@@ -20,13 +24,13 @@ private let question = """
 
     #expect(await store.cursor() == "6")
     #expect(await store.questions().isEmpty)  // created, then deleted on the server
-    let cursors = paged.sent.map { $0.request.path ?? "" }
-    #expect(cursors == ["/v1/sync", "/v1/sync?cursor=5"])
+    let paths = paged.sent.map { $0.request.path ?? "" }
+    #expect(paths == ["/v1/connections", "/v1/sync", "/v1/sync?cursor=5"])
 }
 
 @Test func keepsQuestionsAndConnectionsUntilTheServerRemovesThem() async throws {
-    let paged = MockTransport { _, _ in
-        (200, #"{"events":[\#(question),{"type":"connection_removed","at":"2026-11-21T00:00:02Z","connectionId":"con_01J0000000000000000000000"}],"cursor":"9","hasMore":false}"#)
+    let paged = MockTransport { op, _ in
+        op == listOperation ? (200, noConnections) : (200, #"{"events":[\#(question),{"type":"connection_removed","at":"2026-11-21T00:00:02Z","connectionId":"con_01J0000000000000000000000"}],"cursor":"9","hasMore":false}"#)
     }
     let store = MemoryLocalStore()
     try await SyncEngine(session: signedInSession(paged), store: store, isForeground: { true }).syncNow()
@@ -35,7 +39,9 @@ private let question = """
 }
 
 @Test func waitsThirtySecondsInFrontAndAMinuteBehind() async throws {
-    let paged = MockTransport { _, _ in (200, #"{"events":[],"cursor":"1","hasMore":false}"#) }
+    let paged = MockTransport { op, _ in
+        op == listOperation ? (200, noConnections) : (200, #"{"events":[],"cursor":"1","hasMore":false}"#)
+    }
     let waits = Locked<[Duration]>([])
     let foreground = Locked(true)
     let engine = SyncEngine(
@@ -94,11 +100,25 @@ private func replyEvent(_ id: String, minute: Int) -> String {
         #"{"events":[\#(question),\#(replyEvent("rep_2", minute: 2)),\#(replyEvent("rep_1", minute: 1))],"cursor":"3","hasMore":false}"#,
         #"{"events":[{"type":"question_deleted","at":"2026-11-21T00:05:00Z","questionId":"qst_01J0000000000000000000000"}],"cursor":"4","hasMore":false}"#,
     ])
-    let paged = MockTransport { _, _ in (200, pages.withLock { $0.removeFirst() }) }
+    let paged = MockTransport { op, _ in op == listOperation ? (200, noConnections) : (200, pages.withLock { $0.removeFirst() }) }
     let store = MemoryLocalStore()
     let engine = SyncEngine(session: signedInSession(paged), store: store, isForeground: { true })
     try await engine.syncNow()
     #expect(await store.replies(for: "qst_01J0000000000000000000000").map(\.id) == ["rep_1", "rep_2"])
     try await engine.syncNow()
     #expect(await store.replies(for: "qst_01J0000000000000000000000").isEmpty)
+}
+
+@Test func readsTheConnectionListOnlyWhenSyncingWithoutACursor() async throws {
+    let paged = MockTransport { op, _ in
+        op == listOperation
+            ? (200, #"{"connections":[\#(connection)]}"#)
+            : (200, #"{"events":[],"cursor":"2","hasMore":false}"#)
+    }
+    let store = MemoryLocalStore()
+    let engine = SyncEngine(session: signedInSession(paged), store: store, isForeground: { true })
+    try await engine.syncNow()
+    try await engine.syncNow()
+    #expect(await store.connections().map(\.id) == ["con_01J0000000000000000000000"])
+    #expect(paged.sent.filter { $0.operationID == listOperation }.count == 1)
 }

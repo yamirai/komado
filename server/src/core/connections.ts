@@ -152,15 +152,11 @@ export async function connectedUserId(
 }
 
 /**
- * The connection as `viewerId` sees it, read with the other user in one query; undefined unless
- * the viewer is one of the two and the other side has not blocked them.
+ * Connections as `viewerId` sees them, each read with the other user in one query: those the
+ * viewer is one of the two in, unless the other side has blocked them.
  */
-export async function findConnection(
-  db: Kysely<Database>,
-  id: string,
-  viewerId: string,
-): Promise<Schemas["Connection"] | undefined> {
-  const row = await db
+function visibleConnections(db: Kysely<Database>, viewerId: string) {
+  return db
     .selectFrom("connections as c")
     .innerJoin("users as u", (join) =>
       join.on((eb) =>
@@ -183,13 +179,17 @@ export async function findConnection(
       "u.display_name",
       "u.away",
     ])
-    .where("c.id", "=", id)
     .where((eb) =>
       eb.or([eb("c.requester_id", "=", viewerId), eb("c.addressee_id", "=", viewerId)]),
     )
-    .where((eb) => eb.or([eb("c.state", "!=", "blocked"), eb("c.blocked_by", "=", viewerId)]))
-    .executeTakeFirst();
-  if (!row) return undefined;
+    .where((eb) => eb.or([eb("c.state", "!=", "blocked"), eb("c.blocked_by", "=", viewerId)]));
+}
+
+type VisibleRow = Awaited<
+  ReturnType<ReturnType<typeof visibleConnections>["executeTakeFirstOrThrow"]>
+>;
+
+function toConnection(row: VisibleRow, viewerId: string): Schemas["Connection"] {
   // Both sides of a connection have an ID (D-061); a row without one is a bug, not a state.
   if (row.handle === null) throw new Error(`connection ${row.id} has a user without an ID`);
   const state =
@@ -204,6 +204,28 @@ export async function findConnection(
     state,
     createdAt: row.created_at,
   };
+}
+
+/** The connection as `viewerId` sees it; undefined when they cannot see it. */
+export async function findConnection(
+  db: Kysely<Database>,
+  id: string,
+  viewerId: string,
+): Promise<Schemas["Connection"] | undefined> {
+  const row = await visibleConnections(db, viewerId).where("c.id", "=", id).executeTakeFirst();
+  return row && toConnection(row, viewerId);
+}
+
+/** Every connection `viewerId` can see, oldest first (D-087). */
+export async function listConnections(
+  db: Kysely<Database>,
+  viewerId: string,
+): Promise<Schemas["Connection"][]> {
+  const rows = await visibleConnections(db, viewerId)
+    .orderBy("c.created_at")
+    .orderBy("c.id")
+    .execute();
+  return rows.map((row) => toConnection(row, viewerId));
 }
 
 /** Like findConnection, but 404 when the viewer cannot see it. */

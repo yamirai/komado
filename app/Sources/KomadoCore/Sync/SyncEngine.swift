@@ -44,6 +44,12 @@ public actor SyncEngine {
     private func readPages() async throws {
         let client = session.client
         var cursor = await store.cursor()
+        if cursor == nil {
+            // /sync keeps events only for the retention period, so connections older than that come
+            // from the list; the events that follow bring any change made after it (D-087).
+            let list = try await client.connectionsList().ok.body.json
+            await store.replaceConnections(list.connections)
+        }
         while true {
             let page = try await client.v1Sync(query: .init(cursor: cursor)).ok.body.json
             try await store.apply(page.events, cursor: page.cursor)

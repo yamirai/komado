@@ -273,11 +273,12 @@ Added to make the design document work:
 | `POST` | `/auth/token` | Exchange a Google ID token for a komado access token. Also refreshes it | Sign-in flow |
 | `GET` / `PATCH` / `DELETE` | `/me` | Get own profile, set the ID and display name the first time, away, findable by ID, delete the account | Away, setting the ID, deleting the account |
 | `GET` | `/users/{handle}` | Find a user by ID (users who turned off findability are not returned) | "Find by ID" |
+| `GET` | `/connections` | List the connections the user can see (sent and received requests, connections, and users they blocked), oldest first | Connection list |
 | `POST` | `/questions/{id}/delivered` | Record that the decision was passed to the asking session | "Record handed-off on the server too" |
 | `GET` | `/assets/{id}` | Return a signed URL to parties only | "Who can read" |
 | `PUT` / `GET` | `/assets/{id}/content` | Upload or download the content through a signed URL, authorized by the URL's signature rather than an access token | Signed URLs |
 
-- The connection list and incoming connection requests are delivered through `/sync`.
+- The app reads the connection list with `GET /connections` when it syncs without a cursor (at launch or on a new Mac), and then follows changes to connections and incoming connection requests through `/sync` events. `/sync` keeps events only for the retention period, so it cannot rebuild older connections on its own.
 - Signed URLs for images and HTML point to the komado server itself (`/v1/assets/{id}/content`) and are valid for 15 minutes. The server checks the format, size and hash of what it receives before storing it. HTML is served as an attachment that does not run.
 - Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.
@@ -600,8 +601,8 @@ Aggregate from the server's data in a form that does not identify individuals. N
 These are points not in the design document that this spec fills in and settles.
 
 1. **How MCP and hooks are installed in v0.1**: the integration settings screen comes in v0.3, but v0.1 already needs MCP and hooks. In v0.1, show the content at first launch and install it all at once; per-item on/off comes in v0.3.
-2. **API additions**: `/auth/token`, `/me`, `/users/{handle}`, `/questions/{id}/delivered`, `GET /assets/{id}` (6.4).
-3. **Delivering the connection list and connection requests**: include them in `/sync`.
+2. **API additions**: `/auth/token`, `/me`, `/users/{handle}`, `GET /connections`, `/questions/{id}/delivered`, `GET /assets/{id}` (6.4).
+3. **Delivering the connection list and connection requests**: the list through `GET /connections`, and changes to it through `/sync`.
 4. **State identifiers**: `open`, `clarifying`, `decided`, `delivered`, `cancelled`.
 5. **Where the reason for a recommendation goes**: add `options[].recommendReason`.
 6. **`kind` of `<komado-message>`**: `answer`, `reply`, `question`.

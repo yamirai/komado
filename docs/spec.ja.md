@@ -273,11 +273,12 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `POST` | `/auth/token` | Google の ID トークンを komado のアクセストークンに換える。更新もここ | ログインの流れ |
 | `GET` / `PATCH` / `DELETE` | `/me` | 自分の情報の取得、ID と表示名の初回設定、離席、ID で見つかるかどうか、アカウント削除 | 離席、ID の設定、アカウント削除 |
 | `GET` | `/users/{handle}` | ID で相手を探す（見つからない設定の相手は返さない） | 「ID で探す」 |
+| `GET` | `/connections` | 見えるつながり（送った申請・届いた申請・つながり・自分がブロックした相手）を古い順に返す | つながりの一覧 |
 | `POST` | `/questions/{id}/delivered` | 決定を質問したセッションに渡したことを記録する | 「配送済みはサーバにも記録」 |
 | `GET` | `/assets/{id}` | 当事者にだけ署名付き URL を返す | 「読める範囲」 |
 | `PUT` / `GET` | `/assets/{id}/content` | 署名付き URL で中身を上げ下ろしする。アクセストークンではなく URL の署名で許可する | 署名付き URL |
 
-- つながりの一覧と届いた申請は `/sync` で配る。
+- アプリは、カーソルなしで同期するとき（起動時や新しい Mac）に `GET /connections` でつながりの一覧を読み、その後のつながりと届いた申請の変化を `/sync` のイベントで受け取る。`/sync` はイベントを保持期間しか残さないので、それより古いつながりは `/sync` だけでは作り直せない。
 - 画像と HTML の署名付き URL は komado サーバ自身の `/v1/assets/{id}/content` を指し、15 分有効。サーバは受け取った中身の形式・大きさ・ハッシュを確かめてからストレージに置く。HTML は実行されない添付ファイルとして返す。
 - API にはバージョンを付け、一つ前のバージョンも使えるようにする。パスは `/v1` のようにメジャーバージョンから始める（`/.well-known/komado` を除く）。
 - リクエストと応答の細かい形は `spec/main.tsp` を正とする。
@@ -600,8 +601,8 @@ komado_inbox で自分宛ての未回答の質問を確認する。
 設計書になく、この文書で補って決めた点です。
 
 1. **v0.1 での MCP と hooks の入れ方**：連携設定の画面は v0.3 だが、v0.1 で MCP と hooks が要る。v0.1 では初回起動時に内容を表示して一括で導入し、項目ごとのオン・オフは v0.3 で足す。
-2. **API の追加**：`/auth/token`、`/me`、`/users/{handle}`、`/questions/{id}/delivered`、`GET /assets/{id}`（6.4）。
-3. **つながりの一覧と申請の配り方**：`/sync` に含める。
+2. **API の追加**：`/auth/token`、`/me`、`/users/{handle}`、`GET /connections`、`/questions/{id}/delivered`、`GET /assets/{id}`（6.4）。
+3. **つながりの一覧と申請の配り方**：一覧は `GET /connections`、その変化は `/sync` で配る。
 4. **状態の識別子**：`open`、`clarifying`、`decided`、`delivered`、`cancelled`。
 5. **推奨の理由の置き場所**：`options[].recommendReason` を足す。
 6. **`<komado-message>` の `kind`**：`answer`、`reply`、`question`。
