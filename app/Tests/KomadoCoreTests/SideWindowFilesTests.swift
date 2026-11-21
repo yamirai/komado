@@ -60,4 +60,5 @@ import Testing
 
 @Test func rendersALineDifference() {
     #expect(LineDifference.render(from: "a\nb\nc", to: "a\nx\nc") == "  a\n- b\n+ x\n  c")
+    #expect(LineDifference.render(from: "1\n2\n3\n4\n5\n6", to: "1\n2\n3\n4\n5\n7") == "…\n  4\n  5\n- 6\n+ 7")
 }

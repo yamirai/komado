@@ -7,6 +7,8 @@ import Foundation
 public struct SideWindowWatch: Equatable, Sendable {
     public static let silence: TimeInterval = 20 * 60
     public static let lifetime: TimeInterval = 7 * 24 * 3600
+    /// How long before the expiry the user is told.
+    public static let warning: TimeInterval = 24 * 3600
     static let openedAtKey = "sideWindowOpenedAt"
     static let lastInboxCallKey = "sideWindowLastInboxCall"
     static let noticesKey = "sideWindowNotices"
@@ -49,14 +51,18 @@ public struct SideWindowWatch: Equatable, Sendable {
         switch state {
         case .notOpened: nil
         case .stopped: given.contains(.stopped) ? nil : .stopped
-        case .running(let expires):
-            now >= expires - 24 * 3600 && !given.contains(.expiresSoon) ? .expiresSoon : nil
+        case .running:
+            isExpiringSoon(state, now: now) && !given.contains(.expiresSoon) ? .expiresSoon : nil
         }
     }
 
     /// The notice due now, recorded as given.
     public static func takeNotice(for state: State, now: Date, in defaults: UserDefaults = .standard) -> Notice? {
         var given = Set((defaults.stringArray(forKey: noticesKey) ?? []).compactMap(Notice.init(rawValue:)))
+        // Running again after a stop, for example once the user typed /loop: a later stop is news.
+        if case .running = state, given.remove(.stopped) != nil {
+            defaults.set(given.map(\.rawValue).sorted(), forKey: noticesKey)
+        }
         guard let notice = notice(for: state, now: now, given: given) else { return nil }
         given.insert(notice)
         defaults.set(given.map(\.rawValue).sorted(), forKey: noticesKey)
@@ -65,10 +71,19 @@ public struct SideWindowWatch: Equatable, Sendable {
 
     /// A komado_inbox call from a session in the side window's directory, its sign of life.
     public static func recordInboxCall(from directory: String?, home: KomadoHome, at date: Date, in defaults: UserDefaults = .standard) {
-        guard let directory, URL(fileURLWithPath: directory).standardizedFileURL.path == home.root.standardizedFileURL.path else {
-            return
-        }
+        guard let directory, samePath(directory, home.root.path) else { return }
         defaults.set(date, forKey: lastInboxCallKey)
+    }
+
+    /// Paths compared through symbolic links, since Claude Code may report either form.
+    static func samePath(_ a: String, _ b: String) -> Bool {
+        URL(fileURLWithPath: a).resolvingSymlinksInPath().path == URL(fileURLWithPath: b).resolvingSymlinksInPath().path
+    }
+
+    /// Whether the expiry is close enough to tell the user.
+    public static func isExpiringSoon(_ state: State, now: Date) -> Bool {
+        if case .running(let expires) = state { return now >= expires - warning }
+        return false
     }
 
     /// The estimated end of /loop.
@@ -86,10 +101,9 @@ public struct SideWindowWatch: Equatable, Sendable {
     /// `directory` under komado's name; nil when the output is not the expected list.
     public static func isListed(in agentsJSON: Data, directory: URL) -> Bool? {
         guard let sessions = try? JSONSerialization.jsonObject(with: agentsJSON) as? [[String: Any]] else { return nil }
-        let path = directory.standardizedFileURL.path
         return sessions.contains { session in
             session["name"] as? String == SideWindowLauncher.sessionName
-                && (session["cwd"] as? String).map { URL(fileURLWithPath: $0).standardizedFileURL.path == path } == true
+                && (session["cwd"] as? String).map { samePath($0, directory.path) } == true
         }
     }
 }

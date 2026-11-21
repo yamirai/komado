@@ -17,36 +17,34 @@ public struct SideWindowLauncher: Sendable {
         self.mcpPath = mcpPath
     }
 
-    /// Arguments to `claude`; other MCP servers the user set up stay out of the side window.
-    public var arguments: [String] {
-        ["--bg", "--name", Self.sessionName, "--strict-mcp-config", "--mcp-config", mcpConfig]
-    }
-
-    /// Arguments that continue the stopped side window in the background, keeping its conversation.
-    public var resumeArguments: [String] {
-        ["--bg", "--resume", Self.sessionName, "--strict-mcp-config", "--mcp-config", mcpConfig]
+    /// Arguments to `claude`, starting the side window or continuing a stopped one with its
+    /// conversation; other MCP servers the user set up stay out of it.
+    public func arguments(resuming: Bool) -> [String] {
+        ["--bg", resuming ? "--resume" : "--name", Self.sessionName, "--strict-mcp-config", "--mcp-config", mcpConfig]
     }
 
     var mcpConfig: String {
         let config: JSONValue = .object([
             "mcpServers": .object(["komado": .object(["type": .string("stdio"), "command": .string(mcpPath)])]),
         ])
-        return String(decoding: (try? JSONEncoder().encode(config)) ?? Data(), as: UTF8.self)
+        // Strings only, so encoding cannot fail.
+        return String(decoding: try! JSONEncoder().encode(config), as: UTF8.self)
     }
 
-    /// Prepares ~/.komado and its files, then starts the session in it; returns what Claude Code
-    /// printed, which names the session.
-    /// `resuming` continues the earlier side window instead of starting a new one.
+    /// Prepares ~/.komado and its files, then starts the session in it, or continues the earlier
+    /// one when `resuming`; returns the edited files whose default changed, for the user to decide.
+    @discardableResult
     public func open(
         resuming: Bool = false,
+        defaults: UserDefaults = .standard,
         run: (_ arguments: [String], _ directory: URL) throws -> (status: Int32, output: String)
-    ) throws -> String {
+    ) throws -> [SideWindowFiles.Update] {
         try home.prepare()
-        try SideWindowFiles.write(into: home)
-        let result = try run(resuming ? resumeArguments : arguments, home.root)
+        let updates = try SideWindowFiles.write(into: home, defaults: defaults)
+        let result = try run(arguments(resuming: resuming), home.root)
         guard result.status == 0 else {
             throw ClaudeIntegration.Failure(message: String(localized: "The side window did not start (\(result.output))."))
         }
-        return result.output
+        return updates
     }
 }

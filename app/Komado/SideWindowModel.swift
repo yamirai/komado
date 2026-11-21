@@ -44,10 +44,9 @@ final class SideWindowModel {
     }
 
     /// Whether the expiry is within a day, for the menu.
-    var expiresSoon: Bool {
-        if case .running(let expires) = state { return Date() >= expires - 24 * 3600 }
-        return false
-    }
+    var expiresSoon: Bool { SideWindowWatch.isExpiringSoon(state, now: Date()) }
+    /// Whether `claude agents --json` listed the side window at the last check; nil when unknown.
+    private var listed: Bool?
 
     /// Opens the side window, or reopens it: a stopped one is continued with its conversation, and
     /// a running one only needs /loop again (spec 8.5).
@@ -60,18 +59,20 @@ final class SideWindowModel {
         isOpening = true
         defer { isOpening = false }
         let launcher = launcher
+        // A session still listed only needs /loop again; one that is gone is continued.
+        let needsSession = state == .notOpened || (state == .stopped && listed != true)
         let resuming = state == .stopped
-        let running = if case .running = state { true } else { false }
         do {
-            if !running {
-                _ = try await Task.detached {
+            if needsSession {
+                updates = try await Task.detached {
                     try launcher.open(resuming: resuming) { arguments, directory in
                         try ClaudeIntegration.run(claude, arguments, in: directory)
                     }
                 }.value
             }
-            SideWindowWatch.recordOpened(at: Date())
-            state = SideWindowWatch.load().state(now: Date(), listed: nil)
+            let now = Date()
+            SideWindowWatch.recordOpened(at: now)
+            state = .running(expires: now + SideWindowWatch.lifetime)
             // The user types /loop; the app only puts it on the clipboard.
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(SideWindowLauncher.loopCommand, forType: .string)
@@ -101,7 +102,9 @@ final class SideWindowModel {
             return
         }
         var listed: Bool?
-        if let claude = ClaudeIntegration.claudeExecutable() {
+        // A recent komado_inbox call already shows it is alive.
+        let quiet = Date().timeIntervalSince(watch.lastInboxCall ?? .distantPast) > SideWindowWatch.silence / 2
+        if quiet, let claude = ClaudeIntegration.claudeExecutable() {
             let home = launcher.home.root
             listed = await Task.detached {
                 guard let result = try? ClaudeIntegration.run(claude, ["agents", "--json"], timeout: 15), result.status == 0 else {
@@ -110,6 +113,9 @@ final class SideWindowModel {
                 return SideWindowWatch.isListed(in: Data(result.output.utf8), directory: home)
             }.value
         }
+        // Opened again while this check waited: its result is about the earlier one.
+        guard SideWindowWatch.load().openedAt == watch.openedAt else { return }
+        self.listed = listed
         state = watch.state(now: Date(), listed: listed)
         if let notice = SideWindowWatch.takeNotice(for: state, now: Date()) { notify?(notice) }
     }

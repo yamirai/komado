@@ -52,7 +52,6 @@ struct BridgeMethods {
         case "cancel":
             return .string(try await cancel(request.params))
         case "inbox":
-            SideWindowWatch.recordInboxCall(from: request.params?["directory"]?.stringValue, home: KomadoHome(), at: Date())
             return .string(try await inbox(request.params))
         case "search":
             return .string(try await search(request.params))
@@ -119,7 +118,7 @@ struct BridgeMethods {
     /// that the side window is alive (spec 8.5).
     private func inbox(_ params: JSONValue?) async throws -> String {
         guard let me = account.me?.userId else { throw Self.signInFirst }
-        account.recordInboxCall()
+        SideWindowWatch.recordInboxCall(from: params?["directory"]?.stringValue, home: KomadoHome(), at: Date())
         let waiting = Inbox.toYou(await account.store.questions(), me: me)
         guard let id = params?["questionId"]?.stringValue else { return InboxReport.list(waiting) }
         guard let question = waiting.first(where: { $0.id == id }) else {

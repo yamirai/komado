@@ -48,6 +48,9 @@ import Testing
     #expect(SideWindowWatch.takeNotice(for: .running(expires: expires), now: expires - 60, in: defaults) == nil)
     #expect(SideWindowWatch.takeNotice(for: .stopped, now: expires, in: defaults) == .stopped)
     #expect(SideWindowWatch.takeNotice(for: .stopped, now: expires + 300, in: defaults) == nil)
+    // Running again, a later stop is told again.
+    #expect(SideWindowWatch.takeNotice(for: .running(expires: expires), now: expires - 30, in: defaults) == nil)
+    #expect(SideWindowWatch.takeNotice(for: .stopped, now: expires + 600, in: defaults) == .stopped)
     // Opening it again starts over.
     SideWindowWatch.recordOpened(at: expires, in: defaults)
     #expect(SideWindowWatch.takeNotice(for: .stopped, now: expires + 3600, in: defaults) == .stopped)

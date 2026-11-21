@@ -53,17 +53,12 @@ final class AccountModel {
     /// Asks macOS to allow notifications, once there is a signed-in user to notify.
     var requestNotificationPermission: @MainActor () -> Void = {}
     private(set) var isDeletingAccount = false
-    /// When komado_inbox was last called: the side window's sign of life (spec 8.5).
-    private(set) var lastInboxCall: Date?
 
     /// Starts a sync round without waiting, after a change made from Claude Code.
     func syncSoon() {
         Task { try? await sync?.syncNow() }
     }
 
-    func recordInboxCall() {
-        lastInboxCall = Date()
-    }
     /// Why the last Away change failed, shown in the menu.
     private(set) var awayError: String?
 
