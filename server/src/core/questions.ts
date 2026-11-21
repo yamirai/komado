@@ -241,3 +241,90 @@ export async function loadQuestion(
     updatedAt: row.updated_at,
   };
 }
+
+/** Whether `userId` is a party: the asker, the recipient or someone it was forwarded through (spec 6.5). */
+export function isParty(
+  row: { asker_id: string; recipient_id: string | null; forwarded_from: string },
+  userId: string,
+): boolean {
+  return (
+    row.asker_id === userId ||
+    row.recipient_id === userId ||
+    (JSON.parse(row.forwarded_from) as string[]).includes(userId)
+  );
+}
+
+/** The question with its thread and decision, for a party only; everyone else gets the same 404. */
+export async function loadQuestionDetail(
+  db: Kysely<Database>,
+  id: string,
+  viewerId: string,
+): Promise<Schemas["QuestionDetail"]> {
+  const row = await db
+    .selectFrom("questions")
+    .select(["id", "thread_id", "asker_id", "recipient_id", "forwarded_from"])
+    .where("id", "=", id)
+    .executeTakeFirst();
+  if (!row || !isParty(row, viewerId)) {
+    throw new ProblemError(404, "question_not_found", "No such question");
+  }
+  const [question, thread, decision] = await Promise.all([
+    loadQuestion(db, id, viewerId),
+    db
+      .selectFrom("threads")
+      .select(["id", "title"])
+      .where("id", "=", row.thread_id)
+      .executeTakeFirstOrThrow(),
+    loadDecision(db, id),
+  ]);
+  return { question, thread, replies: [], ...(decision ? { decision } : {}) };
+}
+
+/** The recorded decision on a question, if any. */
+export async function loadDecision(
+  db: Kysely<Database>,
+  questionId: string,
+): Promise<Schemas["Decision"] | undefined> {
+  const row = await db
+    .selectFrom("decisions as d")
+    .leftJoin("users as u", "u.id", "d.decided_by")
+    .select([
+      "d.id",
+      "d.question_id",
+      "d.card",
+      "d.option_id",
+      "d.done",
+      "d.note",
+      "d.via",
+      "d.decided_at",
+      "u.id as u_id",
+      "u.handle",
+      "u.display_name",
+      "u.away",
+      "u.discoverable",
+    ])
+    .where("d.question_id", "=", questionId)
+    .executeTakeFirst();
+  if (!row) return undefined;
+  const decidedBy =
+    row.u_id !== null && row.handle !== null
+      ? toUserSummary({
+          id: row.u_id,
+          handle: row.handle,
+          display_name: row.display_name,
+          away: row.away ?? 0,
+          discoverable: row.discoverable ?? 0,
+        })
+      : undefined;
+  return {
+    id: row.id,
+    questionId: row.question_id,
+    card: JSON.parse(row.card) as QuestionCard,
+    ...(row.option_id === null ? {} : { optionId: row.option_id }),
+    ...(row.done === null ? {} : { done: row.done === 1 }),
+    ...(row.note === null ? {} : { note: row.note }),
+    via: row.via,
+    ...(decidedBy ? { decidedBy } : {}),
+    decidedAt: row.decided_at,
+  };
+}

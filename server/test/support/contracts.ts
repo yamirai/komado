@@ -5,6 +5,7 @@ import { connectionsContract, publicOriginContract } from "../connections-contra
 import { dbContract } from "../db-contract";
 import { meContract } from "../me-contract";
 import { questionsContract } from "../questions-contract";
+import { readQuestionContract } from "../read-question-contract";
 import { removalContract } from "../removal-contract";
 import { requestsContract } from "../requests-contract";
 import type { OpenDb } from "./harness";
@@ -20,5 +21,6 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("requests", () => requestsContract(openDb));
     describe("removal", () => removalContract(openDb));
     describe("questions", () => questionsContract(openDb));
+    describe("read question", () => readQuestionContract(openDb));
   });
 }
