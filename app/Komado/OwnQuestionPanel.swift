@@ -35,7 +35,7 @@ struct OwnQuestionPanel: View {
         .padding(12)
         .background(.bar)
         .task(id: question.version) {
-            history = (try? await model.questions.detail(question.id)).map(QuestionHistory.entries(of:)) ?? []
+            history = await model.history(of: question)
         }
         .confirmationDialog("Cancel this question?", isPresented: $confirmingCancel) {
             Button("Cancel question", role: .destructive) {

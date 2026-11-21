@@ -6,19 +6,10 @@ import Testing
 
 private func at(_ minute: Double) -> Date { Date(timeIntervalSince1970: 1_800_000_000 + minute * 60) }
 
-private func myQuestion(state: Components.Schemas.QuestionState, updated: Double = 9) -> Question {
-    Question(
-        id: "q",
-        threadId: "thr_1",
-        card: card(),
-        state: state,
-        version: 4,
-        asker: person("me"),
-        recipient: person("sato"),
-        forwardedFrom: [],
-        createdAt: at(0),
-        updatedAt: at(updated)
-    )
+private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
+    var mine = question("q", from: "me", to: "sato", state: state, version: 4, at: 0)
+    mine.updatedAt = at(9)
+    return mine
 }
 
 @Test func listsWhatHappenedInOrder() {

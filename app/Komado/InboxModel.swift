@@ -13,9 +13,9 @@ final class InboxModel {
         let card: Components.Schemas.QuestionCard
         let decidedOptionID: String?
         /// The version to answer, for a question waiting for this user; nil when there is nothing to decide.
-        let answerableVersion: Int?
+        var answerableVersion: Int? = nil
         /// The user's own question, with its state, history and cancel.
-        let ownQuestion: Question?
+        var ownQuestion: Question? = nil
     }
 
     /// The answer just made, which can be undone until it is sent.
@@ -47,7 +47,8 @@ final class InboxModel {
     var sample: Sample?
     var note = ""
     private(set) var submitted: Submitted?
-    private var submittedAt = Date.distantPast
+    /// Hides the undo bar when the window ends; replaced by the next answer.
+    private var undoBarTimer: Task<Void, Never>?
     var decisionSearch = ""
     private(set) var toYou: [Question] = []
     private(set) var fromYou: [Question] = []
@@ -82,13 +83,7 @@ final class InboxModel {
             )
         }
         if let decision = decisionsByID[selection] {
-            return OpenCard(
-                questionID: decision.questionId,
-                card: decision.card,
-                decidedOptionID: decision.optionId,
-                answerableVersion: nil,
-                ownQuestion: nil
-            )
+            return OpenCard(questionID: decision.questionId, card: decision.card, decidedOptionID: decision.optionId)
         }
         return nil
     }
@@ -136,24 +131,30 @@ final class InboxModel {
         await answers.submit(draft)
         let label = AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID)
         submitted = Submitted(draft: draft, label: label)
-        let pending = Set(await answers.drafts.map(\.questionID))
+        let pending = await answers.pendingIDs
         selection = toYou.first { !pending.contains($0.id) }?.id
-        let shown = Date()
-        submittedAt = shown
-        try? await Task.sleep(for: AnswerQueue.undoWindow)
-        if submittedAt == shown { submitted = nil }
+        undoBarTimer?.cancel()
+        undoBarTimer = Task {
+            do { try await Task.sleep(for: AnswerQueue.undoWindow) } catch { return }
+            submitted = nil
+        }
     }
 
     /// Takes the answer back and reopens its question with what was entered.
     func undo() async {
         guard let submitted, await account.answers?.undo(submitted.draft.questionID) == true else { return }
+        undoBarTimer?.cancel()
         self.submitted = nil
         selection = submitted.draft.questionID
         chosenOptionID = submitted.draft.optionID
         note = submitted.draft.note ?? ""
     }
 
-    var questions: QuestionsService { QuestionsService(client: account.session.client) }
+    private var questions: QuestionsService { QuestionsService(client: account.session.client) }
+
+    func history(of question: Question) async -> [QuestionHistory.Entry] {
+        (try? await questions.detail(question.id)).map(QuestionHistory.entries(of:)) ?? []
+    }
 
     /// Cancels the user's own question; the list follows at the next sync.
     func cancel(_ question: Question) async throws {

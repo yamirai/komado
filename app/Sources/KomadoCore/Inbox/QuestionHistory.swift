@@ -48,10 +48,9 @@ public enum QuestionHistory {
 /// Reading one question in full and cancelling the user's own question.
 public struct QuestionsService: Sendable {
     public enum Failure: Error, Equatable {
-        case notFound
         /// Already decided, cancelled or changed; the refusal says which.
         case refused(AnswerRefusal)
-        case rejected
+        case failed
     }
 
     let client: Client
@@ -63,19 +62,15 @@ public struct QuestionsService: Sendable {
     public func detail(_ questionID: String) async throws -> Components.Schemas.QuestionDetail {
         switch try await client.questionsGet(path: .init(id: questionID)) {
         case .ok(let ok): return try ok.body.json
-        case .notFound: throw Failure.notFound
-        default: throw Failure.rejected
+        default: throw Failure.failed
         }
     }
 
     public func cancel(_ question: Question) async throws {
         switch try await client.questionsCancel(path: .init(id: question.id), body: .json(.init(version: question.version))) {
         case .ok: return
-        case .conflict(let conflict):
-            let problem = try? conflict.body.applicationProblemJson
-            throw Failure.refused(AnswerRefusal(code: problem?.code, detail: problem?.detail))
-        case .notFound: throw Failure.notFound
-        default: throw Failure.rejected
+        case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
+        default: throw Failure.failed
         }
     }
 }

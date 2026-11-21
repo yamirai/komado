@@ -4,13 +4,7 @@ import KomadoAPI
 import KomadoCore
 import Testing
 
-private func waiting(_ id: String) -> Question {
-    let at = Date(timeIntervalSince1970: 1_800_000_000)
-    return Question(
-        id: id, threadId: "thr_1", card: card(), state: .open, version: 1,
-        asker: person("a"), recipient: person("me"), forwardedFrom: [], createdAt: at, updatedAt: at
-    )
-}
+private func waiting(_ id: String) -> Question { question(id, at: 0) }
 
 @Test func announcesOnlyQuestionsThatArriveWhileTheUserIsIn() {
     var tracker = ArrivalTracker()

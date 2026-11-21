@@ -15,6 +15,7 @@ struct InboxView: View {
         } detail: {
             let open = model.openCard
             center(open)
+                .safeAreaInset(edge: .bottom, spacing: 0) { UndoBanner(model: model) }
                 .inspector(isPresented: $showsPanel) {
                     RightPanel(open: open, assets: model.assets, network: model.htmlNetwork)
                         .inspectorColumnWidth(min: 220, ideal: 300)
@@ -105,13 +106,9 @@ struct InboxView: View {
                 if let own = open.ownQuestion {
                     OwnQuestionPanel(model: model, question: own).id(own.id)
                 }
-                UndoBanner(model: model)
             }
         } else {
-            VStack(spacing: 0) {
-                ContentUnavailableView("Select a question", systemImage: "tray")
-                UndoBanner(model: model)
-            }
+            ContentUnavailableView("Select a question", systemImage: "tray")
         }
     }
 }

@@ -54,3 +54,32 @@ func card(
 ) -> Components.Schemas.QuestionCard {
     .init(kind: .open, thread: .init(title: thread), title: title, summary: "s", to: "@x", urgency: urgency)
 }
+
+func question(
+    _ id: String,
+    from asker: String = "usr_a",
+    to recipient: String = "usr_me",
+    urgency: Components.Schemas.Urgency = .soon,
+    state: Components.Schemas.QuestionState = .open,
+    version: Int32 = 1,
+    at minute: Double
+) -> Question {
+    let at = Date(timeIntervalSince1970: 1_800_000_000 + minute * 60)
+    return Question(
+        id: id,
+        threadId: "thr_1",
+        card: card(title: "Title \(id)", urgency: urgency),
+        state: state,
+        version: version,
+        asker: person(asker),
+        recipient: person(recipient),
+        forwardedFrom: [],
+        createdAt: at,
+        updatedAt: at
+    )
+}
+
+/// Waits briefly for work started on another task to reach the expected state.
+func waitFor(_ condition: () -> Bool) async throws {
+    for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+}

@@ -40,10 +40,6 @@ private func draft() -> AnswerDraft {
     AnswerDraft(questionID: "q", version: 2, card: card(), optionID: nil, note: "Go")!
 }
 
-private func waitFor(_ condition: () -> Bool) async throws {
-    for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
-}
-
 @Test func sendsAfterTheUndoWindowWithTheVersion() async throws {
     let transport = MockTransport { _, _ in (200, decision) }
     let outcomes = Locked<[AnswerQueue.Outcome]>([])
@@ -76,7 +72,7 @@ private func waitFor(_ condition: () -> Bool) async throws {
     )
     await queue.submit(draft())
     #expect(await queue.undo("q"))
-    #expect(await queue.drafts.isEmpty)
+    #expect(await queue.pendingIDs.isEmpty)
     try await Task.sleep(for: .milliseconds(50))
     #expect(transport.sent.isEmpty)
     #expect(await !queue.undo("q"))
@@ -98,7 +94,7 @@ private func waitFor(_ condition: () -> Bool) async throws {
     await queue.submit(draft())
     try await waitFor { !outcomes.value.isEmpty }
     #expect(calls.value == 2)
-    #expect(outcomes.value == [.refused(code: "already_decided", detail: "@sato has already decided")])
+    #expect(outcomes.value == [.refused(.alreadyDecided(by: "@sato"))])
 }
 
 @Test func keepsWaitingAnswersAndSendsThemAfterARestart() async throws {

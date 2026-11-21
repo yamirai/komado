@@ -159,9 +159,7 @@ final class AccountModel {
     }
 
     private func answered(_ draft: AnswerDraft, _ outcome: AnswerQueue.Outcome) async {
-        if case .refused(let code, let detail) = outcome {
-            refusedAnswer = (draft, AnswerRefusal(code: code, detail: detail))
-        }
+        if case .refused(let refusal) = outcome { refusedAnswer = (draft, refusal) }
         // The decision shows up in every window through the next sync.
         try? await sync?.syncNow()
     }

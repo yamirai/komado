@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import KomadoAPI
 
 /// Why the server did not take an answer, in the words shown to the user (spec 4). Two people can
 /// decide the same question at once; the later one is told who was first.
@@ -10,6 +11,10 @@ public enum AnswerRefusal: Equatable, Sendable {
     /// The question changed while the user was deciding; they look again and decide.
     case changed
     case other
+
+    init(_ problem: Components.Schemas.Problem?) {
+        self.init(code: problem?.code, detail: problem?.detail)
+    }
 
     public init(code: String?, detail: String?) {
         switch code {

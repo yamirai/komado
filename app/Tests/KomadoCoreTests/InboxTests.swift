@@ -4,29 +4,6 @@ import KomadoAPI
 import KomadoCore
 import Testing
 
-private func question(
-    _ id: String,
-    from asker: String = "usr_a",
-    to recipient: String = "usr_me",
-    urgency: Components.Schemas.Urgency = .soon,
-    state: Components.Schemas.QuestionState = .open,
-    at minute: Double
-) -> Question {
-    let at = Date(timeIntervalSince1970: 1_800_000_000 + minute * 60)
-    return Question(
-        id: id,
-        threadId: "thr_1",
-        card: card(title: "Title \(id)", urgency: urgency),
-        state: state,
-        version: 1,
-        asker: person(asker),
-        recipient: person(recipient),
-        forwardedFrom: [],
-        createdAt: at,
-        updatedAt: at
-    )
-}
-
 @Test func putsBlockingFirstThenTheLongestWaiting() {
     let questions = [
         question("q1", at: 10),
