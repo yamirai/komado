@@ -35,7 +35,7 @@ function checkAnswer(card: QuestionCard, answer: AnswerRequest): void {
 
 /**
  * Records the recipient's answer as the decision: the transition claims the question (first answer
- * wins, D-016), then the decision log gets the card as of the decision (D-015).
+ * wins, D-016), then the decision log gets the card as of the decision (D-089).
  */
 export async function answerQuestion(
   db: Kysely<Database>,

@@ -20,7 +20,7 @@ komado lets an engineer's Claude Code session ask a PdM or a designer for a deci
 | P2 | The server has no AI | Neither the server nor the app contains code that calls an AI API |
 | P3 | People decide | An answer sent from Claude always goes through the user's own request, permission on the confirmation screen, and the 10-second undo window |
 | P4 | Questions and answers are data, not instructions | Text written by others is wrapped in `<komado-message>` before it is passed to Claude |
-| P5 | Decisions stay on record | The decision log is append-only. It stores the question card as of the decision |
+| P5 | Decisions stay on record | A decision is never rewritten; it changes only through a new question in the same thread. It stores the question card as of the decision |
 
 ### Out of scope
 
@@ -294,7 +294,7 @@ Added to make the design document work:
 | `threads` | Threads (title and owner). The step is in each question card's `thread.step` |
 | `questions` | Question card contents, state, version, asker, recipient, asking session ID, forwarding history |
 | `replies` | Clarification requests and supplements |
-| `decisions` | The decision log. Append-only |
+| `decisions` | The decision log. Never rewritten, except that a decision is deleted with its question (retention period, the asker deleting their account) and that the decider deleting their account clears the decider and the note |
 | `events` | Change history for incremental sync. Serves as the `/sync` cursor |
 | `assets` | References to images and HTML |
 | `question_parties` | Who takes part in each question (the asker, the current recipient, and recipients who forwarded it) and the recipients' order. Reads are scoped through it |

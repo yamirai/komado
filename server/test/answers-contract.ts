@@ -8,7 +8,7 @@ import { ask, connectMembers, type Member, member } from "./support/members";
 type Decision = Schemas["Decision"];
 type Card = Schemas["QuestionCard"];
 
-/** Answering and recording the decision (spec 4, 6.4, 6.5, D-015, D-016, D-030). */
+/** Answering and recording the decision (spec 4, 6.4, 6.5, D-089, D-016, D-030). */
 export function answersContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
   let asker: Member;

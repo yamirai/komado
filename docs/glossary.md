@@ -109,7 +109,7 @@
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
 | Decision | The result the answerer chose, as recorded. | `decision` | - | - |
-| Decision log | The append-only record of decisions, each stored with the question card as of the decision. | `decisions` | - | - |
+| Decision log | The record of decisions, each stored with the question card as of the decision and never rewritten except as account deletion and the retention period require (D-089). | `decisions` | - | - |
 | Direct send | Sending an answer from the side window's Claude after the user's permission. | `via: 'claude_session'` | - | - |
 | Draft | An answer made by the side window's Claude and confirmed by the user in the app, kept only on that Mac. | `draft: true` / `via: 'claude_draft'` | - | - |
 | Undo window | The 10 seconds between deciding and sending to the server, during which the app lets the user cancel. | - | - | - |
