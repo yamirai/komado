@@ -22,6 +22,8 @@ private func responses(_ bodies: [String: String]) -> @Sendable (URL) async thro
     let configuration = try await discovery.signInConfiguration(load: load)
     #expect(configuration.authorizationEndpoint.absoluteString == "https://id.example.com/auth")
     #expect(configuration.redirectURI.absoluteString == "dev.komado.app:/oauth2redirect")
+    // The email lets the server restrict sign-in to its domains (D-080).
+    #expect(configuration.scope == "openid email")
 }
 
 @Test func refusesWhatIsNotAKomadoServerThisAppCanUse() async {

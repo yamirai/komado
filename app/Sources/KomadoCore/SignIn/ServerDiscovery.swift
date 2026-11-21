@@ -55,7 +55,9 @@ public struct ServerDiscovery: Equatable, Sendable {
             authorizationEndpoint: provider.authorization_endpoint,
             tokenEndpoint: provider.token_endpoint,
             clientID: clientID,
-            redirectURI: Self.redirectURI
+            redirectURI: Self.redirectURI,
+            // The server checks the verified address against its sign-in domains and never stores it.
+            scope: "openid email"
         )
     }
 

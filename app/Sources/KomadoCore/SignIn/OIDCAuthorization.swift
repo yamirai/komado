@@ -2,19 +2,22 @@
 import Foundation
 
 /// Signing in with the server's OIDC provider through the system browser with PKCE (spec 6.2).
-/// Only the openid scope is asked for: komado neither needs nor stores the email address (D-007).
+/// komado.dev asks only for the openid scope, since it neither needs nor stores the email address
+/// (D-007); a custom server also gets the email so it can restrict sign-in to its domains (D-080).
 public struct OIDCAuthorization: Sendable {
     public struct Configuration: Sendable {
         public var authorizationEndpoint: URL
         public var tokenEndpoint: URL
         public var clientID: String
         public var redirectURI: URL
+        public var scope: String
 
-        public init(authorizationEndpoint: URL, tokenEndpoint: URL, clientID: String, redirectURI: URL) {
+        public init(authorizationEndpoint: URL, tokenEndpoint: URL, clientID: String, redirectURI: URL, scope: String = "openid") {
             self.authorizationEndpoint = authorizationEndpoint
             self.tokenEndpoint = tokenEndpoint
             self.clientID = clientID
             self.redirectURI = redirectURI
+            self.scope = scope
         }
 
         /// Google, with a native-app client (no client secret) and a custom-scheme redirect.
@@ -53,7 +56,7 @@ public struct OIDCAuthorization: Sendable {
             URLQueryItem(name: "client_id", value: configuration.clientID),
             URLQueryItem(name: "redirect_uri", value: configuration.redirectURI.absoluteString),
             URLQueryItem(name: "response_type", value: "code"),
-            URLQueryItem(name: "scope", value: "openid"),
+            URLQueryItem(name: "scope", value: configuration.scope),
             URLQueryItem(name: "code_challenge", value: pkce.challenge),
             URLQueryItem(name: "code_challenge_method", value: "S256"),
             URLQueryItem(name: "state", value: state),
