@@ -8,6 +8,6 @@
     "check:spdx": "scripts/check-spdx.sh"
   },
   "engines": {
-    "node": ">=26"
+    "node": "^26.0.0"
   }
 }

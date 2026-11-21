@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: Apache-2.0
+name: setup-pnpm
+description: Install pnpm and Node.js (version from engines.node in package.json) and the given workspace packages.
+inputs:
+  filter:
+    description: pnpm --filter selector for the packages to install
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v6
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: package.json
+        cache: pnpm
+    - shell: bash
+      run: pnpm install --frozen-lockfile --filter "${{ inputs.filter }}"

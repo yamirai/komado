@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: Apache-2.0
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  # Only superseded pull request runs are cancelled; every push to main is checked against its own base.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # Decides which areas run, so that CI only runs for the directories that changed (spec section 2).
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      spec: ${{ steps.diff.outputs.spec }}
+      server: ${{ steps.diff.outputs.server }}
+      app: ${{ steps.diff.outputs.app }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: scripts/ci-changes.sh "$BASE" >> "$GITHUB_OUTPUT"
+
+  spdx:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: scripts/check-spdx.sh
+
+  spec:
+    needs: changes
+    if: needs.changes.outputs.spec == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          filter: "@komado/spec"
+      # Fails when spec/generated/ (OpenAPI, JSON Schema, TypeScript types) differs from spec/main.tsp.
+      - run: pnpm --dir spec check
+
+  server:
+    needs: changes
+    if: needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          filter: "@komado/server..."
+      # Type-checks against the types generated from spec/, so a contract mismatch fails here.
+      - run: pnpm --dir server typecheck
+      - run: pnpm --dir server test
+
+  app:
+    needs: changes
+    if: needs.changes.outputs.app == 'true'
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      # Caches only the fetched dependencies; build products and generated sources are rebuilt every run.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            app/.build/checkouts
+            app/.build/repositories
+          key: swiftpm-deps-${{ runner.os }}-${{ hashFiles('app/Package.resolved') }}
+      # Builds the client generated from spec/generated/openapi.yaml, so a contract mismatch fails here.
+      - run: swift test
+
+  # The single required check: passes when every job that ran passed (skipped areas count as passed).
+  ci-ok:
+    if: always()
+    needs: [changes, spdx, spec, server, app]
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = false
