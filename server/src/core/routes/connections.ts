@@ -2,70 +2,44 @@
 import { validateCreateConnectionRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
 import { hashToken } from "../auth/tokens";
-import { pairKey, toConnection } from "../connections";
-import { type AppEnv, requireUser } from "../env";
-import { newId } from "../ids";
+import { assertNotBlocked, connect, loadConnection } from "../connections";
+import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { ProblemError } from "../problem";
-import { requireSummary } from "../users";
 import { readBody } from "../validate";
 
-export const connectionRoutes = new Hono<AppEnv>().use(requireUser).post("/", async (c) => {
-  const { db, clock } = c.var.deps;
-  const me = c.var.userId;
-  const body = await readBody(c, validateCreateConnectionRequest);
-  const now = clock().toISOString();
-  await requireSummary(db, me);
+const inviteNotFound = () =>
+  new ProblemError(404, "invite_not_found", "The invite is invalid, expired or already used");
 
-  if (!("inviteToken" in body)) {
-    throw new ProblemError(400, "unsupported", "Connection requests by ID are not available yet");
-  }
+export function connectionRoutes(deps: AppDeps) {
+  const { db, clock } = deps;
+  return new Hono<AppEnv>().use(...requireMember(deps)).post("/", async (c) => {
+    const me = c.var.user.id;
+    const body = await readBody(c, validateCreateConnectionRequest);
+    const now = clock().toISOString();
 
-  // Deleting the invite is the claim: of two readers, only the one whose delete succeeds connects.
-  const invite = await db
-    .deleteFrom("invites")
-    .where("token_hash", "=", await hashToken(body.inviteToken))
-    .where("expires_at", ">", now)
-    .where("user_id", "!=", me)
-    .returning("user_id")
-    .executeTakeFirst();
-  if (!invite) {
-    throw new ProblemError(
-      404,
-      "invite_not_found",
-      "The invite is invalid, expired or already used",
-    );
-  }
-  const inviter = invite.user_id;
+    if (!("inviteToken" in body)) {
+      throw new ProblemError(400, "unsupported", "Connection requests by ID are not available yet");
+    }
 
-  const key = pairKey(inviter, me);
-  const existing = await db
-    .selectFrom("connections")
-    .selectAll()
-    .where("pair_key", "=", key)
-    .executeTakeFirst();
-  if (existing?.state === "blocked") {
-    throw new ProblemError(403, "blocked", "You cannot connect with this user");
-  }
-  if (existing) {
-    const row = { ...existing, state: "connected" as const, updated_at: now };
-    await db
-      .updateTable("connections")
-      .set({ state: "connected", updated_at: now })
-      .where("id", "=", existing.id)
-      .execute();
-    return c.json(await toConnection(db, row, me), 201);
-  }
+    const tokenHash = await hashToken(body.inviteToken);
+    const invite = await db
+      .selectFrom("invites")
+      .select("user_id")
+      .where("token_hash", "=", tokenHash)
+      .where("expires_at", ">", now)
+      .where("user_id", "!=", me)
+      .executeTakeFirst();
+    if (!invite) throw inviteNotFound();
+    // Checked before the claim, so a refused reader does not use up the invite.
+    await assertNotBlocked(db, invite.user_id, me);
+    // Deleting the invite is the claim: of two readers, only the one whose delete succeeds connects.
+    const claimed = await db
+      .deleteFrom("invites")
+      .where("token_hash", "=", tokenHash)
+      .executeTakeFirst();
+    if (Number(claimed.numDeletedRows) === 0) throw inviteNotFound();
 
-  const row = {
-    id: newId("con"),
-    requester_id: inviter,
-    addressee_id: me,
-    pair_key: key,
-    state: "connected" as const,
-    blocked_by: null,
-    created_at: now,
-    updated_at: now,
-  };
-  await db.insertInto("connections").values(row).execute();
-  return c.json(await toConnection(db, row, me), 201);
-});
+    const id = await connect(db, invite.user_id, me, now);
+    return c.json(await loadConnection(db, id, me), 201);
+  });
+}

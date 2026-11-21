@@ -5,6 +5,7 @@ declare namespace Cloudflare {
     DB: D1Database;
     OIDC_ISSUER: string;
     OIDC_CLIENT_ID: string;
+    PUBLIC_ORIGIN?: string;
   }
 
   interface GlobalProps {

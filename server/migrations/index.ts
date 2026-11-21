@@ -167,4 +167,24 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  "0004_foreign_key_indexes": {
+    async up(db: Kysely<any>) {
+      // Foreign keys without an index make cascades and lookups by user scan the whole table.
+      const indexes: [string, string, string][] = [
+        ["sessions_user", "sessions", "user_id"],
+        ["invites_user", "invites", "user_id"],
+        ["connections_requester", "connections", "requester_id"],
+        ["connections_addressee", "connections", "addressee_id"],
+        ["connections_blocked_by", "connections", "blocked_by"],
+        ["threads_owner", "threads", "owner_id"],
+        ["questions_thread", "questions", "thread_id"],
+        ["decisions_decided_by", "decisions", "decided_by"],
+        ["assets_owner", "assets", "owner_id"],
+        ["assets_question", "assets", "question_id"],
+      ];
+      for (const [name, table, column] of indexes) {
+        await db.schema.createIndex(name).on(table).column(column).execute();
+      }
+    },
+  },
 };

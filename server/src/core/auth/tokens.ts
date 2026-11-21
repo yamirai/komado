@@ -1,12 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
+import { base64url } from "jose";
 
 /** 32 random bytes, base64url-encoded. */
 export function newToken(): string {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return btoa(String.fromCharCode(...bytes))
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replace(/=+$/, "");
+  return base64url.encode(crypto.getRandomValues(new Uint8Array(32)));
 }
 
 /** Hex SHA-256; tokens are stored only in this form (D-058). */

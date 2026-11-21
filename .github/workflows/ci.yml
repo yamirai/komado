@@ -46,7 +46,7 @@ jobs:
       - uses: ./.github/actions/setup-pnpm
         with:
           filter: "@komado/spec"
-      # Fails when spec/generated/ (OpenAPI, JSON Schema, TypeScript types) differs from spec/main.tsp.
+      # Fails when spec/generated/ (OpenAPI, JSON Schema, TypeScript types, Ajv validators) differs from the sources.
       - run: pnpm --dir spec check
 
   lint:

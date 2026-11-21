@@ -425,6 +425,8 @@ model UpdateMeRequest {
   /** Accepted only while unset; the ID cannot change once set. */
   handle?: Handle;
 
+  @minLength(1)
+  @maxLength(50)
   displayName?: string;
   away?: boolean;
 

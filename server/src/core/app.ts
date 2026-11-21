@@ -7,14 +7,9 @@ import { connectionRoutes } from "./routes/connections";
 import { inviteRoutes } from "./routes/invites";
 import { meRoutes } from "./routes/me";
 
-export function createApp(deps: AppDeps): Hono<AppEnv> {
-  const resolved: Required<AppDeps> = { clock: () => new Date(), ...deps };
+export function createApp(options: Omit<AppDeps, "clock"> & Partial<AppDeps>): Hono<AppEnv> {
+  const deps: AppDeps = { clock: () => new Date(), ...options };
   const app = new Hono<AppEnv>();
-
-  app.use(async (c, next) => {
-    c.set("deps", resolved);
-    await next();
-  });
 
   app.notFound((c) => problemResponse(c, new ProblemError(404, "not_found", "Not found")));
 
@@ -24,10 +19,10 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
     return problemResponse(c, new ProblemError(500, "internal", "Internal error"));
   });
 
-  app.route("/v1/auth", authRoutes);
-  app.route("/v1/me", meRoutes);
-  app.route("/v1/invites", inviteRoutes);
-  app.route("/v1/connections", connectionRoutes);
+  app.route("/v1/auth", authRoutes(deps));
+  app.route("/v1/me", meRoutes(deps));
+  app.route("/v1/invites", inviteRoutes(deps));
+  app.route("/v1/connections", connectionRoutes(deps));
 
   return app;
 }

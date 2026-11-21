@@ -3,7 +3,7 @@ import type { Context } from "hono";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import type { Schemas } from "./contract";
 
-export type Problem = Schemas["Problem"];
+type Problem = Schemas["Problem"];
 
 /** An error that the API reports as RFC 9457 Problem Details (D-035). */
 export class ProblemError extends Error {
@@ -12,6 +12,7 @@ export class ProblemError extends Error {
     readonly code: string,
     readonly title: string,
     readonly detail?: string,
+    readonly headers: Record<string, string> = {},
   ) {
     super(`${code}: ${title}`);
   }
@@ -25,5 +26,8 @@ export function problemResponse(c: Context, error: ProblemError): Response {
     code: error.code,
     ...(error.detail === undefined ? {} : { detail: error.detail }),
   };
-  return c.json(body, error.status, { "content-type": "application/problem+json" });
+  return c.json(body, error.status, {
+    ...error.headers,
+    "content-type": "application/problem+json",
+  });
 }

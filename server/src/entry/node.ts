@@ -12,6 +12,7 @@ export interface NodeServerOptions {
   db: Kysely<Database>;
   verifyIdToken: IdTokenVerifier;
   port: number;
+  publicOrigin?: string;
 }
 
 /** Applies migrations, then serves the API (spec section 6.1: migrations run at container start). */
@@ -19,20 +20,24 @@ export async function startNodeServer({
   db,
   verifyIdToken,
   port,
+  publicOrigin,
 }: NodeServerOptions): Promise<ServerType> {
   await migrateToLatest(db);
-  return serve({ fetch: createApp({ db, verifyIdToken }).fetch, port });
+  return serve({
+    fetch: createApp({ db, verifyIdToken, ...(publicOrigin ? { publicOrigin } : {}) }).fetch,
+    port,
+  });
 }
 
 /** DATABASE_URL selects PostgreSQL; otherwise SQLITE_PATH (default ./komado.db) selects SQLite. */
-export function dbFromEnv(env: NodeJS.ProcessEnv): Kysely<Database> {
+function dbFromEnv(env: NodeJS.ProcessEnv): Kysely<Database> {
   return env.DATABASE_URL
     ? createPostgresDb(env.DATABASE_URL)
     : createSqliteDb(env.SQLITE_PATH ?? "komado.db");
 }
 
 /** OIDC_ISSUER defaults to Google; OIDC_CLIENT_ID is required. */
-export function verifierFromEnv(env: NodeJS.ProcessEnv): IdTokenVerifier {
+function verifierFromEnv(env: NodeJS.ProcessEnv): IdTokenVerifier {
   if (!env.OIDC_CLIENT_ID) throw new Error("OIDC_CLIENT_ID is not set");
   return createOidcVerifier({
     issuer: env.OIDC_ISSUER ?? "https://accounts.google.com",
@@ -45,5 +50,6 @@ if (import.meta.main) {
     db: dbFromEnv(process.env),
     verifyIdToken: verifierFromEnv(process.env),
     port: Number(process.env.PORT ?? 8787),
+    ...(process.env.PUBLIC_ORIGIN ? { publicOrigin: process.env.PUBLIC_ORIGIN } : {}),
   });
 }

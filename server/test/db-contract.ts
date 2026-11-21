@@ -1,27 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
-import { afterAll, beforeAll, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { migrations } from "../migrations";
 import { migrateToLatest } from "../src/adapters/migrate";
 import { newId } from "../src/core/ids";
-import type { Database } from "../src/core/schema";
+import { type OpenDb, useHarness } from "./support/harness";
 
 const now = "2026-11-21T00:00:00.000Z";
 
-// Runs the same assertions against every database the server supports (D-006).
-export function dbContract(openDb: () => Kysely<Database>): void {
-  let db: Kysely<Database>;
-
-  beforeAll(async () => {
-    db = openDb();
-    await migrateToLatest(db);
-  });
-
-  afterAll(() => db.destroy());
+export function dbContract(openDb: OpenDb): void {
+  const h = useHarness(openDb);
 
   async function addUser(handle: string | null) {
     const id = newId("usr");
-    await db
+    await h.db
       .insertInto("users")
       .values({
         id,
@@ -37,8 +28,8 @@ export function dbContract(openDb: () => Kysely<Database>): void {
   }
 
   it("applies migrations only once", async () => {
-    await migrateToLatest(db);
-    const applied = await db
+    await migrateToLatest(h.db);
+    const applied = await h.db
       .withTables<{ kysely_migration: { name: string } }>()
       .selectFrom("kysely_migration")
       .select("name")
@@ -50,7 +41,7 @@ export function dbContract(openDb: () => Kysely<Database>): void {
     const asker = await addUser("@asker_q");
     const answerer = await addUser("@answerer_q");
     const threadId = newId("thr");
-    await db
+    await h.db
       .insertInto("threads")
       .values({
         id: threadId,
@@ -62,7 +53,7 @@ export function dbContract(openDb: () => Kysely<Database>): void {
       .execute();
     const questionId = newId("qst");
     const card = JSON.stringify({ kind: "choice", title: "Where?" });
-    await db
+    await h.db
       .insertInto("questions")
       .values({
         id: questionId,
@@ -84,12 +75,12 @@ export function dbContract(openDb: () => Kysely<Database>): void {
       decided_by: answerer,
       decided_at: now,
     };
-    await db
+    await h.db
       .insertInto("decisions")
       .values({ id: newId("dec"), ...decision })
       .execute();
 
-    const stored = await db
+    const stored = await h.db
       .selectFrom("questions")
       .select(["version", "forwarded_from", "card"])
       .where("id", "=", questionId)
@@ -97,7 +88,7 @@ export function dbContract(openDb: () => Kysely<Database>): void {
     expect(stored).toEqual({ version: 1, forwarded_from: "[]", card });
 
     await expect(
-      db
+      h.db
         .insertInto("decisions")
         .values({ id: newId("dec"), ...decision })
         .execute(),
@@ -118,12 +109,12 @@ export function dbContract(openDb: () => Kysely<Database>): void {
       created_at: now,
       updated_at: now,
     };
-    await db
+    await h.db
       .insertInto("connections")
       .values({ id: newId("con"), ...pair })
       .execute();
     await expect(
-      db
+      h.db
         .insertInto("connections")
         .values({ id: newId("con"), ...pair })
         .execute(),
@@ -133,12 +124,12 @@ export function dbContract(openDb: () => Kysely<Database>): void {
   it("numbers events in increasing order", async () => {
     const user = await addUser(null);
     for (const type of ["question", "decision", "connection"]) {
-      await db
+      await h.db
         .insertInto("events")
         .values({ user_id: user, type, entity_id: "x", created_at: now })
         .execute();
     }
-    const rows = await db
+    const rows = await h.db
       .selectFrom("events")
       .select(["seq", "type"])
       .where("user_id", "=", user)
@@ -153,7 +144,7 @@ export function dbContract(openDb: () => Kysely<Database>): void {
   it("deletes a user's connections, threads, questions and events with the account", async () => {
     const gone = await addUser(null);
     const other = await addUser(null);
-    await db
+    await h.db
       .insertInto("connections")
       .values({
         id: newId("con"),
@@ -166,11 +157,11 @@ export function dbContract(openDb: () => Kysely<Database>): void {
       })
       .execute();
     const threadId = newId("thr");
-    await db
+    await h.db
       .insertInto("threads")
       .values({ id: threadId, owner_id: gone, title: "t", created_at: now, updated_at: now })
       .execute();
-    await db
+    await h.db
       .insertInto("questions")
       .values({
         id: newId("qst"),
@@ -184,18 +175,18 @@ export function dbContract(openDb: () => Kysely<Database>): void {
         updated_at: now,
       })
       .execute();
-    await db
+    await h.db
       .insertInto("events")
       .values({ user_id: gone, type: "question", entity_id: "x", created_at: now })
       .execute();
 
-    await db.deleteFrom("users").where("id", "=", gone).execute();
+    await h.db.deleteFrom("users").where("id", "=", gone).execute();
 
     const remaining = await Promise.all([
-      db.selectFrom("connections").select("id").where("requester_id", "=", gone).execute(),
-      db.selectFrom("threads").select("id").where("owner_id", "=", gone).execute(),
-      db.selectFrom("questions").select("id").where("asker_id", "=", gone).execute(),
-      db.selectFrom("events").select("seq").where("user_id", "=", gone).execute(),
+      h.db.selectFrom("connections").select("id").where("requester_id", "=", gone).execute(),
+      h.db.selectFrom("threads").select("id").where("owner_id", "=", gone).execute(),
+      h.db.selectFrom("questions").select("id").where("asker_id", "=", gone).execute(),
+      h.db.selectFrom("events").select("seq").where("user_id", "=", gone).execute(),
     ]);
     expect(remaining.map((rows) => rows.length)).toEqual([0, 0, 0, 0]);
   });

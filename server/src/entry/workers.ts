@@ -13,6 +13,7 @@ export default {
     app ??= createApp({
       db: createD1Db(env.DB),
       verifyIdToken: createOidcVerifier({ issuer: env.OIDC_ISSUER, clientId: env.OIDC_CLIENT_ID }),
+      ...(env.PUBLIC_ORIGIN ? { publicOrigin: env.PUBLIC_ORIGIN } : {}),
     });
     return app.fetch(request, env, ctx);
   },

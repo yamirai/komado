@@ -8,7 +8,9 @@
             "description": "Accepted only while unset; the ID cannot change once set."
         },
         "displayName": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 50
         },
         "away": {
             "type": "boolean"

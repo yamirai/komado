@@ -3,25 +3,39 @@ import type { Kysely } from "kysely";
 import { afterAll, beforeAll } from "vitest";
 import { migrateToLatest } from "../../src/adapters/migrate";
 import { createApp } from "../../src/core/app";
+import type { IdTokenVerifier } from "../../src/core/auth/oidc";
 import type { Schemas } from "../../src/core/contract";
 import type { Database } from "../../src/core/schema";
 
+export type OpenDb = () => Kysely<Database>;
+
 export interface Harness {
   readonly db: Kysely<Database>;
-  readonly app: ReturnType<typeof createApp>;
   /** Signs in as a new or existing user and returns an access token. */
   signIn(subject: string): Promise<string>;
-  /** Sends a JSON request; `token` adds the bearer header. */
+  /** Sends a JSON request; `token` adds the bearer header, a string `body` is sent as is. */
   call(
     method: string,
     path: string,
     options?: { token?: string; body?: unknown },
   ): Promise<Response>;
+  /** Sends a request with exactly these headers. */
+  request(method: string, path: string, headers: Record<string, string>): Promise<Response>;
   setNow(date: Date): void;
 }
 
-/** A migrated database and an app with a fake ID token verifier, set up once per test file. */
-export function useHarness(openDb: () => Kysely<Database>): Harness {
+/** Accepts any ID token, using it as the subject. */
+const acceptAll: IdTokenVerifier = async (token) => ({
+  issuer: "https://issuer.example.com",
+  subject: token,
+});
+
+/** A migrated database and an app, set up once per describe block. */
+export function useHarness(
+  openDb: OpenDb,
+  options: { verifyIdToken?: IdTokenVerifier; publicOrigin?: string } = {},
+): Harness {
+  const { verifyIdToken = acceptAll, publicOrigin } = options;
   let now = new Date("2026-11-21T00:00:00.000Z");
   let db: Kysely<Database>;
   let app: ReturnType<typeof createApp>;
@@ -32,16 +46,22 @@ export function useHarness(openDb: () => Kysely<Database>): Harness {
     app = createApp({
       db,
       clock: () => now,
-      verifyIdToken: async (token) => ({ issuer: "https://issuer.example.com", subject: token }),
+      verifyIdToken,
+      ...(publicOrigin ? { publicOrigin } : {}),
     });
   });
 
   afterAll(() => db.destroy());
 
+  const request: Harness["request"] = async (method, path, headers) =>
+    app.request(path, { method, headers });
+
   const call: Harness["call"] = async (method, path, { token, body } = {}) =>
     app.request(path, {
       method,
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined
+        ? {}
+        : { body: typeof body === "string" ? body : JSON.stringify(body) }),
       headers: {
         "content-type": "application/json",
         ...(token ? { authorization: `Bearer ${token}` } : {}),
@@ -52,10 +72,8 @@ export function useHarness(openDb: () => Kysely<Database>): Harness {
     get db() {
       return db;
     },
-    get app() {
-      return app;
-    },
     call,
+    request,
     async signIn(subject) {
       const response = await call("POST", "/v1/auth/token", { body: { idToken: subject } });
       return ((await response.json()) as Schemas["TokenResponse"]).accessToken;

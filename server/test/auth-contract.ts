@@ -1,47 +1,23 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
-import { afterAll, beforeAll, expect, it } from "vitest";
-import { migrateToLatest } from "../src/adapters/migrate";
-import { createApp } from "../src/core/app";
-import { requireUser } from "../src/core/env";
+import { expect, it } from "vitest";
 import type { Schemas } from "../src/core/contract";
-import type { Database } from "../src/core/schema";
-
-const issuer = "https://issuer.example.com";
+import { json, type OpenDb, useHarness } from "./support/harness";
 
 type Tokens = Schemas["TokenResponse"];
-const json = <T>(response: Response) => response.json() as Promise<T>;
 
 // Sign-in and token handling, run against every database the server supports (D-006, D-058).
-export function authContract(openDb: () => Kysely<Database>): void {
-  let db: Kysely<Database>;
-  let now = new Date("2026-11-21T00:00:00.000Z");
-  let app: ReturnType<typeof createApp>;
-
-  beforeAll(async () => {
-    db = openDb();
-    await migrateToLatest(db);
-    app = createApp({
-      db,
-      clock: () => now,
-      verifyIdToken: async (token) => {
-        if (!token.startsWith("valid:")) throw new Error("bad signature");
-        return { issuer, subject: token.slice("valid:".length) };
-      },
-    });
-    app.get("/whoami", requireUser, (c) => c.json({ userId: c.var.userId }));
+export function authContract(openDb: OpenDb): void {
+  const h = useHarness(openDb, {
+    verifyIdToken: async (token) => {
+      if (!token.startsWith("valid:")) throw new Error("bad signature");
+      return { issuer: "https://issuer.example.com", subject: token.slice("valid:".length) };
+    },
   });
+  const start = new Date("2026-11-21T00:00:00.000Z");
 
-  afterAll(() => db.destroy());
-
-  const token = (body: unknown) =>
-    app.request("/v1/auth/token", {
-      method: "POST",
-      body: typeof body === "string" ? body : JSON.stringify(body),
-      headers: { "content-type": "application/json" },
-    });
-  const whoami = (accessToken: string) =>
-    app.request("/whoami", { headers: { authorization: `Bearer ${accessToken}` } });
+  const token = (body: unknown) => h.call("POST", "/v1/auth/token", { body });
+  // GET /v1/me stands in for any route that needs a signed-in user.
+  const whoami = (accessToken: string) => h.call("GET", "/v1/me", { token: accessToken });
 
   it("signs a user in with an ID token, creating the account once", async () => {
     const first = await token({ idToken: "valid:alice" });
@@ -56,7 +32,7 @@ export function authContract(openDb: () => Kysely<Database>): void {
     expect(a.userId).toMatch(/^usr_/);
     expect(b.userId).toBe(a.userId);
 
-    const users = await db.selectFrom("users").select("oidc_subject").execute();
+    const users = await h.db.selectFrom("users").select("oidc_subject").execute();
     expect(users.filter((u) => u.oidc_subject === "alice")).toHaveLength(1);
   });
 
@@ -64,7 +40,7 @@ export function authContract(openDb: () => Kysely<Database>): void {
     const { accessToken, refreshToken } = await json<Tokens>(
       await token({ idToken: "valid:hash" }),
     );
-    const rows = await db.selectFrom("sessions").selectAll().execute();
+    const rows = await h.db.selectFrom("sessions").selectAll().execute();
     const stored = JSON.stringify(rows);
     expect(stored).not.toContain(accessToken);
     expect(stored).not.toContain(refreshToken);
@@ -102,19 +78,27 @@ export function authContract(openDb: () => Kysely<Database>): void {
 
   it("expires access tokens after an hour and refresh tokens after 30 days", async () => {
     const issued = await json<Tokens>(await token({ idToken: "valid:carol" }));
-    const start = now;
-    now = new Date(start.getTime() + 3600 * 1000 + 1);
+    h.setNow(new Date(start.getTime() + 3600 * 1000 + 1));
     const expired = await whoami(issued.accessToken);
     expect(expired.status).toBe(401);
     expect(await expired.json()).toMatchObject({ code: "unauthenticated" });
 
-    now = new Date(start.getTime() + 30 * 24 * 3600 * 1000 + 1);
+    h.setNow(new Date(start.getTime() + 30 * 24 * 3600 * 1000 + 1));
     expect((await token({ refreshToken: issued.refreshToken })).status).toBe(401);
-    now = start;
+    h.setNow(start);
+  });
+
+  it("accepts the bearer scheme in any case and challenges without a token", async () => {
+    const { accessToken } = await json<Tokens>(await token({ idToken: "valid:case" }));
+    const lower = await h.call("GET", "/v1/me");
+    expect(lower.status).toBe(401);
+    expect(lower.headers.get("www-authenticate")).toBe("Bearer");
+    const response = await h.request("GET", "/v1/me", { authorization: `bearer ${accessToken}` });
+    expect(response.status).toBe(200);
   });
 
   it("rejects requests without a bearer token", async () => {
-    expect((await app.request("/whoami")).status).toBe(401);
+    expect((await h.call("GET", "/v1/me")).status).toBe(401);
     expect((await whoami("unknown")).status).toBe(401);
   });
 }

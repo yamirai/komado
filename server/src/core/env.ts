@@ -5,26 +5,54 @@ import type { IdTokenVerifier } from "./auth/oidc";
 import { userForAccessToken } from "./auth/sessions";
 import { ProblemError } from "./problem";
 import type { Database } from "./schema";
+import type { UserRow } from "./users";
 
 export interface AppDeps {
   db: Kysely<Database>;
   verifyIdToken: IdTokenVerifier;
-  clock?: () => Date;
+  clock: () => Date;
+  /** The origin clients reach this server at, when it runs behind a proxy (PUBLIC_ORIGIN). */
+  publicOrigin?: string;
 }
 
 export interface AppEnv {
   Variables: {
-    deps: Required<AppDeps>;
-    userId: string;
+    /** The signed-in user, set by requireUser. */
+    user: UserRow;
   };
 }
 
-/** Rejects requests without a valid access token; sets `userId` for the handlers after it. */
-export const requireUser = createMiddleware<AppEnv>(async (c, next) => {
-  const token = c.req.header("authorization")?.match(/^Bearer (.+)$/)?.[1];
-  const { db, clock } = c.var.deps;
-  const userId = token ? await userForAccessToken(db, token, clock()) : undefined;
-  if (!userId) throw new ProblemError(401, "unauthenticated", "A valid access token is required");
-  c.set("userId", userId);
+/** Rejects requests without a live access token and sets the signed-in user. */
+export function requireUser({ db, clock }: AppDeps) {
+  return createMiddleware<AppEnv>(async (c, next) => {
+    // The scheme name is case-insensitive (RFC 9110).
+    const token = c.req.header("authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+    const user = token ? await userForAccessToken(db, token, clock()) : undefined;
+    if (!user) {
+      throw new ProblemError(
+        401,
+        "unauthenticated",
+        "A valid access token is required",
+        undefined,
+        {
+          "www-authenticate": "Bearer",
+        },
+      );
+    }
+    c.set("user", user);
+    await next();
+  });
+}
+
+/** Rejects users who have not set an ID yet; connections and questions show users by ID (D-061). */
+const requireHandle = createMiddleware<AppEnv>(async (c, next) => {
+  if (c.var.user.handle === null) {
+    throw new ProblemError(409, "handle_required", "Set your ID before connecting with others");
+  }
   await next();
 });
+
+/** A signed-in user with an ID, for routes that involve other users. */
+export function requireMember(deps: AppDeps) {
+  return [requireUser(deps), requireHandle] as const;
+}

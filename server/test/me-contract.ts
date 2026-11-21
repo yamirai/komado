@@ -1,14 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
 import { expect, it } from "vitest";
 import type { Schemas } from "../src/core/contract";
 import { newId } from "../src/core/ids";
-import type { Database } from "../src/core/schema";
-import { json, useHarness } from "./support/harness";
+import { json, type OpenDb, useHarness } from "./support/harness";
 
 type Me = Schemas["Me"];
 
-export function meContract(openDb: () => Kysely<Database>): void {
+export function meContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
 
   it("starts without an ID and sets the ID and display name the first time", async () => {
@@ -53,6 +51,16 @@ export function meContract(openDb: () => Kysely<Database>): void {
       const response = await h.call("PATCH", "/v1/me", { token, body: { handle } });
       expect(response.status).toBe(422);
     }
+  });
+
+  it("keeps display names between 1 and 50 characters", async () => {
+    const token = await h.signIn("me-display");
+    for (const displayName of ["", "x".repeat(51)]) {
+      const response = await h.call("PATCH", "/v1/me", { token, body: { displayName } });
+      expect(response.status).toBe(422);
+    }
+    const fifty = await h.call("PATCH", "/v1/me", { token, body: { displayName: "x".repeat(50) } });
+    expect(fifty.status).toBe(200);
   });
 
   it("turns away and findability on and off", async () => {

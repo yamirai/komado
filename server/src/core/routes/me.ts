@@ -1,101 +1,74 @@
 // SPDX-License-Identifier: Apache-2.0
 import { validateUpdateMeRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
-import type { Kysely, Updateable } from "kysely";
-import { type AppEnv, requireUser } from "../env";
-import type { Schemas } from "../contract";
+import type { Updateable } from "kysely";
 import { isUniqueViolation } from "../db-errors";
+import { type AppDeps, type AppEnv, requireUser } from "../env";
 import { ProblemError } from "../problem";
-import type { Database, UserTable } from "../schema";
+import type { UserTable } from "../schema";
+import { deleteAccount, toMe, userColumns } from "../users";
 import { readBody } from "../validate";
 
-async function loadMe(db: Kysely<Database>, userId: string): Promise<Schemas["Me"]> {
-  const user = await db
-    .selectFrom("users")
-    .select(["id", "handle", "display_name", "away", "discoverable"])
-    .where("id", "=", userId)
-    .executeTakeFirstOrThrow();
-  return {
-    userId: user.id,
-    ...(user.handle === null ? {} : { handle: user.handle }),
-    ...(user.display_name === null ? {} : { displayName: user.display_name }),
-    away: user.away === 1,
-    discoverable: user.discoverable === 1,
-  };
-}
+const handleTaken = () => new ProblemError(409, "handle_taken", "This ID is already in use");
+const handleImmutable = () =>
+  new ProblemError(409, "handle_immutable", "The ID cannot be changed once set");
 
-export const meRoutes = new Hono<AppEnv>()
-  .use(requireUser)
-  .get("/", async (c) => c.json(await loadMe(c.var.deps.db, c.var.userId)))
-  .patch("/", async (c) => {
-    const { db, clock } = c.var.deps;
-    const userId = c.var.userId;
-    const body = await readBody(c, validateUpdateMeRequest);
-    const now = clock().toISOString();
+export function meRoutes(deps: AppDeps) {
+  const { db, clock } = deps;
+  return new Hono<AppEnv>()
+    .use(requireUser(deps))
+    .get("/", (c) => c.json(toMe(c.var.user)))
+    .patch("/", async (c) => {
+      const user = c.var.user;
+      const body = await readBody(c, validateUpdateMeRequest);
 
-    if (body.handle !== undefined) {
-      // The ID is set once and never changes (D-013), and IDs of deleted accounts stay retired (D-062).
-      const retired = await db
-        .selectFrom("retired_handles")
-        .select("handle")
-        .where("handle", "=", body.handle)
-        .executeTakeFirst();
-      if (retired) throw new ProblemError(409, "handle_taken", "This ID is already in use");
-      let result;
-      try {
-        result = await db
-          .updateTable("users")
-          .set({ handle: body.handle, updated_at: now })
-          .where("id", "=", userId)
+      // The ID is set once and never changes (D-013).
+      const handle = body.handle !== user.handle ? body.handle : undefined;
+      if (handle !== undefined && user.handle !== null) throw handleImmutable();
+
+      const changes: Updateable<UserTable> = {};
+      if (handle !== undefined) changes.handle = handle;
+      if (body.displayName !== undefined) changes.display_name = body.displayName;
+      if (body.away !== undefined) changes.away = body.away ? 1 : 0;
+      if (body.discoverable !== undefined) changes.discoverable = body.discoverable ? 1 : 0;
+      if (Object.keys(changes).length === 0) return c.json(toMe(user));
+
+      let query = db
+        .updateTable("users")
+        .set({ ...changes, updated_at: clock().toISOString() })
+        .where("id", "=", user.id);
+      if (handle !== undefined) {
+        // One statement checks "still unset" and "not retired" (D-062), so a concurrent claim or
+        // account deletion cannot slip between a check and the write.
+        query = query
           .where("handle", "is", null)
-          .executeTakeFirst();
+          .where(({ not, exists, selectFrom }) =>
+            not(
+              exists(selectFrom("retired_handles").select("handle").where("handle", "=", handle)),
+            ),
+          );
+      }
+
+      let updated;
+      try {
+        updated = await query.returning(userColumns).executeTakeFirst();
       } catch (error) {
-        if (isUniqueViolation(error)) {
-          throw new ProblemError(409, "handle_taken", "This ID is already in use");
-        }
+        if (isUniqueViolation(error)) throw handleTaken();
         throw error;
       }
-      if (Number(result.numUpdatedRows) === 0) {
-        const current = await loadMe(db, userId);
-        if (current.handle !== body.handle) {
-          throw new ProblemError(409, "handle_immutable", "The ID cannot be changed once set");
-        }
-      }
-    }
+      if (updated) return c.json(toMe(updated));
 
-    const changes: Updateable<UserTable> = {};
-    if (body.displayName !== undefined) changes.display_name = body.displayName;
-    if (body.away !== undefined) changes.away = body.away ? 1 : 0;
-    if (body.discoverable !== undefined) changes.discoverable = body.discoverable ? 1 : 0;
-    if (Object.keys(changes).length > 0) {
-      await db
-        .updateTable("users")
-        .set({ ...changes, updated_at: now })
-        .where("id", "=", userId)
-        .execute();
-    }
-    return c.json(await loadMe(db, userId));
-  })
-  .delete("/", async (c) => {
-    const { db, clock } = c.var.deps;
-    const userId = c.var.userId;
-    const { handle } = await db
-      .selectFrom("users")
-      .select("handle")
-      .where("id", "=", userId)
-      .executeTakeFirstOrThrow();
-    if (handle !== null) {
-      await db
-        .insertInto("retired_handles")
-        .values({ handle, retired_at: clock().toISOString() })
-        .execute();
-    }
-    // The decider and the note go with the account; the decision stays for the asker (D-060).
-    await db
-      .updateTable("decisions")
-      .set({ note: null })
-      .where("decided_by", "=", userId)
-      .execute();
-    await db.deleteFrom("users").where("id", "=", userId).execute();
-    return c.body(null, 204);
-  });
+      const current = await db
+        .selectFrom("users")
+        .select("handle")
+        .where("id", "=", user.id)
+        .executeTakeFirst();
+      if (!current) throw new ProblemError(401, "unauthenticated", "The account no longer exists");
+      // The ID was set by a concurrent request, or it is retired.
+      throw current.handle !== null ? handleImmutable() : handleTaken();
+    })
+    .delete("/", async (c) => {
+      await deleteAccount(db, c.var.user, clock().toISOString());
+      return c.body(null, 204);
+    });
+}

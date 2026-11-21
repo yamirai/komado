@@ -15,16 +15,15 @@
     "build": "tsp compile main.tsp && openapi-typescript generated/openapi.yaml -o generated/typescript/api.ts && node scripts/build-validators.mjs",
     "check": "pnpm build && git diff --exit-code HEAD -- generated && test -z \"$(git ls-files --others --exclude-standard -- generated)\""
   },
-  "dependencies": {
-    "ajv": "^8.20.0",
-    "ajv-formats": "^3.0.1"
-  },
   "devDependencies": {
     "@typespec/compiler": "^1.18.0",
     "@typespec/http": "^1.18.0",
     "@typespec/json-schema": "^1.18.0",
     "@typespec/openapi": "^1.18.0",
     "@typespec/openapi3": "^1.18.0",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
     "openapi-typescript": "^7.13.0",
     "typescript": "5.9.3"
   }

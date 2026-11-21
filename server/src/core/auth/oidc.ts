@@ -9,7 +9,7 @@ export interface VerifiedIdentity {
 /** Checks an ID token from the sign-in flow and returns who it identifies. */
 export type IdTokenVerifier = (idToken: string) => Promise<VerifiedIdentity>;
 
-export interface OidcConfig {
+interface OidcConfig {
   issuer: string;
   clientId: string;
 }
@@ -20,7 +20,8 @@ export interface OidcConfig {
  */
 export function createOidcVerifier(
   { issuer, clientId }: OidcConfig,
-  fetchImpl: typeof fetch = fetch,
+  // Wrapped: Workers reject the global fetch called with another `this`, as jose does.
+  fetchImpl: typeof fetch = (input, init) => fetch(input, init),
 ): IdTokenVerifier {
   let jwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 

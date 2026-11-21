@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
 import { expect, it } from "vitest";
 import { pairKey } from "../src/core/connections";
 import type { Schemas } from "../src/core/contract";
 import { newId } from "../src/core/ids";
-import type { Database } from "../src/core/schema";
-import { type Harness, json, useHarness } from "./support/harness";
+import { type Harness, json, type OpenDb, useHarness } from "./support/harness";
 
 type Invite = Schemas["Invite"];
 type Connection = Schemas["Connection"];
@@ -20,7 +18,7 @@ async function member(h: Harness, name: string) {
   return { token, userId: me.userId };
 }
 
-export function connectionsContract(openDb: () => Kysely<Database>): void {
+export function connectionsContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
   const start = new Date("2026-11-21T00:00:00.000Z");
 
@@ -122,6 +120,40 @@ export function connectionsContract(openDb: () => Kysely<Database>): void {
     expect(await response.json()).toMatchObject({ code: "blocked" });
   });
 
+  it("leaves the invite for others when a blocked reader is refused", async () => {
+    h.setNow(start);
+    const inviter = await member(h, "inviter_f");
+    const blocked = await member(h, "blocked_f");
+    const later = await member(h, "later_f");
+    const now = start.toISOString();
+    await h.db
+      .insertInto("connections")
+      .values({
+        id: newId("con"),
+        requester_id: blocked.userId,
+        addressee_id: inviter.userId,
+        pair_key: pairKey(inviter.userId, blocked.userId),
+        state: "blocked",
+        blocked_by: inviter.userId,
+        created_at: now,
+        updated_at: now,
+      })
+      .execute();
+    const invite = await json<Invite>(
+      await h.call("POST", "/v1/invites", { token: inviter.token }),
+    );
+    const refused = await h.call("POST", "/v1/connections", {
+      token: blocked.token,
+      body: { inviteToken: invite.token },
+    });
+    expect(refused.status).toBe(403);
+    const accepted = await h.call("POST", "/v1/connections", {
+      token: later.token,
+      body: { inviteToken: invite.token },
+    });
+    expect(accepted.status).toBe(201);
+  });
+
   it("rejects a body with both an invite token and an ID", async () => {
     const reader = await member(h, "reader_e");
     const response = await h.call("POST", "/v1/connections", {
@@ -129,5 +161,16 @@ export function connectionsContract(openDb: () => Kysely<Database>): void {
       body: { inviteToken: "t", handle: "@someone" },
     });
     expect(response.status).toBe(422);
+  });
+}
+
+/** The invite link names the public origin when the server runs behind a proxy (D-061). */
+export function publicOriginContract(openDb: OpenDb): void {
+  const h = useHarness(openDb, { publicOrigin: "https://komado.example.com" });
+
+  it("puts the configured public origin in the invite link", async () => {
+    const { token } = await member(h, "origin_a");
+    const invite = await json<Invite>(await h.call("POST", "/v1/invites", { token }));
+    expect(new URL(invite.url).searchParams.get("server")).toBe("https://komado.example.com");
   });
 }

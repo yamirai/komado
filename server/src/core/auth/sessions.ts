@@ -2,16 +2,14 @@
 import type { Kysely } from "kysely";
 import { newId } from "../ids";
 import type { Database } from "../schema";
+import { isoAfter } from "../time";
+import { type UserRow, userColumns } from "../users";
 import { hashToken, newToken } from "./tokens";
 
-export const ACCESS_TOKEN_SECONDS = 60 * 60;
-export const REFRESH_TOKEN_SECONDS = 30 * 24 * 60 * 60;
+const ACCESS_TOKEN_SECONDS = 60 * 60;
+const REFRESH_TOKEN_SECONDS = 30 * 24 * 60 * 60;
 
-export interface IssuedTokens {
-  accessToken: string;
-  refreshToken: string;
-  expiresIn: number;
-}
+type IssuedTokens = { accessToken: string; refreshToken: string; expiresIn: number };
 
 async function newTokenPair(now: Date) {
   const accessToken = newToken();
@@ -20,9 +18,9 @@ async function newTokenPair(now: Date) {
     tokens: { accessToken, refreshToken, expiresIn: ACCESS_TOKEN_SECONDS },
     columns: {
       access_hash: await hashToken(accessToken),
-      access_expires_at: new Date(now.getTime() + ACCESS_TOKEN_SECONDS * 1000).toISOString(),
+      access_expires_at: isoAfter(now, ACCESS_TOKEN_SECONDS),
       refresh_hash: await hashToken(refreshToken),
-      refresh_expires_at: new Date(now.getTime() + REFRESH_TOKEN_SECONDS * 1000).toISOString(),
+      refresh_expires_at: isoAfter(now, REFRESH_TOKEN_SECONDS),
     },
   };
 }
@@ -57,16 +55,17 @@ export async function refreshSession(
   return Number(result.numUpdatedRows) === 1 ? tokens : undefined;
 }
 
+/** The user holding a live access token, read together with the session in one query. */
 export async function userForAccessToken(
   db: Kysely<Database>,
   accessToken: string,
   now: Date,
-): Promise<string | undefined> {
-  const row = await db
+): Promise<UserRow | undefined> {
+  return db
     .selectFrom("sessions")
-    .select("user_id")
-    .where("access_hash", "=", await hashToken(accessToken))
-    .where("access_expires_at", ">", now.toISOString())
+    .innerJoin("users", "users.id", "sessions.user_id")
+    .select(userColumns.map((column) => `users.${column}` as const))
+    .where("sessions.access_hash", "=", await hashToken(accessToken))
+    .where("sessions.access_expires_at", ">", now.toISOString())
     .executeTakeFirst();
-  return row?.user_id;
 }
