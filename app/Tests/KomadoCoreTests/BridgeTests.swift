@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: Apache-2.0
+import Darwin
+import Foundation
+import KomadoCore
+import Testing
+
+private struct Allow: BridgePeerVerifier {
+    func allows(_ peer: BridgePeer) -> Bool { peer.uid == getuid() }
+}
+
+private struct Deny: BridgePeerVerifier {
+    func allows(_ peer: BridgePeer) -> Bool { false }
+}
+
+/// A short path: Unix socket paths are limited to about 100 bytes.
+private func socketURL() -> URL {
+    URL(fileURLWithPath: "/tmp/komado-test-\(UUID().uuidString.prefix(8)).sock")
+}
+
+private func echo(_ request: BridgeRequest) async -> BridgeResponse {
+    request.method == "echo"
+        ? BridgeResponse(id: request.id, result: request.params ?? .null)
+        : BridgeResponse(id: request.id, error: .unknownMethod)
+}
+
+@Test func answersRequestsInOrderOnOneConnection() throws {
+    let url = socketURL()
+    let server = BridgeServer(socket: url, verifier: Allow(), handler: echo)
+    try server.start()
+    defer { server.stop() }
+
+    let client = try BridgeClient(socket: url)
+    #expect(try client.call("echo", params: .object(["n": .number(1)])) == .object(["n": .number(1)]))
+    #expect(try client.call("echo", params: .string("second")) == .string("second"))
+    #expect(throws: BridgeError.unknownMethod) { try client.call("missing") }
+}
+
+@Test func onlyTheUserCanReachTheSocket() throws {
+    let url = socketURL()
+    let server = BridgeServer(socket: url, verifier: Allow(), handler: echo)
+    try server.start()
+    defer { server.stop() }
+    let attributes = try FileManager.default.attributesOfItem(atPath: url.path)
+    #expect((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600)
+}
+
+@Test func closesConnectionsFromProcessesItDoesNotTrust() throws {
+    let url = socketURL()
+    let server = BridgeServer(socket: url, verifier: Deny(), handler: echo)
+    try server.start()
+    defer { server.stop() }
+    let client = try BridgeClient(socket: url)
+    #expect(throws: BridgeError.self) { try client.call("echo", params: .string("hi")) }
+}
+
+@Test func encodesAndDecodesTheWireFormat() throws {
+    let line = #"{"id":7,"method":"ask","params":{"title":"Q","options":[1,true,null]}}"#
+    let request = try JSONDecoder().decode(BridgeRequest.self, from: Data(line.utf8))
+    #expect(request.params == .object(["title": .string("Q"), "options": .array([.number(1), .bool(true), .null])]))
+    let response = try JSONEncoder().encode(BridgeResponse(id: 7, error: .badRequest))
+    #expect(String(decoding: response, as: UTF8.self).contains(#""code":"bad_request""#))
+}

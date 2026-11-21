@@ -92,6 +92,8 @@ public struct KomadoHome: Sendable {
 
     public var configFile: URL { root.appending(path: "config.toml") }
     public var runDirectory: URL { root.appending(path: "run") }
+    /// Where komado-mcp and komado-hook reach the app (spec 8.1).
+    public var socket: URL { runDirectory.appending(path: "komado.sock") }
 
     /// Creates the folders (owner only) and a default config.toml when they do not exist yet.
     public func prepare() throws {

@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let connections: ConnectionsModel
     let inbox: InboxModel
     private var notifications: Notifications?
+    private var bridge: BridgeServer?
 
     override init() {
         LaunchAtLogin().registerOnFirstLaunch()
@@ -35,6 +36,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         account.notify = { notifications.post($0) }
         account.requestNotificationPermission = { notifications.requestPermission() }
         self.notifications = notifications
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let bridge = BridgeServer(socket: KomadoHome().socket, verifier: CodeSignaturePeerVerifier()) { request in
+            await BridgeMethods.handle(request)
+        }
+        do {
+            try bridge.start()
+            self.bridge = bridge
+        } catch {
+            // Claude Code cannot reach the app until it is restarted; the app itself still works.
+            NSLog("komado: the socket for Claude Code could not be opened: \(error)")
+        }
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        bridge?.stop()
     }
 
     /// Invite links (D-061) wait in the connections window for the user to confirm them.

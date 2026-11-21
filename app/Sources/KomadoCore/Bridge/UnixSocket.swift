@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: Apache-2.0
+import Darwin
+import Foundation
+
+/// Thin wrappers over the BSD socket calls for a Unix stream socket at a path.
+enum UnixSocket {
+    struct Failure: Error {
+        let call: String
+        let code: Int32
+    }
+
+    /// A write to a peer that has gone returns EPIPE instead of killing the process with SIGPIPE.
+    static func ignoreBrokenPipe(_ fd: Int32) {
+        var on: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, socklen_t(MemoryLayout<Int32>.size))
+    }
+
+    static func address(_ path: String) throws -> sockaddr_un {
+        var address = sockaddr_un()
+        address.sun_family = sa_family_t(AF_UNIX)
+        let bytes = Array(path.utf8)
+        guard bytes.count < MemoryLayout.size(ofValue: address.sun_path) else { throw Failure(call: "path", code: ENAMETOOLONG) }
+        withUnsafeMutableBytes(of: &address.sun_path) { buffer in
+            buffer.copyBytes(from: bytes)
+            buffer[bytes.count] = 0
+        }
+        return address
+    }
+
+    static func listen(at path: String) throws -> Int32 {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw Failure(call: "socket", code: errno) }
+        // A socket left by an earlier run would make bind fail.
+        unlink(path)
+        var address = try address(path)
+        let bound = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        guard bound == 0 else {
+            let code = errno
+            close(fd)
+            throw Failure(call: "bind", code: code)
+        }
+        // Only the user's own processes may connect (spec 8.1).
+        guard chmod(path, 0o600) == 0, Darwin.listen(fd, 16) == 0 else {
+            let code = errno
+            close(fd)
+            throw Failure(call: "listen", code: code)
+        }
+        return fd
+    }
+
+    static func connect(to path: String) throws -> Int32 {
+        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        guard fd >= 0 else { throw Failure(call: "socket", code: errno) }
+        ignoreBrokenPipe(fd)
+        var address = try address(path)
+        let connected = withUnsafePointer(to: &address) {
+            $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
+        }
+        guard connected == 0 else {
+            let code = errno
+            close(fd)
+            throw Failure(call: "connect", code: code)
+        }
+        return fd
+    }
+
+    static func write(_ data: Data, to fd: Int32) throws {
+        try data.withUnsafeBytes { buffer in
+            var offset = 0
+            while offset < buffer.count {
+                let sent = Darwin.write(fd, buffer.baseAddress! + offset, buffer.count - offset)
+                guard sent > 0 else { throw Failure(call: "write", code: errno) }
+                offset += sent
+            }
+        }
+    }
+}
+
+/// Reads newline-terminated lines from a file descriptor.
+struct LineReader {
+    let fd: Int32
+    private var buffer = Data()
+    /// A line longer than this ends the connection rather than growing without bound.
+    static let maxLine = 4 << 20
+
+    init(fd: Int32) {
+        self.fd = fd
+    }
+
+    /// The next line, or nil at the end of the stream.
+    mutating func next() throws -> Data? {
+        while true {
+            if let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
+                let line = buffer[buffer.startIndex..<newline]
+                buffer.removeSubrange(buffer.startIndex...newline)
+                return Data(line)
+            }
+            guard buffer.count <= Self.maxLine else { throw UnixSocket.Failure(call: "read", code: EMSGSIZE) }
+            var chunk = [UInt8](repeating: 0, count: 64 << 10)
+            let count = read(fd, &chunk, chunk.count)
+            if count == 0 { return nil }
+            guard count > 0 else { throw UnixSocket.Failure(call: "read", code: errno) }
+            buffer.append(contentsOf: chunk[0..<count])
+        }
+    }
+}
