@@ -136,7 +136,11 @@ private struct QuestionRow: View {
                 Text(question.card.title).lineLimit(1)
                 if !showsAsker {
                     Spacer()
-                    StateBadge(state: question.state)
+                    if QuestionHistory.hasInvalidRecipient(question) {
+                        InvalidRecipientBadge()
+                    } else {
+                        StateBadge(state: question.state)
+                    }
                 }
             }
             Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)

@@ -15,7 +15,10 @@ struct OwnQuestionPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let me = model.myUserID, NeglectedQuestions.isNeglected(question, me: me, now: Date()) {
+            if QuestionHistory.hasInvalidRecipient(question) {
+                Label("Invalid recipient: their account was deleted. Resend the question to someone else.", systemImage: "person.crop.circle.badge.xmark")
+                    .foregroundStyle(.red)
+            } else if let me = model.myUserID, NeglectedQuestions.isNeglected(question, me: me, now: Date()) {
                 Label("No answer for four hours. Change the recipient?", systemImage: "clock.badge.exclamationmark")
                     .foregroundStyle(.orange)
             }
@@ -125,5 +128,13 @@ struct StateBadge: View {
         case .cancelled: .secondary
         case .open: .blue
         }
+    }
+}
+
+/// Shown in place of the state for a question whose recipient's account is gone (spec 4).
+struct InvalidRecipientBadge: View {
+    var body: some View {
+        Text("Invalid recipient").font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Capsule().fill(Color.red.opacity(0.2)))
     }
 }

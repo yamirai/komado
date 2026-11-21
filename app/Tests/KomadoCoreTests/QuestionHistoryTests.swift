@@ -130,3 +130,12 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     )
     #expect(people.map(\.userId) == ["abe", "sato"])
 }
+
+@Test func flagsAWaitingQuestionWhoseRecipientIsGone() {
+    var orphaned = myQuestion(state: .open)
+    orphaned.recipient = nil
+    #expect(QuestionHistory.hasInvalidRecipient(orphaned))
+    orphaned.state = .decided
+    #expect(!QuestionHistory.hasInvalidRecipient(orphaned))
+    #expect(!QuestionHistory.hasInvalidRecipient(myQuestion(state: .open)))
+}

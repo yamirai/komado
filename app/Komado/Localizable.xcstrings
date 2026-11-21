@@ -769,6 +769,26 @@
         }
       }
     },
+    "Invalid recipient": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宛先が無効"
+          }
+        }
+      }
+    },
+    "Invalid recipient: their account was deleted. Resend the question to someone else.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宛先が無効です。相手のアカウントが削除されました。別の人に送り直してください。"
+          }
+        }
+      }
+    },
     "Invite link": {
       "localizations": {
         "ja": {
