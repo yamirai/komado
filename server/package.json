@@ -7,6 +7,8 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p .",
+    "build": "esbuild src/entry/node.ts --bundle --platform=node --format=esm --external:better-sqlite3 --external:pg --external:pg-native --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/node.mjs",
+    "start": "node dist/node.mjs",
     "metrics": "esbuild src/entry/metrics.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=dist/metrics.mjs && node dist/metrics.mjs"
   },
   "dependencies": {

@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: Apache-2.0
+# A self-hosted komado server with PostgreSQL (D-079). From this directory:
+#   docker compose up -d
+# Set the variables below in a .env file next to this one (never committed).
+services:
+  komado:
+    image: ${KOMADO_IMAGE:-komado-server}
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    ports:
+      - "8787:8787"
+    environment:
+      DATABASE_URL: postgres://komado:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/komado
+      OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER, the organization's OIDC issuer}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?set OIDC_CLIENT_ID}
+      ASSET_SIGNING_KEY: ${ASSET_SIGNING_KEY:?set ASSET_SIGNING_KEY to a long random value}
+      PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:?set PUBLIC_ORIGIN, the HTTPS address the app uses}
+    volumes:
+      - komado-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  postgres:
+    image: postgres:18-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: komado
+      POSTGRES_DB: komado
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U komado -d komado"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  komado-data:
+  postgres-data:

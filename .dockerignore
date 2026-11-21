@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: Apache-2.0
+# Only what server/Dockerfile copies is needed; local builds, secrets and the app stay out.
+**/node_modules
+**/.build
+**/dist
+**/.env
+**/.env.*
+.git
+.output
+app
+docs
