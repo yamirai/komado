@@ -4,6 +4,7 @@
   "packageManager": "pnpm@12.8.1",
   "scripts": {
     "test": "pnpm -r test",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "check:spdx": "scripts/check-spdx.sh"
   }
 }
