@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Hono } from "hono";
 import type { Kysely } from "kysely";
-import type { Database } from "../db/schema";
+import type { Database } from "./schema";
 
 export function createApp(db: Kysely<Database>): Hono {
   const app = new Hono();

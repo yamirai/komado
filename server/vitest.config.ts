@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     projects: [
       {
-        test: { name: "node", include: ["test/**/*.node.test.ts"], environment: "node" },
+        test: { name: "node", include: ["test/**/*.node.test.ts"] },
       },
       {
         plugins: [

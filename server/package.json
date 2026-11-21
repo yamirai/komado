@@ -15,8 +15,7 @@
     "@electric-sql/pglite": "^0.5.17",
     "kysely-pglite-dialect": "^1.4.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.1.1",
-    "wrangler": "^4.165.0"
+    "vitest": "^5.1.1"
   },
   "scripts": {
     "test": "vitest run",

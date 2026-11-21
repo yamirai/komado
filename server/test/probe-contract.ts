@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
-import { expect, it } from "vitest";
+import { afterAll, beforeAll, expect, it } from "vitest";
+import { migrateToLatest } from "../src/adapters/migrate";
 import { createApp } from "../src/core/app";
-import { migrateToLatest } from "../src/db/migrations";
-import type { Database } from "../src/db/schema";
+import type { Database } from "../src/core/schema";
 
 // Runs the same assertions against every database the server supports (D-006).
-export function probeContract(openDb: () => Promise<Kysely<Database>>): void {
-  it("migrates, writes and reads through the same app code", async () => {
-    const db = await openDb();
+export function probeContract(openDb: () => Kysely<Database>): void {
+  let db: Kysely<Database>;
+
+  beforeAll(async () => {
+    db = openDb();
     await migrateToLatest(db);
+  });
+
+  afterAll(() => db.destroy());
+
+  it("writes and reads through the same app code", async () => {
     const app = createApp(db);
 
     const created = await app.request("/probes", {
@@ -28,8 +35,20 @@ export function probeContract(openDb: () => Promise<Kysely<Database>>): void {
   });
 
   it("applies migrations only once", async () => {
-    const db = await openDb();
+    await db
+      .insertInto("probes")
+      .values({ id: "kept", label: "kept", created_at: new Date().toISOString() })
+      .execute();
+
     await migrateToLatest(db);
-    await expect(migrateToLatest(db)).resolves.toBeUndefined();
+
+    const applied = await db
+      .withTables<{ kysely_migration: { name: string } }>()
+      .selectFrom("kysely_migration")
+      .select("name")
+      .execute();
+    expect(applied.map((m) => m.name)).toEqual(["0001_probes"]);
+    const kept = await db.selectFrom("probes").select("id").where("id", "=", "kept").execute();
+    expect(kept).toHaveLength(1);
   });
 }
