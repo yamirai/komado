@@ -1,0 +1,85 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "CreateAssetRequest.json",
+    "oneOf": [
+        {
+            "$ref": "#/$defs/ImageAssetFields"
+        },
+        {
+            "$ref": "#/$defs/HtmlAssetFields"
+        }
+    ],
+    "description": "The file to upload; the server checks its format and size before issuing the URL.",
+    "$defs": {
+        "ImageAssetFields": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "image"
+                },
+                "mediaType": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "const": "image/png"
+                        },
+                        {
+                            "type": "string",
+                            "const": "image/jpeg"
+                        },
+                        {
+                            "type": "string",
+                            "const": "image/webp"
+                        }
+                    ]
+                },
+                "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5242880,
+                    "description": "Bytes, up to 5 MB."
+                },
+                "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                }
+            },
+            "required": [
+                "kind",
+                "mediaType",
+                "size",
+                "sha256"
+            ]
+        },
+        "HtmlAssetFields": {
+            "type": "object",
+            "properties": {
+                "kind": {
+                    "type": "string",
+                    "const": "html"
+                },
+                "mediaType": {
+                    "type": "string",
+                    "const": "text/html"
+                },
+                "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2097152,
+                    "description": "Bytes, up to 2 MB."
+                },
+                "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                }
+            },
+            "required": [
+                "kind",
+                "mediaType",
+                "size",
+                "sha256"
+            ]
+        }
+    }
+}

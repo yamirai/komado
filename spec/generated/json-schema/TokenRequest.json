@@ -1,0 +1,38 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "TokenRequest.json",
+    "oneOf": [
+        {
+            "$ref": "#/$defs/IdTokenGrant"
+        },
+        {
+            "$ref": "#/$defs/RefreshTokenGrant"
+        }
+    ],
+    "description": "Exchange a Google ID token, or a refresh token, for a komado access token (D-024).",
+    "$defs": {
+        "IdTokenGrant": {
+            "type": "object",
+            "properties": {
+                "idToken": {
+                    "type": "string",
+                    "description": "A Google ID token from the sign-in flow."
+                }
+            },
+            "required": [
+                "idToken"
+            ]
+        },
+        "RefreshTokenGrant": {
+            "type": "object",
+            "properties": {
+                "refreshToken": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "refreshToken"
+            ]
+        }
+    }
+}

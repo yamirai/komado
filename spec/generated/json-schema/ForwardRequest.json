@@ -1,0 +1,26 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "ForwardRequest.json",
+    "type": "object",
+    "properties": {
+        "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+        },
+        "to": {
+            "$ref": "#/$defs/Handle"
+        }
+    },
+    "required": [
+        "version",
+        "to"
+    ],
+    "$defs": {
+        "Handle": {
+            "type": "string",
+            "pattern": "^@[a-z0-9_]{3,30}$",
+            "description": "The user-facing ID, such as `@tanaka` (D-013, D-053)."
+        }
+    }
+}

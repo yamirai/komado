@@ -155,31 +155,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                kind:
-                  type: string
-                  enum:
-                    - image
-                    - html
-                mediaType:
-                  type: string
-                  enum:
-                    - image/png
-                    - image/jpeg
-                    - image/webp
-                    - text/html
-                size:
-                  type: integer
-                  format: int32
-                sha256:
-                  type: string
-                  pattern: ^[0-9a-f]{64}$
-              required:
-                - kind
-                - mediaType
-                - size
-                - sha256
+              $ref: '#/components/schemas/CreateAssetRequest'
   /v1/assets/{id}:
     get:
       operationId: Assets_get
@@ -408,12 +384,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                inviteToken:
-                  type: string
-                handle:
-                  $ref: '#/components/schemas/Handle'
+              $ref: '#/components/schemas/CreateConnectionRequest'
   /v1/connections/{id}:
     delete:
       operationId: Connections_remove
@@ -432,7 +403,7 @@ paths:
           explode: false
       responses:
         '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
+          description: There is no content to send for this request, but the headers may be useful.
         '400':
           description: The server could not understand the request due to invalid syntax.
           content:
@@ -574,6 +545,8 @@ paths:
           schema:
             type: integer
             format: int32
+            minimum: 1
+            maximum: 100
             default: 50
           explode: false
       responses:
@@ -654,20 +627,7 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  token:
-                    type: string
-                  url:
-                    type: string
-                    format: uri
-                  expiresAt:
-                    type: string
-                    format: date-time
-                required:
-                  - token
-                  - url
-                  - expiresAt
+                $ref: '#/components/schemas/Invite'
         '400':
           description: The server could not understand the request due to invalid syntax.
           content:
@@ -789,7 +749,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     patch:
       operationId: MeOps_update
-      description: First-time ID and display name, away, findable by ID. The ID cannot change once set.
+      description: First-time ID and display name, away, findable by ID.
       parameters: []
       responses:
         '200':
@@ -857,23 +817,14 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                handle:
-                  $ref: '#/components/schemas/Handle'
-                displayName:
-                  type: string
-                away:
-                  type: boolean
-                discoverable:
-                  type: boolean
+              $ref: '#/components/schemas/UpdateMeRequest'
     delete:
       operationId: MeOps_delete
       description: Deletes the account, its connections and the posts it sent.
       parameters: []
       responses:
         '204':
-          description: 'There is no content to send for this request, but the headers may be useful. '
+          description: There is no content to send for this request, but the headers may be useful.
         '400':
           description: The server could not understand the request due to invalid syntax.
           content:
@@ -998,15 +949,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                card:
-                  $ref: '#/components/schemas/QuestionCard'
-                sessionId:
-                  type: string
-                  description: CLAUDE_CODE_SESSION_ID of the asking session.
-              required:
-                - card
+              $ref: '#/components/schemas/CreateQuestionRequest'
   /v1/questions/{id}:
     get:
       operationId: Questions_get
@@ -1154,24 +1097,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                version:
-                  type: integer
-                  format: int32
-                optionId:
-                  type: string
-                  pattern: ^[A-D]$
-                done:
-                  type: boolean
-                note:
-                  type: string
-                  maxLength: 1000
-                via:
-                  $ref: '#/components/schemas/AnswerRoute'
-              required:
-                - version
-                - via
+              $ref: '#/components/schemas/AnswerRequest'
   /v1/questions/{id}/cancel:
     post:
       operationId: Questions_cancel
@@ -1247,13 +1173,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                version:
-                  type: integer
-                  format: int32
-              required:
-                - version
+              $ref: '#/components/schemas/CancelRequest'
   /v1/questions/{id}/delivered:
     post:
       operationId: Questions_delivered
@@ -1400,16 +1320,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                version:
-                  type: integer
-                  format: int32
-                to:
-                  $ref: '#/components/schemas/Handle'
-              required:
-                - version
-                - to
+              $ref: '#/components/schemas/ForwardRequest'
   /v1/questions/{id}/replies:
     post:
       operationId: Questions_reply
@@ -1485,17 +1396,7 @@ paths:
         content:
           application/json:
             schema:
-              type: object
-              properties:
-                version:
-                  type: integer
-                  format: int32
-                body:
-                  type: string
-                  maxLength: 2000
-              required:
-                - version
-                - body
+              $ref: '#/components/schemas/ReplyRequest'
   /v1/sync:
     get:
       operationId: V1_sync
@@ -1677,6 +1578,45 @@ components:
           maxLength: 1000
         via:
           $ref: '#/components/schemas/AnswerRoute'
+    AnswerFields:
+      type: object
+      required:
+        - via
+      properties:
+        optionId:
+          type: string
+          pattern: ^[A-D]$
+          description: For choice.
+        done:
+          type: boolean
+          description: For task.
+        note:
+          type: string
+          maxLength: 1000
+        via:
+          $ref: '#/components/schemas/AnswerRoute'
+    AnswerRequest:
+      type: object
+      required:
+        - version
+        - via
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        optionId:
+          type: string
+          pattern: ^[A-D]$
+          description: For choice.
+        done:
+          type: boolean
+          description: For task.
+        note:
+          type: string
+          maxLength: 1000
+        via:
+          $ref: '#/components/schemas/AnswerRoute'
     AnswerRoute:
       type: string
       enum:
@@ -1688,37 +1628,9 @@ components:
       type: string
       pattern: ^ast_[0-9A-HJKMNP-TV-Z]{26}$
     AssetRef:
-      type: object
-      required:
-        - id
-        - kind
-        - mediaType
-        - size
-        - sha256
-      properties:
-        id:
-          $ref: '#/components/schemas/AssetId'
-        kind:
-          type: string
-          enum:
-            - image
-            - html
-        mediaType:
-          type: string
-          enum:
-            - image/png
-            - image/jpeg
-            - image/webp
-            - text/html
-        size:
-          type: integer
-          format: int32
-          minimum: 1
-          maximum: 5242880
-          description: Bytes. Images up to 5 MB, HTML up to 2 MB; the server enforces the limit per kind.
-        sha256:
-          type: string
-          pattern: ^[0-9a-f]{64}$
+      anyOf:
+        - $ref: '#/components/schemas/ImageAssetRef'
+        - $ref: '#/components/schemas/HtmlAssetRef'
       description: A reference to an uploaded image or HTML file (D-034).
     AttachedLink:
       type: object
@@ -1744,6 +1656,19 @@ components:
         note:
           type: string
           maxLength: 200
+    CancelRequest:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+    CardLine:
+      type: string
+      maxLength: 200
+      description: One line of prior decisions or constraints.
     Connection:
       type: object
       required:
@@ -1771,6 +1696,26 @@ components:
         - incoming
         - connected
         - blocked
+    CreateAssetRequest:
+      anyOf:
+        - $ref: '#/components/schemas/ImageAssetFields'
+        - $ref: '#/components/schemas/HtmlAssetFields'
+      description: The file to upload; the server checks its format and size before issuing the URL.
+    CreateConnectionRequest:
+      anyOf:
+        - $ref: '#/components/schemas/InviteTokenConnection'
+        - $ref: '#/components/schemas/HandleConnection'
+      description: Connect with an invite token, or send a connection request by ID.
+    CreateQuestionRequest:
+      type: object
+      required:
+        - card
+      properties:
+        card:
+          $ref: '#/components/schemas/QuestionCard'
+        sessionId:
+          type: string
+          description: CLAUDE_CODE_SESSION_ID of the asking session.
     Decision:
       type: object
       required:
@@ -1790,10 +1735,14 @@ components:
           description: The question card as of the decision.
         optionId:
           type: string
+          pattern: ^[A-D]$
+          description: For choice.
         done:
           type: boolean
+          description: For task.
         note:
           type: string
+          maxLength: 1000
         via:
           $ref: '#/components/schemas/AnswerRoute'
         decidedBy:
@@ -1818,10 +1767,169 @@ components:
           maxLength: 1000
         image:
           $ref: '#/components/schemas/AssetRef'
+    ForwardRequest:
+      type: object
+      required:
+        - version
+        - to
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        to:
+          $ref: '#/components/schemas/Handle'
     Handle:
       type: string
       pattern: ^@[a-z0-9_]{3,30}$
       description: The user-facing ID, such as `@tanaka` (D-013, D-053).
+    HandleConnection:
+      type: object
+      required:
+        - handle
+      properties:
+        handle:
+          $ref: '#/components/schemas/Handle'
+    HtmlAssetFields:
+      type: object
+      required:
+        - kind
+        - mediaType
+        - size
+        - sha256
+      properties:
+        kind:
+          type: string
+          enum:
+            - html
+        mediaType:
+          type: string
+          enum:
+            - text/html
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2097152
+          description: Bytes, up to 2 MB.
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    HtmlAssetRef:
+      type: object
+      required:
+        - id
+        - kind
+        - mediaType
+        - size
+        - sha256
+      properties:
+        id:
+          $ref: '#/components/schemas/AssetId'
+        kind:
+          type: string
+          enum:
+            - html
+        mediaType:
+          type: string
+          enum:
+            - text/html
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 2097152
+          description: Bytes, up to 2 MB.
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    IdTokenGrant:
+      type: object
+      required:
+        - idToken
+      properties:
+        idToken:
+          type: string
+          description: A Google ID token from the sign-in flow.
+    ImageAssetFields:
+      type: object
+      required:
+        - kind
+        - mediaType
+        - size
+        - sha256
+      properties:
+        kind:
+          type: string
+          enum:
+            - image
+        mediaType:
+          type: string
+          enum:
+            - image/png
+            - image/jpeg
+            - image/webp
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5242880
+          description: Bytes, up to 5 MB.
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    ImageAssetRef:
+      type: object
+      required:
+        - id
+        - kind
+        - mediaType
+        - size
+        - sha256
+      properties:
+        id:
+          $ref: '#/components/schemas/AssetId'
+        kind:
+          type: string
+          enum:
+            - image
+        mediaType:
+          type: string
+          enum:
+            - image/png
+            - image/jpeg
+            - image/webp
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5242880
+          description: Bytes, up to 5 MB.
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+    Invite:
+      type: object
+      required:
+        - token
+        - url
+        - expiresAt
+      properties:
+        token:
+          type: string
+        url:
+          type: string
+          format: uri
+        expiresAt:
+          type: string
+          format: date-time
+    InviteTokenConnection:
+      type: object
+      required:
+        - inviteToken
+      properties:
+        inviteToken:
+          type: string
     Me:
       type: object
       required:
@@ -1935,12 +2043,12 @@ components:
         priorDecisions:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/CardLine'
           maxItems: 20
         constraints:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/CardLine'
           maxItems: 20
         options:
           type: array
@@ -2025,6 +2133,13 @@ components:
         - delivered
         - cancelled
       description: Question states (docs/spec.md section 4, D-026).
+    RefreshTokenGrant:
+      type: object
+      required:
+        - refreshToken
+      properties:
+        refreshToken:
+          type: string
     Reply:
       type: object
       required:
@@ -2056,6 +2171,19 @@ components:
     ReplyId:
       type: string
       pattern: ^rep_[0-9A-HJKMNP-TV-Z]{26}$
+    ReplyRequest:
+      type: object
+      required:
+        - version
+        - body
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+        body:
+          type: string
+          maxLength: 2000
     Thread:
       type: object
       required:
@@ -2084,12 +2212,9 @@ components:
           maxLength: 30
           description: Position within the thread, such as "Placement (2/3)".
     TokenRequest:
-      type: object
-      properties:
-        idToken:
-          type: string
-        refreshToken:
-          type: string
+      anyOf:
+        - $ref: '#/components/schemas/IdTokenGrant'
+        - $ref: '#/components/schemas/RefreshTokenGrant'
       description: Exchange a Google ID token, or a refresh token, for a komado access token (D-024).
     TokenResponse:
       type: object
@@ -2106,6 +2231,20 @@ components:
           type: integer
           format: int32
           description: Seconds until the access token expires.
+    UpdateMeRequest:
+      type: object
+      properties:
+        handle:
+          $ref: '#/components/schemas/Handle'
+          description: Accepted only while unset; the ID cannot change once set.
+        displayName:
+          type: string
+        away:
+          type: boolean
+        discoverable:
+          type: boolean
+          description: Whether other users can find this user by ID.
+      description: Fields to change on the signed-in user.
     Urgency:
       type: string
       enum:
@@ -2237,6 +2376,16 @@ components:
           question_deleted: '#/components/schemas/V1.QuestionDeleted'
           connection_removed: '#/components/schemas/V1.ConnectionRemoved'
       description: One change visible to the user since the previous cursor.
+    VersionCheck:
+      type: object
+      required:
+        - version
+      properties:
+        version:
+          type: integer
+          format: int32
+          minimum: 1
+      description: answer, reply, forward and cancel send back the question's version, and are rejected if it changed (D-030).
     WellKnown:
       type: object
       required:

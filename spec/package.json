@@ -13,6 +13,6 @@
   },
   "scripts": {
     "build": "tsp compile .",
-    "check": "tsp compile . && git diff --exit-code -- generated && test -z \"$(git ls-files --others --exclude-standard -- generated)\""
+    "check": "pnpm build && git diff --exit-code HEAD -- generated && test -z \"$(git ls-files --others --exclude-standard -- generated)\""
   }
 }

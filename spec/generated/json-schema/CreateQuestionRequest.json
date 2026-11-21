@@ -1,0 +1,17 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "CreateQuestionRequest.json",
+    "type": "object",
+    "properties": {
+        "card": {
+            "$ref": "QuestionCard.json"
+        },
+        "sessionId": {
+            "type": "string",
+            "description": "CLAUDE_CODE_SESSION_ID of the asking session."
+        }
+    },
+    "required": [
+        "card"
+    ]
+}

@@ -165,6 +165,7 @@ type QuestionCard = {
 ```
 
 - 上限の例：画像 5 MB、HTML 2 MB。形式は PNG、JPEG、WebP、HTML。サーバで形式と大きさを確かめる。
+- 項目ごとの長さと件数の上限は `spec/main.tsp` に従う（例：`priorDecisions` と `constraints` は 1 行 200 文字・20 件まで）。
 - テキストはプレーンテキストとして描画する。
 - `AssetRef` は `{ id: string; kind: 'image' | 'html'; mediaType: string; size: number; sha256: string }`。`id` は `ast_…`、`mediaType` は上の形式のどれか、`sha256` は中身のハッシュ。
 - 推奨の理由は `options[].recommendReason` に一行で書く。

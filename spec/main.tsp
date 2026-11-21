@@ -17,25 +17,27 @@ namespace Komado;
 // ---------------------------------------------------------------------------
 // Identifiers (D-053): a type prefix and a ULID.
 
-@pattern("^usr_[0-9A-HJKMNP-TV-Z]{26}$")
+const ulid = "[0-9A-HJKMNP-TV-Z]{26}";
+
+@pattern("^usr_${ulid}$")
 scalar UserId extends string;
 
-@pattern("^qst_[0-9A-HJKMNP-TV-Z]{26}$")
+@pattern("^qst_${ulid}$")
 scalar QuestionId extends string;
 
-@pattern("^thr_[0-9A-HJKMNP-TV-Z]{26}$")
+@pattern("^thr_${ulid}$")
 scalar ThreadId extends string;
 
-@pattern("^rep_[0-9A-HJKMNP-TV-Z]{26}$")
+@pattern("^rep_${ulid}$")
 scalar ReplyId extends string;
 
-@pattern("^dec_[0-9A-HJKMNP-TV-Z]{26}$")
+@pattern("^dec_${ulid}$")
 scalar DecisionId extends string;
 
-@pattern("^con_[0-9A-HJKMNP-TV-Z]{26}$")
+@pattern("^con_${ulid}$")
 scalar ConnectionId extends string;
 
-@pattern("^ast_[0-9A-HJKMNP-TV-Z]{26}$")
+@pattern("^ast_${ulid}$")
 scalar AssetId extends string;
 
 /** The user-facing ID, such as `@tanaka` (D-013, D-053). */
@@ -45,20 +47,48 @@ scalar Handle extends string;
 // ---------------------------------------------------------------------------
 // Data formats (docs/spec.md section 5)
 
-/** A reference to an uploaded image or HTML file (D-034). */
-@jsonSchema
-model AssetRef {
-  id: AssetId;
-  kind: "image" | "html";
-  mediaType: "image/png" | "image/jpeg" | "image/webp" | "text/html";
+model ImageAssetFields {
+  kind: "image";
+  mediaType: "image/png" | "image/jpeg" | "image/webp";
 
-  /** Bytes. Images up to 5 MB, HTML up to 2 MB; the server enforces the limit per kind. */
+  /** Bytes, up to 5 MB. */
   @minValue(1)
   @maxValue(5242880)
   size: int32;
 
   @pattern("^[0-9a-f]{64}$")
   sha256: string;
+}
+
+model HtmlAssetFields {
+  kind: "html";
+  mediaType: "text/html";
+
+  /** Bytes, up to 2 MB. */
+  @minValue(1)
+  @maxValue(2097152)
+  size: int32;
+
+  @pattern("^[0-9a-f]{64}$")
+  sha256: string;
+}
+
+model ImageAssetRef {
+  id: AssetId;
+  ...ImageAssetFields;
+}
+
+model HtmlAssetRef {
+  id: AssetId;
+  ...HtmlAssetFields;
+}
+
+/** A reference to an uploaded image or HTML file (D-034). */
+@jsonSchema
+@oneOf
+union AssetRef {
+  ImageAssetRef,
+  HtmlAssetRef,
 }
 
 model ThreadRef {
@@ -116,6 +146,10 @@ model AttachedLink {
   note?: string;
 }
 
+/** One line of prior decisions or constraints. */
+@maxLength(200)
+scalar CardLine extends string;
+
 /** The fixed shape of a question, filled in by the asker's Claude. */
 @jsonSchema
 model QuestionCard {
@@ -132,10 +166,10 @@ model QuestionCard {
   summary: string;
 
   @maxItems(20)
-  priorDecisions?: string[];
+  priorDecisions?: CardLine[];
 
   @maxItems(20)
-  constraints?: string[];
+  constraints?: CardLine[];
 
   /** 2 to 4 when kind is choice; absent otherwise. */
   @minItems(2)
@@ -175,10 +209,7 @@ union AnswerRoute {
   "claude_draft",
 }
 
-@jsonSchema
-model Answer {
-  questionId: QuestionId;
-
+model AnswerFields {
   /** For choice. */
   @pattern("^[A-D]$")
   optionId?: string;
@@ -190,6 +221,12 @@ model Answer {
   note?: string;
 
   via: AnswerRoute;
+}
+
+@jsonSchema
+model Answer {
+  questionId: QuestionId;
+  ...AnswerFields;
 }
 
 // ---------------------------------------------------------------------------
@@ -255,10 +292,7 @@ model Decision {
   /** The question card as of the decision. */
   card: QuestionCard;
 
-  optionId?: string;
-  done?: boolean;
-  note?: string;
-  via: AnswerRoute;
+  ...AnswerFields;
   decidedBy: UserSummary;
   decidedAt: utcDateTime;
 }
@@ -295,6 +329,12 @@ model Connection {
   createdAt: utcDateTime;
 }
 
+model Invite {
+  token: string;
+  url: url;
+  expiresAt: utcDateTime;
+}
+
 model Me {
   userId: UserId;
 
@@ -329,10 +369,6 @@ model ProblemResponse {
   @body problem: Problem;
 }
 
-model NoContent {
-  @statusCode _: 204;
-}
-
 // ---------------------------------------------------------------------------
 // Discovery and sign-in (unversioned or before sign-in)
 
@@ -351,18 +387,108 @@ model WellKnown {
 @useAuth(NoAuth)
 op getWellKnown(): WellKnown | ProblemResponse;
 
-/** Exchange a Google ID token, or a refresh token, for a komado access token (D-024). */
-model TokenRequest {
-  idToken?: string;
-  refreshToken?: string;
-}
-
 model TokenResponse {
   accessToken: string;
   refreshToken: string;
 
   /** Seconds until the access token expires. */
   expiresIn: int32;
+}
+
+// ---------------------------------------------------------------------------
+// Request bodies. Each is emitted as JSON Schema so the server validates it with Ajv (D-039).
+
+model IdTokenGrant {
+  /** A Google ID token from the sign-in flow. */
+  idToken: string;
+}
+
+model RefreshTokenGrant {
+  refreshToken: string;
+}
+
+/** Exchange a Google ID token, or a refresh token, for a komado access token (D-024). */
+@jsonSchema
+@oneOf
+union TokenRequest {
+  IdTokenGrant,
+  RefreshTokenGrant,
+}
+
+/** Fields to change on the signed-in user. */
+@jsonSchema
+model UpdateMeRequest {
+  /** Accepted only while unset; the ID cannot change once set. */
+  handle?: Handle;
+
+  displayName?: string;
+  away?: boolean;
+
+  /** Whether other users can find this user by ID. */
+  discoverable?: boolean;
+}
+
+model InviteTokenConnection {
+  inviteToken: string;
+}
+
+model HandleConnection {
+  handle: Handle;
+}
+
+/** Connect with an invite token, or send a connection request by ID. */
+@jsonSchema
+@oneOf
+union CreateConnectionRequest {
+  InviteTokenConnection,
+  HandleConnection,
+}
+
+@jsonSchema
+model CreateQuestionRequest {
+  card: QuestionCard;
+
+  /** CLAUDE_CODE_SESSION_ID of the asking session. */
+  sessionId?: string;
+}
+
+/** answer, reply, forward and cancel send back the question's version, and are rejected if it changed (D-030). */
+model VersionCheck {
+  @minValue(1)
+  version: int32;
+}
+
+@jsonSchema
+model AnswerRequest {
+  ...VersionCheck;
+  ...AnswerFields;
+}
+
+@jsonSchema
+model ReplyRequest {
+  ...VersionCheck;
+
+  @maxLength(2000)
+  body: string;
+}
+
+@jsonSchema
+model ForwardRequest {
+  ...VersionCheck;
+  to: Handle;
+}
+
+@jsonSchema
+model CancelRequest {
+  ...VersionCheck;
+}
+
+/** The file to upload; the server checks its format and size before issuing the URL. */
+@jsonSchema
+@oneOf
+union CreateAssetRequest {
+  ImageAssetFields,
+  HtmlAssetFields,
 }
 
 // ---------------------------------------------------------------------------
@@ -379,19 +505,11 @@ namespace V1 {
   interface MeOps {
     @get get(): Me | ProblemResponse;
 
-    /** First-time ID and display name, away, findable by ID. The ID cannot change once set. */
-    @patch
-    update(
-      @body body: {
-        handle?: Handle;
-        displayName?: string;
-        away?: boolean;
-        discoverable?: boolean;
-      },
-    ): Me | ProblemResponse;
+    /** First-time ID and display name, away, findable by ID. */
+    @patch update(@body body: UpdateMeRequest): Me | ProblemResponse;
 
     /** Deletes the account, its connections and the posts it sent. */
-    @delete delete(): NoContent | ProblemResponse;
+    @delete delete(): NoContentResponse | ProblemResponse;
   }
 
   /** Users who turned off findability are not returned. */
@@ -401,43 +519,22 @@ namespace V1 {
 
   @route("/invites")
   @post
-  op createInvite(): {
-    @statusCode _: 201;
-    @body body: {
-      token: string;
-      url: url;
-      expiresAt: utcDateTime;
-    };
-  } | ProblemResponse;
+  op createInvite(): (CreatedResponse & Body<Invite>) | ProblemResponse;
 
   @route("/connections")
   interface Connections {
     /** Connect with an invite token, or send a connection request by ID. */
-    @post create(@body body: {
-      inviteToken?: string;
-      handle?: Handle;
-    }): {
-      @statusCode _: 201;
-      @body connection: Connection;
-    } | ProblemResponse;
+    @post create(@body body: CreateConnectionRequest): (CreatedResponse & Body<Connection>) | ProblemResponse;
 
     @route("/{id}/accept") @post accept(@path id: ConnectionId): Connection | ProblemResponse;
 
     /** Remove a connection; with block=true, also block the user. */
-    @route("/{id}") @delete remove(@path id: ConnectionId, @query block?: boolean): NoContent | ProblemResponse;
+    @route("/{id}") @delete remove(@path id: ConnectionId, @query block?: boolean): NoContentResponse | ProblemResponse;
   }
 
   @route("/questions")
   interface Questions {
-    @post create(@body body: {
-      card: QuestionCard;
-
-      /** CLAUDE_CODE_SESSION_ID of the asking session. */
-      sessionId?: string;
-    }): {
-      @statusCode _: 201;
-      @body question: Question;
-    } | ProblemResponse;
+    @post create(@body body: CreateQuestionRequest): (CreatedResponse & Body<Question>) | ProblemResponse;
 
     /** One question with its thread. Parties only. */
     @route("/{id}") @get get(@path id: QuestionId): QuestionDetail | ProblemResponse;
@@ -445,50 +542,19 @@ namespace V1 {
     /** Answer and record the decision; rejected unless version matches. */
     @route("/{id}/answer")
     @post
-    answer(
-      @path id: QuestionId,
-      @body body: {
-        version: int32;
-
-        @pattern("^[A-D]$")
-        optionId?: string;
-
-        done?: boolean;
-
-        @maxLength(1000)
-        note?: string;
-
-        via: AnswerRoute;
-      },
-    ): Decision | ProblemResponse;
+    answer(@path id: QuestionId, @body body: AnswerRequest): Decision | ProblemResponse;
 
     @route("/{id}/replies")
     @post
-    reply(
-      @path id: QuestionId,
-      @body body: {
-        version: int32;
-
-        @maxLength(2000)
-        body: string;
-      },
-    ): {
-      @statusCode _: 201;
-      @body reply: Reply;
-    } | ProblemResponse;
+    reply(@path id: QuestionId, @body body: ReplyRequest): (CreatedResponse & Body<Reply>) | ProblemResponse;
 
     @route("/{id}/forward")
     @post
-    forward(@path id: QuestionId, @body body: {
-      version: int32;
-      to: Handle;
-    }): Question | ProblemResponse;
+    forward(@path id: QuestionId, @body body: ForwardRequest): Question | ProblemResponse;
 
     @route("/{id}/cancel")
     @post
-    cancel(@path id: QuestionId, @body body: {
-      version: int32;
-    }): Question | ProblemResponse;
+    cancel(@path id: QuestionId, @body body: CancelRequest): Question | ProblemResponse;
 
     /** Record that the decision reached the asking session. */
     @route("/{id}/delivered") @post delivered(@path id: QuestionId): Question | ProblemResponse;
@@ -497,28 +563,21 @@ namespace V1 {
   /** Past decisions the user is a party to; partial match on title and thread name. */
   @route("/decisions")
   @get
-  op searchDecisions(@query q?: string, @query limit?: int32 = 50): {
+  op searchDecisions(
+    @query q?: string,
+    @query @minValue(1) @maxValue(100) limit?: int32 = 50,
+  ): {
     decisions: Decision[];
   } | ProblemResponse;
 
   @route("/assets")
   interface Assets {
     /** Issue a signed URL for uploading an image or HTML. */
-    @post create(@body body: {
-      kind: "image" | "html";
-      mediaType: "image/png" | "image/jpeg" | "image/webp" | "text/html";
-      size: int32;
-
-      @pattern("^[0-9a-f]{64}$")
-      sha256: string;
-    }): {
-      @statusCode _: 201;
-      @body body: {
-        asset: AssetRef;
-        uploadUrl: url;
-        expiresAt: utcDateTime;
-      };
-    } | ProblemResponse;
+    @post create(@body body: CreateAssetRequest): (CreatedResponse & Body<{
+      asset: AssetRef;
+      uploadUrl: url;
+      expiresAt: utcDateTime;
+    }>) | ProblemResponse;
 
     /** Signed download URL; parties only. */
     @route("/{id}") @get get(@path id: AssetId): {

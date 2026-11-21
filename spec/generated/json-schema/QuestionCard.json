@@ -35,14 +35,14 @@
         "priorDecisions": {
             "type": "array",
             "items": {
-                "type": "string"
+                "$ref": "#/$defs/CardLine"
             },
             "maxItems": 20
         },
         "constraints": {
             "type": "array",
             "items": {
-                "type": "string"
+                "$ref": "#/$defs/CardLine"
             },
             "maxItems": 20
         },
@@ -110,6 +110,11 @@
             "required": [
                 "title"
             ]
+        },
+        "CardLine": {
+            "type": "string",
+            "maxLength": 200,
+            "description": "One line of prior decisions or constraints."
         },
         "QuestionOption": {
             "type": "object",

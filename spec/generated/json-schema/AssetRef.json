@@ -1,63 +1,94 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "AssetRef.json",
-    "type": "object",
-    "properties": {
-        "id": {
-            "$ref": "#/$defs/AssetId"
+    "oneOf": [
+        {
+            "$ref": "#/$defs/ImageAssetRef"
         },
-        "kind": {
-            "anyOf": [
-                {
-                    "type": "string",
-                    "const": "image"
-                },
-                {
-                    "type": "string",
-                    "const": "html"
-                }
-            ]
-        },
-        "mediaType": {
-            "anyOf": [
-                {
-                    "type": "string",
-                    "const": "image/png"
-                },
-                {
-                    "type": "string",
-                    "const": "image/jpeg"
-                },
-                {
-                    "type": "string",
-                    "const": "image/webp"
-                },
-                {
-                    "type": "string",
-                    "const": "text/html"
-                }
-            ]
-        },
-        "size": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 5242880,
-            "description": "Bytes. Images up to 5 MB, HTML up to 2 MB; the server enforces the limit per kind."
-        },
-        "sha256": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
+        {
+            "$ref": "#/$defs/HtmlAssetRef"
         }
-    },
-    "required": [
-        "id",
-        "kind",
-        "mediaType",
-        "size",
-        "sha256"
     ],
     "description": "A reference to an uploaded image or HTML file (D-034).",
     "$defs": {
+        "ImageAssetRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/AssetId"
+                },
+                "kind": {
+                    "type": "string",
+                    "const": "image"
+                },
+                "mediaType": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "const": "image/png"
+                        },
+                        {
+                            "type": "string",
+                            "const": "image/jpeg"
+                        },
+                        {
+                            "type": "string",
+                            "const": "image/webp"
+                        }
+                    ]
+                },
+                "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 5242880,
+                    "description": "Bytes, up to 5 MB."
+                },
+                "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                }
+            },
+            "required": [
+                "id",
+                "kind",
+                "mediaType",
+                "size",
+                "sha256"
+            ]
+        },
+        "HtmlAssetRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/AssetId"
+                },
+                "kind": {
+                    "type": "string",
+                    "const": "html"
+                },
+                "mediaType": {
+                    "type": "string",
+                    "const": "text/html"
+                },
+                "size": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 2097152,
+                    "description": "Bytes, up to 2 MB."
+                },
+                "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                }
+            },
+            "required": [
+                "id",
+                "kind",
+                "mediaType",
+                "size",
+                "sha256"
+            ]
+        },
         "AssetId": {
             "type": "string",
             "pattern": "^ast_[0-9A-HJKMNP-TV-Z]{26}$"

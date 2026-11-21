@@ -165,6 +165,7 @@ type QuestionCard = {
 ```
 
 - Example limits: images 5 MB, HTML 2 MB. Formats are PNG, JPEG, WebP and HTML. The server checks the format and the size.
+- Per-field length and count limits follow `spec/main.tsp` (for example, `priorDecisions` and `constraints` allow 20 lines of up to 200 characters).
 - Text is rendered as plain text.
 - `AssetRef` is `{ id: string; kind: 'image' | 'html'; mediaType: string; size: number; sha256: string }`. `id` is `ast_…`, `mediaType` is one of the formats above, and `sha256` is the hash of the content.
 - The reason for a recommendation goes on one line in `options[].recommendReason`.

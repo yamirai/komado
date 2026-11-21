@@ -1,0 +1,29 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "UpdateMeRequest.json",
+    "type": "object",
+    "properties": {
+        "handle": {
+            "$ref": "#/$defs/Handle",
+            "description": "Accepted only while unset; the ID cannot change once set."
+        },
+        "displayName": {
+            "type": "string"
+        },
+        "away": {
+            "type": "boolean"
+        },
+        "discoverable": {
+            "type": "boolean",
+            "description": "Whether other users can find this user by ID."
+        }
+    },
+    "description": "Fields to change on the signed-in user.",
+    "$defs": {
+        "Handle": {
+            "type": "string",
+            "pattern": "^@[a-z0-9_]{3,30}$",
+            "description": "The user-facing ID, such as `@tanaka` (D-013, D-053)."
+        }
+    }
+}

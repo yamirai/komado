@@ -1,0 +1,54 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "AnswerRequest.json",
+    "type": "object",
+    "properties": {
+        "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+        },
+        "optionId": {
+            "type": "string",
+            "pattern": "^[A-D]$",
+            "description": "For choice."
+        },
+        "done": {
+            "type": "boolean",
+            "description": "For task."
+        },
+        "note": {
+            "type": "string",
+            "maxLength": 1000
+        },
+        "via": {
+            "$ref": "#/$defs/AnswerRoute"
+        }
+    },
+    "required": [
+        "version",
+        "via"
+    ],
+    "$defs": {
+        "AnswerRoute": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "const": "app",
+                    "description": "Decided in the app"
+                },
+                {
+                    "type": "string",
+                    "const": "claude_session",
+                    "description": "Sent directly from Claude"
+                },
+                {
+                    "type": "string",
+                    "const": "claude_draft",
+                    "description": "Claude's draft confirmed in the app"
+                }
+            ],
+            "description": "Where an answer was sent from."
+        }
+    }
+}
