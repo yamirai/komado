@@ -1,5 +1,6 @@
 packages:
   - server
+  - spec
 allowBuilds:
   esbuild: true
   workerd: true

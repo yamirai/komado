@@ -1,0 +1,244 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "QuestionCard.json",
+    "type": "object",
+    "properties": {
+        "kind": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "const": "choice"
+                },
+                {
+                    "type": "string",
+                    "const": "task"
+                },
+                {
+                    "type": "string",
+                    "const": "open"
+                }
+            ],
+            "description": "choice / task request to the answerer / free-form"
+        },
+        "thread": {
+            "$ref": "#/$defs/ThreadRef"
+        },
+        "title": {
+            "type": "string",
+            "maxLength": 60
+        },
+        "summary": {
+            "type": "string",
+            "maxLength": 300,
+            "description": "Up to 3 sentences."
+        },
+        "priorDecisions": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "maxItems": 20
+        },
+        "constraints": {
+            "type": "array",
+            "items": {
+                "type": "string"
+            },
+            "maxItems": 20
+        },
+        "options": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/QuestionOption"
+            },
+            "minItems": 2,
+            "maxItems": 4,
+            "description": "2 to 4 when kind is choice; absent otherwise."
+        },
+        "explainer": {
+            "$ref": "AssetRef.json",
+            "description": "One-pager HTML that explains the whole question."
+        },
+        "evidence": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/Evidence"
+            },
+            "maxItems": 10
+        },
+        "links": {
+            "type": "array",
+            "items": {
+                "$ref": "#/$defs/AttachedLink"
+            },
+            "maxItems": 10
+        },
+        "to": {
+            "$ref": "#/$defs/Handle",
+            "description": "Exactly one recipient, who must be a connected user."
+        },
+        "urgency": {
+            "$ref": "#/$defs/Urgency"
+        }
+    },
+    "required": [
+        "kind",
+        "thread",
+        "title",
+        "summary",
+        "to",
+        "urgency"
+    ],
+    "description": "The fixed shape of a question, filled in by the asker's Claude.",
+    "$defs": {
+        "ThreadRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/ThreadId"
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "step": {
+                    "type": "string",
+                    "maxLength": 30,
+                    "description": "Position within the thread, such as \"Placement (2/3)\"."
+                }
+            },
+            "required": [
+                "title"
+            ]
+        },
+        "QuestionOption": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-D]$"
+                },
+                "label": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "tradeoff": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "One-line pros and cons."
+                },
+                "image": {
+                    "$ref": "AssetRef.json"
+                },
+                "html": {
+                    "$ref": "AssetRef.json",
+                    "description": "One-pager HTML for this option."
+                },
+                "recommended": {
+                    "type": "boolean"
+                },
+                "recommendReason": {
+                    "type": "string",
+                    "maxLength": 120,
+                    "description": "One-line reason for the recommendation (D-027)."
+                }
+            },
+            "required": [
+                "id",
+                "label",
+                "tradeoff"
+            ]
+        },
+        "Evidence": {
+            "type": "object",
+            "properties": {
+                "title": {
+                    "type": "string",
+                    "maxLength": 60
+                },
+                "body": {
+                    "type": "string",
+                    "maxLength": 1000
+                },
+                "image": {
+                    "$ref": "AssetRef.json"
+                }
+            },
+            "required": [
+                "title",
+                "body"
+            ]
+        },
+        "AttachedLink": {
+            "type": "object",
+            "properties": {
+                "url": {
+                    "type": "string",
+                    "format": "uri"
+                },
+                "kind": {
+                    "anyOf": [
+                        {
+                            "type": "string",
+                            "const": "artifact"
+                        },
+                        {
+                            "type": "string",
+                            "const": "github"
+                        },
+                        {
+                            "type": "string",
+                            "const": "figma"
+                        },
+                        {
+                            "type": "string",
+                            "const": "doc"
+                        },
+                        {
+                            "type": "string",
+                            "const": "other"
+                        }
+                    ]
+                },
+                "title": {
+                    "type": "string",
+                    "maxLength": 100
+                },
+                "note": {
+                    "type": "string",
+                    "maxLength": 200
+                }
+            },
+            "required": [
+                "url",
+                "kind",
+                "title"
+            ]
+        },
+        "Handle": {
+            "type": "string",
+            "pattern": "^@[a-z0-9_]{3,30}$",
+            "description": "The user-facing ID, such as `@tanaka` (D-013, D-053)."
+        },
+        "Urgency": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "const": "blocking"
+                },
+                {
+                    "type": "string",
+                    "const": "soon"
+                },
+                {
+                    "type": "string",
+                    "const": "whenever"
+                }
+            ]
+        },
+        "ThreadId": {
+            "type": "string",
+            "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$"
+        }
+    }
+}

@@ -1,0 +1,2265 @@
+openapi: 3.1.0
+info:
+  title: komado
+  version: '1'
+tags: []
+paths:
+  /.well-known/komado:
+    get:
+      operationId: getWellKnown
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WellKnown'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+        - {}
+  /v1/assets:
+    post:
+      operationId: Assets_create
+      description: Issue a signed URL for uploading an image or HTML.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asset:
+                    $ref: '#/components/schemas/AssetRef'
+                  uploadUrl:
+                    type: string
+                    format: uri
+                  expiresAt:
+                    type: string
+                    format: date-time
+                required:
+                  - asset
+                  - uploadUrl
+                  - expiresAt
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                    - image
+                    - html
+                mediaType:
+                  type: string
+                  enum:
+                    - image/png
+                    - image/jpeg
+                    - image/webp
+                    - text/html
+                size:
+                  type: integer
+                  format: int32
+                sha256:
+                  type: string
+                  pattern: ^[0-9a-f]{64}$
+              required:
+                - kind
+                - mediaType
+                - size
+                - sha256
+  /v1/assets/{id}:
+    get:
+      operationId: Assets_get
+      description: Signed download URL; parties only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/AssetId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  asset:
+                    $ref: '#/components/schemas/AssetRef'
+                  downloadUrl:
+                    type: string
+                    format: uri
+                  expiresAt:
+                    type: string
+                    format: date-time
+                required:
+                  - asset
+                  - downloadUrl
+                  - expiresAt
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/auth/token:
+    post:
+      operationId: V1_exchangeToken
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRequest'
+      security:
+        - {}
+  /v1/connections:
+    post:
+      operationId: Connections_create
+      description: Connect with an invite token, or send a connection request by ID.
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                inviteToken:
+                  type: string
+                handle:
+                  $ref: '#/components/schemas/Handle'
+  /v1/connections/{id}:
+    delete:
+      operationId: Connections_remove
+      description: Remove a connection; with block=true, also block the user.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ConnectionId'
+        - name: block
+          in: query
+          required: false
+          schema:
+            type: boolean
+          explode: false
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/connections/{id}/accept:
+    post:
+      operationId: Connections_accept
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/ConnectionId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Connection'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/decisions:
+    get:
+      operationId: V1_searchDecisions
+      description: Past decisions the user is a party to; partial match on title and thread name.
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            format: int32
+            default: 50
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  decisions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Decision'
+                required:
+                  - decisions
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/invites:
+    post:
+      operationId: V1_createInvite
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token:
+                    type: string
+                  url:
+                    type: string
+                    format: uri
+                  expiresAt:
+                    type: string
+                    format: date-time
+                required:
+                  - token
+                  - url
+                  - expiresAt
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/me:
+    get:
+      operationId: MeOps_get
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+    patch:
+      operationId: MeOps_update
+      description: First-time ID and display name, away, findable by ID. The ID cannot change once set.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                handle:
+                  $ref: '#/components/schemas/Handle'
+                displayName:
+                  type: string
+                away:
+                  type: boolean
+                discoverable:
+                  type: boolean
+    delete:
+      operationId: MeOps_delete
+      description: Deletes the account, its connections and the posts it sent.
+      parameters: []
+      responses:
+        '204':
+          description: 'There is no content to send for this request, but the headers may be useful. '
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/questions:
+    post:
+      operationId: Questions_create
+      parameters: []
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                card:
+                  $ref: '#/components/schemas/QuestionCard'
+                sessionId:
+                  type: string
+                  description: CLAUDE_CODE_SESSION_ID of the asking session.
+              required:
+                - card
+  /v1/questions/{id}:
+    get:
+      operationId: Questions_get
+      description: One question with its thread. Parties only.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/QuestionId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuestionDetail'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/questions/{id}/answer:
+    post:
+      operationId: Questions_answer
+      description: Answer and record the decision; rejected unless version matches.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/QuestionId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Decision'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  format: int32
+                optionId:
+                  type: string
+                  pattern: ^[A-D]$
+                done:
+                  type: boolean
+                note:
+                  type: string
+                  maxLength: 1000
+                via:
+                  $ref: '#/components/schemas/AnswerRoute'
+              required:
+                - version
+                - via
+  /v1/questions/{id}/cancel:
+    post:
+      operationId: Questions_cancel
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/QuestionId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  format: int32
+              required:
+                - version
+  /v1/questions/{id}/delivered:
+    post:
+      operationId: Questions_delivered
+      description: Record that the decision reached the asking session.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/QuestionId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/questions/{id}/forward:
+    post:
+      operationId: Questions_forward
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/QuestionId'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Question'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  format: int32
+                to:
+                  $ref: '#/components/schemas/Handle'
+              required:
+                - version
+                - to
+  /v1/questions/{id}/replies:
+    post:
+      operationId: Questions_reply
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/QuestionId'
+      responses:
+        '201':
+          description: The request has succeeded and a new resource has been created as a result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Reply'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                version:
+                  type: integer
+                  format: int32
+                body:
+                  type: string
+                  maxLength: 2000
+              required:
+                - version
+                - body
+  /v1/sync:
+    get:
+      operationId: V1_sync
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          schema:
+            type: string
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  events:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/V1.SyncEvent'
+                  cursor:
+                    type: string
+                    description: Pass back as cursor on the next call.
+                  hasMore:
+                    type: boolean
+                    description: True when more events are waiting; call again right away.
+                required:
+                  - events
+                  - cursor
+                  - hasMore
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /v1/users/{handle}:
+    get:
+      operationId: V1_getUser
+      description: Users who turned off findability are not returned.
+      parameters:
+        - name: handle
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/Handle'
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserSummary'
+        '400':
+          description: The server could not understand the request due to invalid syntax.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Access is unauthorized.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Access is forbidden.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: The server cannot find the requested resource.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '500':
+          description: Server error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+security:
+  - BearerAuth: []
+components:
+  schemas:
+    Answer:
+      type: object
+      required:
+        - questionId
+        - via
+      properties:
+        questionId:
+          $ref: '#/components/schemas/QuestionId'
+        optionId:
+          type: string
+          pattern: ^[A-D]$
+          description: For choice.
+        done:
+          type: boolean
+          description: For task.
+        note:
+          type: string
+          maxLength: 1000
+        via:
+          $ref: '#/components/schemas/AnswerRoute'
+    AnswerRoute:
+      type: string
+      enum:
+        - app
+        - claude_session
+        - claude_draft
+      description: Where an answer was sent from.
+    AssetId:
+      type: string
+      pattern: ^ast_[0-9A-HJKMNP-TV-Z]{26}$
+    AssetRef:
+      type: object
+      required:
+        - id
+        - kind
+        - mediaType
+        - size
+        - sha256
+      properties:
+        id:
+          $ref: '#/components/schemas/AssetId'
+        kind:
+          type: string
+          enum:
+            - image
+            - html
+        mediaType:
+          type: string
+          enum:
+            - image/png
+            - image/jpeg
+            - image/webp
+            - text/html
+        size:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 5242880
+          description: Bytes. Images up to 5 MB, HTML up to 2 MB; the server enforces the limit per kind.
+        sha256:
+          type: string
+          pattern: ^[0-9a-f]{64}$
+      description: A reference to an uploaded image or HTML file (D-034).
+    AttachedLink:
+      type: object
+      required:
+        - url
+        - kind
+        - title
+      properties:
+        url:
+          type: string
+          format: uri
+        kind:
+          type: string
+          enum:
+            - artifact
+            - github
+            - figma
+            - doc
+            - other
+        title:
+          type: string
+          maxLength: 100
+        note:
+          type: string
+          maxLength: 200
+    Connection:
+      type: object
+      required:
+        - id
+        - user
+        - state
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/ConnectionId'
+        user:
+          $ref: '#/components/schemas/UserSummary'
+        state:
+          $ref: '#/components/schemas/ConnectionState'
+        createdAt:
+          type: string
+          format: date-time
+    ConnectionId:
+      type: string
+      pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
+    ConnectionState:
+      type: string
+      enum:
+        - requested
+        - incoming
+        - connected
+        - blocked
+    Decision:
+      type: object
+      required:
+        - id
+        - questionId
+        - card
+        - via
+        - decidedBy
+        - decidedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/DecisionId'
+        questionId:
+          $ref: '#/components/schemas/QuestionId'
+        card:
+          $ref: '#/components/schemas/QuestionCard'
+          description: The question card as of the decision.
+        optionId:
+          type: string
+        done:
+          type: boolean
+        note:
+          type: string
+        via:
+          $ref: '#/components/schemas/AnswerRoute'
+        decidedBy:
+          $ref: '#/components/schemas/UserSummary'
+        decidedAt:
+          type: string
+          format: date-time
+    DecisionId:
+      type: string
+      pattern: ^dec_[0-9A-HJKMNP-TV-Z]{26}$
+    Evidence:
+      type: object
+      required:
+        - title
+        - body
+      properties:
+        title:
+          type: string
+          maxLength: 60
+        body:
+          type: string
+          maxLength: 1000
+        image:
+          $ref: '#/components/schemas/AssetRef'
+    Handle:
+      type: string
+      pattern: ^@[a-z0-9_]{3,30}$
+      description: The user-facing ID, such as `@tanaka` (D-013, D-053).
+    Me:
+      type: object
+      required:
+        - userId
+        - away
+        - discoverable
+      properties:
+        userId:
+          $ref: '#/components/schemas/UserId'
+        handle:
+          $ref: '#/components/schemas/Handle'
+          description: Absent until the first-time setup.
+        displayName:
+          type: string
+        away:
+          type: boolean
+        discoverable:
+          type: boolean
+          description: Whether other users can find this user by ID.
+    Problem:
+      type: object
+      required:
+        - type
+        - title
+        - status
+        - code
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        code:
+          type: string
+          description: Stable machine-readable error code, such as `not_connected`.
+      description: RFC 9457 Problem Details with a machine-readable code.
+    Question:
+      type: object
+      required:
+        - id
+        - threadId
+        - card
+        - state
+        - version
+        - asker
+        - recipient
+        - forwardedFrom
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          $ref: '#/components/schemas/QuestionId'
+        threadId:
+          $ref: '#/components/schemas/ThreadId'
+        card:
+          $ref: '#/components/schemas/QuestionCard'
+        state:
+          $ref: '#/components/schemas/QuestionState'
+        version:
+          type: integer
+          format: int32
+          description: Incremented on every state change; sent back when answering (D-030).
+        asker:
+          $ref: '#/components/schemas/UserSummary'
+        recipient:
+          $ref: '#/components/schemas/UserSummary'
+        forwardedFrom:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserSummary'
+          description: People the question was forwarded through, oldest first.
+        sessionId:
+          type: string
+          description: The asking Claude Code session; visible to the asker only.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    QuestionCard:
+      type: object
+      required:
+        - kind
+        - thread
+        - title
+        - summary
+        - to
+        - urgency
+      properties:
+        kind:
+          type: string
+          enum:
+            - choice
+            - task
+            - open
+          description: choice / task request to the answerer / free-form
+        thread:
+          $ref: '#/components/schemas/ThreadRef'
+        title:
+          type: string
+          maxLength: 60
+        summary:
+          type: string
+          maxLength: 300
+          description: Up to 3 sentences.
+        priorDecisions:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+        constraints:
+          type: array
+          items:
+            type: string
+          maxItems: 20
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionOption'
+          minItems: 2
+          maxItems: 4
+          description: 2 to 4 when kind is choice; absent otherwise.
+        explainer:
+          $ref: '#/components/schemas/AssetRef'
+          description: One-pager HTML that explains the whole question.
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/Evidence'
+          maxItems: 10
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/AttachedLink'
+          maxItems: 10
+        to:
+          $ref: '#/components/schemas/Handle'
+          description: Exactly one recipient, who must be a connected user.
+        urgency:
+          $ref: '#/components/schemas/Urgency'
+      description: The fixed shape of a question, filled in by the asker's Claude.
+    QuestionDetail:
+      type: object
+      required:
+        - question
+        - thread
+        - replies
+      properties:
+        question:
+          $ref: '#/components/schemas/Question'
+        thread:
+          $ref: '#/components/schemas/Thread'
+        replies:
+          type: array
+          items:
+            $ref: '#/components/schemas/Reply'
+        decision:
+          $ref: '#/components/schemas/Decision'
+    QuestionId:
+      type: string
+      pattern: ^qst_[0-9A-HJKMNP-TV-Z]{26}$
+    QuestionOption:
+      type: object
+      required:
+        - id
+        - label
+        - tradeoff
+      properties:
+        id:
+          type: string
+          pattern: ^[A-D]$
+        label:
+          type: string
+          maxLength: 60
+        tradeoff:
+          type: string
+          maxLength: 120
+          description: One-line pros and cons.
+        image:
+          $ref: '#/components/schemas/AssetRef'
+        html:
+          $ref: '#/components/schemas/AssetRef'
+          description: One-pager HTML for this option.
+        recommended:
+          type: boolean
+        recommendReason:
+          type: string
+          maxLength: 120
+          description: One-line reason for the recommendation (D-027).
+    QuestionState:
+      type: string
+      enum:
+        - open
+        - clarifying
+        - decided
+        - delivered
+        - cancelled
+      description: Question states (docs/spec.md section 4, D-026).
+    Reply:
+      type: object
+      required:
+        - id
+        - questionId
+        - kind
+        - author
+        - body
+        - createdAt
+      properties:
+        id:
+          $ref: '#/components/schemas/ReplyId'
+        questionId:
+          $ref: '#/components/schemas/QuestionId'
+        kind:
+          type: string
+          enum:
+            - clarification
+            - supplement
+          description: clarification request from the answerer, or supplement from the asker
+        author:
+          $ref: '#/components/schemas/UserSummary'
+        body:
+          type: string
+          maxLength: 2000
+        createdAt:
+          type: string
+          format: date-time
+    ReplyId:
+      type: string
+      pattern: ^rep_[0-9A-HJKMNP-TV-Z]{26}$
+    Thread:
+      type: object
+      required:
+        - id
+        - title
+      properties:
+        id:
+          $ref: '#/components/schemas/ThreadId'
+        title:
+          type: string
+    ThreadId:
+      type: string
+      pattern: ^thr_[0-9A-HJKMNP-TV-Z]{26}$
+    ThreadRef:
+      type: object
+      required:
+        - title
+      properties:
+        id:
+          $ref: '#/components/schemas/ThreadId'
+        title:
+          type: string
+          maxLength: 60
+        step:
+          type: string
+          maxLength: 30
+          description: Position within the thread, such as "Placement (2/3)".
+    TokenRequest:
+      type: object
+      properties:
+        idToken:
+          type: string
+        refreshToken:
+          type: string
+      description: Exchange a Google ID token, or a refresh token, for a komado access token (D-024).
+    TokenResponse:
+      type: object
+      required:
+        - accessToken
+        - refreshToken
+        - expiresIn
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresIn:
+          type: integer
+          format: int32
+          description: Seconds until the access token expires.
+    Urgency:
+      type: string
+      enum:
+        - blocking
+        - soon
+        - whenever
+    UserId:
+      type: string
+      pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
+    UserSummary:
+      type: object
+      required:
+        - userId
+        - handle
+        - displayName
+        - away
+      properties:
+        userId:
+          $ref: '#/components/schemas/UserId'
+        handle:
+          $ref: '#/components/schemas/Handle'
+        displayName:
+          type: string
+        away:
+          type: boolean
+    V1.ConnectionChanged:
+      type: object
+      required:
+        - type
+        - connection
+      properties:
+        type:
+          type: string
+          enum:
+            - connection
+        connection:
+          $ref: '#/components/schemas/Connection'
+      allOf:
+        - $ref: '#/components/schemas/V1.SyncEvent'
+    V1.ConnectionRemoved:
+      type: object
+      required:
+        - type
+        - connectionId
+      properties:
+        type:
+          type: string
+          enum:
+            - connection_removed
+        connectionId:
+          $ref: '#/components/schemas/ConnectionId'
+      allOf:
+        - $ref: '#/components/schemas/V1.SyncEvent'
+    V1.DecisionRecorded:
+      type: object
+      required:
+        - type
+        - decision
+      properties:
+        type:
+          type: string
+          enum:
+            - decision
+        decision:
+          $ref: '#/components/schemas/Decision'
+      allOf:
+        - $ref: '#/components/schemas/V1.SyncEvent'
+    V1.QuestionChanged:
+      type: object
+      required:
+        - type
+        - question
+      properties:
+        type:
+          type: string
+          enum:
+            - question
+        question:
+          $ref: '#/components/schemas/Question'
+      allOf:
+        - $ref: '#/components/schemas/V1.SyncEvent'
+    V1.QuestionDeleted:
+      type: object
+      required:
+        - type
+        - questionId
+      properties:
+        type:
+          type: string
+          enum:
+            - question_deleted
+        questionId:
+          $ref: '#/components/schemas/QuestionId'
+      allOf:
+        - $ref: '#/components/schemas/V1.SyncEvent'
+      description: The question, its replies and decision were deleted on the server.
+    V1.ReplyAdded:
+      type: object
+      required:
+        - type
+        - reply
+      properties:
+        type:
+          type: string
+          enum:
+            - reply
+        reply:
+          $ref: '#/components/schemas/Reply'
+      allOf:
+        - $ref: '#/components/schemas/V1.SyncEvent'
+    V1.SyncEvent:
+      type: object
+      required:
+        - type
+        - at
+      properties:
+        type:
+          type: string
+        at:
+          type: string
+          format: date-time
+      discriminator:
+        propertyName: type
+        mapping:
+          question: '#/components/schemas/V1.QuestionChanged'
+          reply: '#/components/schemas/V1.ReplyAdded'
+          decision: '#/components/schemas/V1.DecisionRecorded'
+          connection: '#/components/schemas/V1.ConnectionChanged'
+          question_deleted: '#/components/schemas/V1.QuestionDeleted'
+          connection_removed: '#/components/schemas/V1.ConnectionRemoved'
+      description: One change visible to the user since the previous cursor.
+    WellKnown:
+      type: object
+      required:
+        - apiVersions
+        - oidc
+      properties:
+        apiVersions:
+          type: array
+          items:
+            type: string
+          description: Supported API versions, newest first; the previous one stays usable (D-020).
+        oidc:
+          type: object
+          properties:
+            issuer:
+              type: string
+              format: uri
+            clientId:
+              type: string
+          required:
+            - issuer
+            - clientId
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: Bearer
