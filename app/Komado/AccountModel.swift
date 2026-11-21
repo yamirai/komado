@@ -227,18 +227,15 @@ final class AccountModel {
     }
 
     /// Deletes the account on the server, then forgets everything this sign-in kept (spec 6.3).
-    func deleteAccount() async -> Bool {
+    func deleteAccount() async {
         errorMessage = nil
         do {
             try await AccountDeletion.delete(client: session.client)
+            await signedOut(accountDeleted: true)
         } catch where KomadoSession.requiresSignIn(error) {
             await signedOut()
-            return false
         } catch {
             errorMessage = String(localized: "The account could not be deleted. Try again.")
-            return false
         }
-        await signedOut(accountDeleted: true)
-        return true
     }
 }

@@ -57,4 +57,5 @@ private func temporaryHome() throws -> KomadoHome {
     #expect(KomadoConfig.isSampleServer(URL(string: "https://komado.dev")!))
     #expect(KomadoConfig.isSampleServer(URL(string: "https://KOMADO.dev/")!))
     #expect(!KomadoConfig.isSampleServer(URL(string: "https://komado.example.com")!))
+    #expect(!KomadoConfig.isSampleServer(URL(string: "https://komado.dev:8443")!))
 }

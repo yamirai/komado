@@ -16,7 +16,7 @@ public struct KomadoConfig: Equatable, Sendable {
     /// komado.dev is a free sample service rather than one to rely on, which the app says wherever
     /// the server is shown.
     public static func isSampleServer(_ server: URL) -> Bool {
-        server.host()?.lowercased() == defaultServer.host()
+        server.sameOrigin(as: defaultServer)
     }
 
     public var server: URL = Self.defaultServer

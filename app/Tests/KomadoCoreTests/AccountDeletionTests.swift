@@ -6,6 +6,7 @@ import Testing
 @Test func asksForTheUsersOwnIDBeforeDeleting() {
     #expect(AccountDeletion.confirms("@tanaka", handle: "@tanaka"))
     #expect(AccountDeletion.confirms(" tanaka ", handle: "@tanaka"))
+    #expect(AccountDeletion.confirms("@tanaka\n", handle: "@tanaka"))
     #expect(!AccountDeletion.confirms("@tanak", handle: "@tanaka"))
     #expect(!AccountDeletion.confirms("", handle: "@tanaka"))
 }

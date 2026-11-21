@@ -11,7 +11,7 @@ public enum AccountDeletion {
 
     /// Whether what the user typed is their own ID, ignoring surrounding spaces and a missing `@`.
     public static func confirms(_ typed: String, handle: String) -> Bool {
-        let typed = typed.trimmingCharacters(in: .whitespaces)
+        let typed = typed.trimmingCharacters(in: .whitespacesAndNewlines)
         return typed == handle || "@\(typed)" == handle
     }
 

@@ -33,8 +33,8 @@ struct WelcomeView: View {
                     .keyboardShortcut(.defaultAction)
             case .done:
                 Text("You are signed in.").font(.title2)
-                if let handle = account.me?.handle {
-                    Text("\(account.me?.displayName ?? "") \(handle)")
+                if let me = account.me, let handle = me.handle {
+                    Text([me.displayName, handle].compactMap { $0 }.joined(separator: " "))
                     DeleteAccountSection(account: account, handle: handle)
                 }
             case .unreachable:
@@ -72,7 +72,7 @@ private struct DeleteAccountSection: View {
             HStack {
                 Button("Cancel") { confirming = false; typed = "" }
                 Button("Delete account", role: .destructive) {
-                    Task { if await account.deleteAccount() { confirming = false } }
+                    Task { await account.deleteAccount() }
                 }
                 .disabled(!AccountDeletion.confirms(typed, handle: handle))
             }
