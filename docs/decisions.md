@@ -67,3 +67,4 @@
 - **D-048** (2026-11-21, Accepted) Embed SwiftTerm as the terminal emulator
 - **D-049** (2026-11-21, Accepted) Use system frameworks for sign-in (`ASWebAuthenticationSession` with PKCE), QR codes (CoreImage, Vision) and the Keychain (Security); the Google Sign-In SDK is not used
 - **D-050** (2026-11-21, Accepted) Run CI on GitHub Actions, with macOS runners for the app
+- **D-051** (2026-11-21, Proposed) Connect Kysely to D1 with `kysely-d1` and to PGlite with `kysely-pglite-dialect`, and keep Vitest on 4.x, the range `@cloudflare/vitest-pool-workers` supports
