@@ -16,6 +16,9 @@ final class AccountModel {
     private(set) var step: Step = .terms
     var errorMessage: String?
     let session: KomadoSession
+    /// What the app knows from the server; kept in memory until the encrypted cache is settled (D-069).
+    let store = MemoryLocalStore()
+    private var sync: SyncEngine?
     private let consent = TermsConsent()
 
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
@@ -37,6 +40,7 @@ final class AccountModel {
         do {
             let me = try await session.client.meOpsGet().ok.body.json
             step = me.handle == nil ? .setUp : .done
+            if step == .done { await startSync() }
         } catch {
             step = KomadoSession.requiresSignIn(error) ? .signIn : .setUp
         }
@@ -86,5 +90,16 @@ final class AccountModel {
         } catch {
             errorMessage = String(localized: "The ID could not be saved. Try again.")
         }
+    }
+
+    private func startSync() async {
+        guard sync == nil else { return }
+        let engine = SyncEngine(
+            session: session,
+            store: store,
+            isForeground: { await MainActor.run { NSApplication.shared.isActive } }
+        )
+        sync = engine
+        await engine.start()
     }
 }
