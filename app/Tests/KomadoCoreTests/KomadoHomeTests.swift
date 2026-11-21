@@ -52,3 +52,9 @@ private func temporaryHome() throws -> KomadoHome {
     }
     #expect(throws: KomadoConfig.Failure.self) { try KomadoConfig.parse("server = [") }
 }
+
+@Test func tellsTheSampleServerApart() {
+    #expect(KomadoConfig.isSampleServer(URL(string: "https://komado.dev")!))
+    #expect(KomadoConfig.isSampleServer(URL(string: "https://KOMADO.dev/")!))
+    #expect(!KomadoConfig.isSampleServer(URL(string: "https://komado.example.com")!))
+}

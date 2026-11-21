@@ -15,7 +15,6 @@ struct WelcomeView: View {
             switch account.step {
             case .terms:
                 Text("Welcome to komado").font(.title2)
-                Text("komado.dev is a free sample service. Posts are deleted within 90 days.")
                 Link("Read the terms of use", destination: URL(string: "https://komado.dev/terms")!)
                 Button("Agree and continue") { Task { await account.acceptTerms() } }
                     .keyboardShortcut(.defaultAction)
@@ -44,6 +43,7 @@ struct WelcomeView: View {
                 Button("Try again") { Task { await account.refreshStep() } }
                     .keyboardShortcut(.defaultAction)
             }
+            ServerNotice(server: account.serverURL)
             if let problem = account.configProblem {
                 Text(problem).foregroundStyle(.orange)
             }
@@ -78,6 +78,22 @@ private struct DeleteAccountSection: View {
             }
         } else {
             Button("Delete account…", role: .destructive) { confirming = true }
+        }
+    }
+}
+
+/// Which server the app talks to, and for komado.dev that it is a sample (spec 7.8).
+private struct ServerNotice: View {
+    let server: URL
+
+    var body: some View {
+        Divider()
+        Text("Server: \(server.host() ?? server.absoluteString)").font(.caption)
+        if KomadoConfig.isSampleServer(server) {
+            Text("komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and set `server` in ~/.komado/config.toml.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

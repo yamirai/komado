@@ -909,6 +909,16 @@
         }
       }
     },
+    "Server: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続先：%@"
+          }
+        }
+      }
+    },
     "Sign in": {
       "localizations": {
         "ja": {
@@ -1457,12 +1467,12 @@
         }
       }
     },
-    "komado.dev is a free sample service. Posts are deleted within 90 days.": {
+    "komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and set `server` in ~/.komado/config.toml.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado.dev は無料の動作サンプルです。投稿は 90 日以内に削除されます。"
+            "value": "komado.dev は無料の動作サンプルです。投稿は 90 日以内に削除され、動作の保証はありません。チームで使うときは自分のサーバを立て、~/.komado/config.toml の `server` に設定してください。"
           }
         }
       }

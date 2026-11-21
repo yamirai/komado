@@ -13,6 +13,12 @@ public enum HTMLNetwork: Equatable, Sendable {
 public struct KomadoConfig: Equatable, Sendable {
     public static let defaultServer = URL(string: "https://komado.dev")!
 
+    /// komado.dev is a free sample service rather than one to rely on, which the app says wherever
+    /// the server is shown.
+    public static func isSampleServer(_ server: URL) -> Bool {
+        server.host()?.lowercased() == defaultServer.host()
+    }
+
     public var server: URL = Self.defaultServer
     public var htmlNetwork: HTMLNetwork = .any
 
