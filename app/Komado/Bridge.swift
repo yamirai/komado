@@ -49,6 +49,8 @@ struct BridgeMethods {
             return .string(try await cancel(request.params))
         case "inbox":
             return .string(try await inbox(request.params))
+        case "reply":
+            return .string(try await reply(request.params))
         case "undelivered":
             return try await undelivered(request.params)
         case "delivered":
@@ -117,6 +119,26 @@ struct BridgeMethods {
             throw BridgeError(code: "not_found", message: "No question waiting for you has this ID.")
         }
         return InboxReport.detail(question)
+    }
+
+    /// A clarification request on a question waiting for the user, or a supplement on one of the
+    /// user's own (spec 8.1 komado_reply); the server tells which from who sends it.
+    private func reply(_ params: JSONValue?) async throws -> String {
+        guard account.me != nil else { throw Self.signInFirst }
+        guard let id = params?["questionId"]?.stringValue, let body = params?["body"]?.stringValue,
+            !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        else { throw BridgeError.invalidParams }
+        let questions = QuestionsService(client: account.session.client)
+        let question = try await questions.detail(id).question
+        do {
+            let sent = try await questions.reply(to: question, body: body)
+            account.syncSoon()
+            return sent.kind == .clarification
+                ? "Asked \(question.asker.handle) for clarification on \(id)."
+                : "Added a supplement to \(id); it is waiting for an answer again."
+        } catch QuestionsService.Failure.refused(let refusal) {
+            throw BridgeError(code: "refused", message: refusal.message)
+        }
     }
 
     /// Cancels one of the user's own questions at its current version (spec 8.1 komado_cancel).

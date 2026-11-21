@@ -93,7 +93,7 @@ private func connectedClient(
 @Test func offersTheToolsAndRejectsUnknownOnes() async throws {
     let (client, server, app) = try await connectedClient(handler: ping)
     defer { app.stop() }
-    #expect(try await client.listTools().tools.map(\.name) == ["komado_ask", "komado_status", "komado_cancel", "komado_inbox"])
+    #expect(try await client.listTools().tools.map(\.name) == ["komado_ask", "komado_status", "komado_cancel", "komado_inbox", "komado_reply"])
     #expect(try await client.callTool(name: "komado_unknown").isError == true)
     await server.stop()
 }
@@ -164,5 +164,20 @@ private func connectedClient(
     #expect(try await client.callTool(name: "komado_inbox", arguments: ["questionId": .string("q1")]).isError == false)
     #expect(received.value?.method == "inbox")
     #expect(received.value?.params == .object(["questionId": .string("q1")]))
+    await server.stop()
+}
+
+@Test func repliesThroughTheApp() async throws {
+    let received = Shared<BridgeRequest?>(nil)
+    let (client, server, app) = try await connectedClient { request in
+        received.value = request
+        return BridgeResponse(id: request.id, result: .string("Added a supplement to q1."))
+    }
+    defer { app.stop() }
+    let result = try await client.callTool(name: "komado_reply", arguments: ["questionId": .string("q1"), "body": .string("The list screen")])
+    #expect(result.isError == false)
+    #expect(received.value?.method == "reply")
+    #expect(received.value?.params == .object(["questionId": .string("q1"), "body": .string("The list screen")]))
+    #expect(try await client.callTool(name: "komado_reply", arguments: ["questionId": .string("q1")]).isError == true)
     await server.stop()
 }

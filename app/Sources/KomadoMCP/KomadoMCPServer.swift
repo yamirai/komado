@@ -46,7 +46,23 @@ public enum KomadoMCPServer {
     }
 
     /// The tools offered to Claude Code.
-    static let tools: [Tool] = [ask, status, cancel, inbox]
+    static let tools: [Tool] = [ask, status, cancel, inbox, reply]
+
+    static let reply = Tool(
+        name: "komado_reply",
+        description: """
+            Write a clarification request on a question waiting for the user's decision, or a \
+            supplement answering one on a question you sent. Only when the user asks you to.
+            """,
+        inputSchema: .object([
+            "type": .string("object"),
+            "properties": .object([
+                "questionId": .object(["type": .string("string")]),
+                "body": .object(["type": .string("string"), "description": .string("What to ask or add, in plain words")]),
+            ]),
+            "required": .array([.string("questionId"), .string("body")]),
+        ])
+    )
 
     static let inbox = Tool(
         name: "komado_inbox",
@@ -130,6 +146,11 @@ public enum KomadoMCPServer {
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
                 if let session = context.sessionID { params["sessionId"] = .string(session) }
                 return try callText("status", params, connection)
+            case reply.name:
+                guard let id = arguments["questionId"]?.stringValue, let body = arguments["body"]?.stringValue else {
+                    return failure("questionId and body are required.")
+                }
+                return try callText("reply", ["questionId": .string(id), "body": .string(body)], connection)
             case inbox.name:
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
