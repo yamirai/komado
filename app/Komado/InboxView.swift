@@ -13,26 +13,17 @@ struct InboxView: View {
         NavigationSplitView {
             sidebar
         } detail: {
-            center
+            let open = model.openCard
+            center(open)
                 .inspector(isPresented: $showsPanel) {
-                    RightPanel(
-                        questionID: model.selectedQuestion?.id ?? model.selectedDecision?.questionId,
-                        card: model.selectedQuestion?.card ?? model.selectedDecision?.card,
-                        assets: model.assets,
-                        network: model.htmlNetwork
-                    )
+                    RightPanel(open: open, assets: model.assets, network: model.htmlNetwork)
                         .inspectorColumnWidth(min: 220, ideal: 300)
                 }
         }
         .task(id: model.syncRevision) { await model.showStored() }
         .onChange(of: model.section) { model.selection = nil }
-        .sheet(item: $model.tryingOption) { option in
-            TrySample(
-                questionID: (model.selectedQuestion?.id ?? model.selectedDecision?.questionId ?? "") + "-" + option.id,
-                option: option,
-                assets: model.assets,
-                network: model.htmlNetwork
-            )
+        .sheet(item: $model.sample) { sample in
+            TrySample(sample: sample, assets: model.assets, network: model.htmlNetwork)
         }
     }
 
@@ -92,23 +83,18 @@ struct InboxView: View {
     }
 
     @ViewBuilder
-    private var center: some View {
-        if let question = model.selectedQuestion {
+    private func center(_ open: InboxModel.OpenCard?) -> some View {
+        if let open {
             ScrollView {
-                QuestionCardView(card: question.card, chosenOptionID: $model.chosenOptionID) { option in
-                    model.tryingOption = option
+                QuestionCardView(
+                    card: open.card,
+                    // A past decision shows the option that was chosen and cannot be changed.
+                    chosenOptionID: open.decidedOptionID == nil ? $model.chosenOptionID : .constant(open.decidedOptionID)
+                ) { option in
+                    model.sample = InboxModel.Sample(questionID: open.questionID, option: option)
                 }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(24)
-            }
-        } else if let decision = model.selectedDecision {
-            ScrollView {
-                // The card as it was when decided, with the chosen option marked (spec 7.2).
-                QuestionCardView(card: decision.card, chosenOptionID: .constant(decision.optionId)) { option in
-                    model.tryingOption = option
-                }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(24)
             }
         } else {
             ContentUnavailableView("Select a question", systemImage: "tray")

@@ -4,10 +4,6 @@ import KomadoAPI
 import KomadoCore
 import Testing
 
-private func person(_ id: String) -> Components.Schemas.UserSummary {
-    .init(userId: id, handle: "@\(id)", displayName: id, away: false)
-}
-
 private func question(
     _ id: String,
     from asker: String = "usr_a",
@@ -20,7 +16,7 @@ private func question(
     return Question(
         id: id,
         threadId: "thr_1",
-        card: .init(kind: .open, thread: .init(title: "Thread"), title: "Title \(id)", summary: "s", to: "@x", urgency: urgency),
+        card: card(title: "Title \(id)", urgency: urgency),
         state: state,
         version: 1,
         asker: person(asker),
@@ -57,7 +53,7 @@ private func question(
         Decision(
             id: id,
             questionId: "q_\(id)",
-            card: .init(kind: .open, thread: .init(title: thread), title: title, summary: "s", to: "@x", urgency: .soon),
+            card: card(title: title, thread: thread),
             via: .app,
             decidedAt: Date(timeIntervalSince1970: 1_800_000_000 + minute * 60)
         )
@@ -67,7 +63,9 @@ private func question(
         decision("d2", title: "Logo", thread: "Branding", minute: 2),
         decision("d3", title: "Cache size", thread: "storage tuning", minute: 3),
     ]
-    #expect(Inbox.decisions(all).map(\.id) == ["d3", "d2", "d1"])
-    #expect(Inbox.decisions(all, matching: "storage").map(\.id) == ["d3", "d1"])
-    #expect(Inbox.decisions(all, matching: "logo").map(\.id) == ["d2"])
+    let sorted = Inbox.decisions(all)
+    #expect(sorted.map(\.id) == ["d3", "d2", "d1"])
+    #expect(Inbox.search(sorted, matching: "storage").map(\.id) == ["d3", "d1"])
+    #expect(Inbox.search(sorted, matching: " logo ").map(\.id) == ["d2"])
+    #expect(Inbox.search(sorted, matching: "").map(\.id) == ["d3", "d2", "d1"])
 }

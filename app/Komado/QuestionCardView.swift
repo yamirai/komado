@@ -40,9 +40,9 @@ struct QuestionCardView: View {
         }
     }
 
-    private func lines(_ lines: [String]) -> some View {
+    private func lines(_ items: [String]) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+            ForEach(Array(items.enumerated()), id: \.offset) { _, line in
                 Text("• \(line)")
             }
         }
@@ -74,7 +74,7 @@ private struct OptionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("\(letter)").font(.headline)
+                Text(letter).font(.headline)
                 Text(option.label).font(.headline)
                 Spacer()
                 Text("\(number)").font(.caption.monospaced()).foregroundStyle(.secondary)

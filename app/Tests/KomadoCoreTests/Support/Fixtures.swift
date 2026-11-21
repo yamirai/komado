@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import KomadoAPI
 import KomadoCore
 
 let exampleServer = URL(string: "https://komado.example.com")!
@@ -40,4 +41,16 @@ func freshDefaults() -> UserDefaults {
 /// A Problem Details body as the server sends it.
 func problem(_ status: Int, _ code: String) -> String {
     #"{"type":"about:blank","title":"x","status":\#(status),"code":"\#(code)"}"#
+}
+
+func person(_ id: String) -> Components.Schemas.UserSummary {
+    .init(userId: id, handle: "@\(id)", displayName: id, away: false)
+}
+
+func card(
+    title: String = "Title",
+    thread: String = "Thread",
+    urgency: Components.Schemas.Urgency = .soon
+) -> Components.Schemas.QuestionCard {
+    .init(kind: .open, thread: .init(title: thread), title: title, summary: "s", to: "@x", urgency: urgency)
 }

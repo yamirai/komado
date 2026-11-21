@@ -6,9 +6,13 @@ import Foundation
 public enum HTMLPagePolicy {
     public static let scheme = "komado-html"
 
-    /// The address the page is served at; one per question, so nothing carries between pages.
-    public static func pageURL(for questionID: String) -> URL {
-        URL(string: "\(scheme)://\(questionID)/index.html")!
+    /// The address a page is served at: the question's explainer, or one option's sample.
+    public static func pageURL(question questionID: String, option optionID: String? = nil) -> URL {
+        var components = URLComponents()
+        components.scheme = scheme
+        components.host = questionID
+        components.path = optionID.map { "/option/\($0).html" } ?? "/index.html"
+        return components.url!
     }
 
     public enum Navigation: Equatable, Sendable {

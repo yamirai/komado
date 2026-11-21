@@ -4,8 +4,9 @@ import KomadoCore
 import Testing
 
 @Test func keepsThePageWhereItWasLoaded() throws {
-    let page = HTMLPagePolicy.pageURL(for: "qst_1")
-    #expect(page.scheme == "komado-html")
+    let page = HTMLPagePolicy.pageURL(question: "qst_1")
+    #expect(page.absoluteString == "komado-html://qst_1/index.html")
+    #expect(HTMLPagePolicy.pageURL(question: "qst_1", option: "a").absoluteString == "komado-html://qst_1/option/a.html")
     #expect(HTMLPagePolicy.navigation(to: page, page: page, isMainFrame: true) == .load)
 
     let link = URL(string: "https://example.com/docs")!
@@ -18,7 +19,7 @@ import Testing
 }
 
 @Test func letsFramesShowWebContentButNotLocalFiles() {
-    let page = HTMLPagePolicy.pageURL(for: "qst_1")
+    let page = HTMLPagePolicy.pageURL(question: "qst_1")
     #expect(HTMLPagePolicy.navigation(to: URL(string: "https://www.example.com/embed")!, page: page, isMainFrame: false) == .load)
     #expect(HTMLPagePolicy.navigation(to: URL(string: "about:blank")!, page: page, isMainFrame: false) == .load)
     #expect(HTMLPagePolicy.navigation(to: URL(string: "file:///Users")!, page: page, isMainFrame: false) == .block)

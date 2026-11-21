@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import AppKit
+import ImageIO
 import KomadoAPI
 import KomadoCore
 import SwiftUI
@@ -7,25 +7,23 @@ import SwiftUI
 /// Supporting material for the open card (spec 7.2, 7.5): the explainer HTML, or if there is none
 /// the evidence in numbered order, then the attached links.
 struct RightPanel: View {
-    let questionID: String?
-    let card: Components.Schemas.QuestionCard?
+    let open: InboxModel.OpenCard?
     let assets: AssetLoader
     let network: HTMLNetwork
 
     var body: some View {
-        if let card, let questionID, let explainer = card.explainer {
+        if let open, let explainer = open.card.explainer {
             VStack(spacing: 0) {
-                LoadedHTML(questionID: questionID, asset: explainer, assets: assets, network: network)
-                links(card)
+                LoadedHTML(page: HTMLPagePolicy.pageURL(question: open.questionID), asset: explainer, assets: assets, network: network)
+                links(open.card)
             }
-        } else if let card {
+        } else if let open {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    let evidence = card.evidence ?? []
-                    ForEach(Array(evidence.enumerated()), id: \.offset) { index, item in
+                    ForEach(Array((open.card.evidence ?? []).enumerated()), id: \.offset) { index, item in
                         EvidenceItem(number: index + 1, evidence: item, assets: assets)
                     }
-                    links(card)
+                    links(open.card)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
@@ -52,45 +50,46 @@ struct RightPanel: View {
 
 /// An HTML asset fetched and checked against the card, then shown in its own web view.
 struct LoadedHTML: View {
-    let questionID: String
+    let page: URL
     let asset: Components.Schemas.AssetRef
     let assets: AssetLoader
     let network: HTMLNetwork
-    @State private var html: Data?
-    @State private var failed = false
+    @State private var html: Result<Data, any Error>?
 
     var body: some View {
         Group {
-            if let html {
-                HTMLPageView(questionID: questionID, html: html, network: network)
-            } else if failed {
-                ContentUnavailableView("The page could not be shown", systemImage: "exclamationmark.triangle")
-            } else {
-                ProgressView()
+            switch html {
+            case .success(let data): HTMLPageView(page: page, html: data, network: network)
+            case .failure: ContentUnavailableView("The page could not be shown", systemImage: "exclamationmark.triangle")
+            case nil: ProgressView()
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task(id: asset.common?.id) {
-            do { html = try await assets.data(for: asset) } catch { failed = true }
+        .task(id: page) {
+            do { html = .success(try await assets.data(for: asset)) } catch { html = .failure(error) }
         }
     }
 }
 
 /// "Try it out" for an option's HTML sample.
 struct TrySample: View {
-    let questionID: String
-    let option: Components.Schemas.QuestionOption
+    let sample: InboxModel.Sample
     let assets: AssetLoader
     let network: HTMLNetwork
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 0) {
-            if let html = option.html {
-                LoadedHTML(questionID: questionID, asset: html, assets: assets, network: network)
+            if let html = sample.option.html {
+                LoadedHTML(
+                    page: HTMLPagePolicy.pageURL(question: sample.questionID, option: sample.option.id),
+                    asset: html,
+                    assets: assets,
+                    network: network
+                )
             }
             HStack {
-                Text(option.label)
+                Text(sample.option.label)
                 Spacer()
                 Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
             }
@@ -104,39 +103,57 @@ private struct EvidenceItem: View {
     let number: Int
     let evidence: Components.Schemas.Evidence
     let assets: AssetLoader
-    @State private var image: NSImage?
-    @State private var imageFailed = false
+    @State private var image: Result<CGImage, any Error>?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("\(number). \(evidence.title)").font(.headline)
             Text(evidence.body).textSelection(.enabled)
-            if let image {
-                Image(nsImage: image).resizable().scaledToFit().accessibilityLabel(evidence.title)
-            } else if imageFailed {
+            switch image {
+            case .success(let image):
+                Image(decorative: image, scale: 2).resizable().scaledToFit().accessibilityLabel(evidence.title)
+            case .failure:
                 Text("The image could not be shown.").font(.caption).foregroundStyle(.secondary)
+            case nil:
+                EmptyView()
             }
         }
         .task(id: evidence.image?.common?.id) {
             guard let asset = evidence.image else { return }
             do {
-                image = NSImage(data: try await assets.data(for: asset))
-                imageFailed = image == nil
+                image = .success(try await Self.thumbnail(of: assets.data(for: asset)))
             } catch {
-                imageFailed = true
+                image = .failure(error)
             }
         }
+    }
+
+    struct Undecodable: Error {}
+
+    /// Decoded off the main thread and scaled to the panel, so a large screenshot does not stall
+    /// the window or stay in memory at full size.
+    @concurrent
+    nonisolated static func thumbnail(of data: Data) async throws -> CGImage {
+        let options = [
+            kCGImageSourceCreateThumbnailFromImageAlways: true,
+            kCGImageSourceThumbnailMaxPixelSize: 1600,
+            kCGImageSourceCreateThumbnailWithTransform: true,
+        ] as CFDictionary
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+            let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+        else { throw Undecodable() }
+        return image
     }
 }
 
 private struct LinkCard: View {
     let link: Components.Schemas.AttachedLink
-    @State private var confirming = false
+    @State private var pending: LinkDestination?
 
     var body: some View {
         let destination = LinkDestination(link)
         Button {
-            confirming = true
+            pending = destination
         } label: {
             HStack(alignment: .top) {
                 Image(systemName: icon).frame(width: 20)
@@ -151,11 +168,7 @@ private struct LinkCard: View {
         }
         .buttonStyle(.plain)
         .disabled(destination == nil)
-        .confirmationDialog("Open this link in your browser?", isPresented: $confirming, presenting: destination) { destination in
-            Button("Open \(destination.host)") { NSWorkspace.shared.open(destination.url) }
-        } message: { destination in
-            Text(destination.url.absoluteString)
-        }
+        .confirmsOpening($pending)
     }
 
     private var icon: String {

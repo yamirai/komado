@@ -6,7 +6,7 @@ import WebKit
 /// A one-pager HTML in a web view made for this page alone (spec 7.4): disposable storage, no
 /// bridge to the app, no moving away, and no camera, microphone or file access.
 struct HTMLPageView: View {
-    let questionID: String
+    let page: URL
     let html: Data
     let network: HTMLNetwork
     @State private var pendingLink: LinkDestination?
@@ -22,17 +22,9 @@ struct HTMLPageView: View {
             .font(.caption)
             .padding(6)
             .background(.bar)
-            WebPage(page: HTMLPagePolicy.pageURL(for: questionID), html: html, network: network) { pendingLink = $0 }
+            WebPage(page: page, html: html, network: network) { pendingLink = $0 }
         }
-        .confirmationDialog(
-            "Open this link in your browser?",
-            isPresented: Binding(get: { pendingLink != nil }, set: { if !$0 { pendingLink = nil } }),
-            presenting: pendingLink
-        ) { destination in
-            Button("Open \(destination.host)") { NSWorkspace.shared.open(destination.url) }
-        } message: { destination in
-            Text(destination.url.absoluteString)
-        }
+        .confirmsOpening($pendingLink)
     }
 
     private var networkLabel: String {
@@ -44,13 +36,30 @@ struct HTMLPageView: View {
     }
 }
 
+/// The compiled content rules for each network setting; the setting is fixed while the app runs,
+/// so pages after the first reuse the list.
+@MainActor
+private enum ContentRules {
+    static var compiled: [String: WKContentRuleList] = [:]
+
+    static func list(for rules: String) async throws -> WKContentRuleList? {
+        if let list = compiled[rules] { return list }
+        let list = try await WKContentRuleListStore.default().compileContentRuleList(
+            forIdentifier: "komado-html-network",
+            encodedContentRuleList: rules
+        )
+        compiled[rules] = list
+        return list
+    }
+}
+
 private struct WebPage: NSViewRepresentable {
     let page: URL
     let html: Data
     let network: HTMLNetwork
     let onLink: @MainActor (LinkDestination) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(page: page, html: html, network: network, onLink: onLink) }
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -65,12 +74,7 @@ private struct WebPage: NSViewRepresentable {
         Task { @MainActor in
             // The second limit: if the rules cannot be compiled the page is not loaded at all.
             if let rules {
-                guard
-                    let list = try? await WKContentRuleListStore.default().compileContentRuleList(
-                        forIdentifier: "komado-html-network",
-                        encodedContentRuleList: rules
-                    )
-                else { return }
+                guard let list = try? await ContentRules.list(for: rules) else { return }
                 configuration.userContentController.add(list)
             }
             view.load(URLRequest(url: page))
@@ -81,36 +85,32 @@ private struct WebPage: NSViewRepresentable {
     func updateNSView(_ view: WKWebView, context: Context) {}
 
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHandler {
-        let page: URL
-        let html: Data
-        let network: HTMLNetwork
-        let onLink: @MainActor (LinkDestination) -> Void
+        let parent: WebPage
+        /// The first limit, enforced by WebKit for everything the page loads.
+        let contentSecurityPolicy: String
 
-        init(page: URL, html: Data, network: HTMLNetwork, onLink: @escaping @MainActor (LinkDestination) -> Void) {
-            self.page = page
-            self.html = html
-            self.network = network
-            self.onLink = onLink
+        init(_ parent: WebPage) {
+            self.parent = parent
+            contentSecurityPolicy = HTMLNetworkRules.contentSecurityPolicy(parent.network)
         }
 
         // Serves the page itself and nothing else from the app scheme.
         func webView(_ webView: WKWebView, start task: any WKURLSchemeTask) {
-            guard task.request.url == page else {
+            guard task.request.url == parent.page else {
                 task.didFailWithError(URLError(.fileDoesNotExist))
                 return
             }
             let response = HTTPURLResponse(
-                url: page,
+                url: parent.page,
                 statusCode: 200,
                 httpVersion: "HTTP/1.1",
                 headerFields: [
                     "Content-Type": "text/html; charset=utf-8",
-                    // The first limit, enforced by WebKit for everything the page loads.
-                    "Content-Security-Policy": HTMLNetworkRules.contentSecurityPolicy(network),
+                    "Content-Security-Policy": contentSecurityPolicy,
                 ]
             )!
             task.didReceive(response)
-            task.didReceive(html)
+            task.didReceive(parent.html)
             task.didFinish()
         }
 
@@ -122,12 +122,12 @@ private struct WebPage: NSViewRepresentable {
             decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void
         ) {
             guard let url = action.request.url else { return decisionHandler(.cancel) }
-            switch HTMLPagePolicy.navigation(to: url, page: page, isMainFrame: action.targetFrame?.isMainFrame ?? true) {
+            switch HTMLPagePolicy.navigation(to: url, page: parent.page, isMainFrame: action.targetFrame?.isMainFrame ?? true) {
             case .load:
                 decisionHandler(.allow)
             case .askToOpen(let destination):
                 decisionHandler(.cancel)
-                if action.navigationType == .linkActivated { onLink(destination) }
+                if action.navigationType == .linkActivated { parent.onLink(destination) }
             case .block:
                 decisionHandler(.cancel)
             }
@@ -143,7 +143,7 @@ private struct WebPage: NSViewRepresentable {
             if action.navigationType == .linkActivated, let url = action.request.url,
                 let destination = LinkDestination(url: url)
             {
-                onLink(destination)
+                parent.onLink(destination)
             }
             return nil
         }

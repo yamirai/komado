@@ -20,9 +20,12 @@ public actor AssetLoader {
         case mismatch
     }
 
-    let client: Client
-    let download: @Sendable (URL) async throws -> Data
-    private var loaded: [String: Data] = [:]
+    private let client: Client
+    private let download: @Sendable (URL) async throws -> Data
+    /// Recently viewed assets, dropped under memory pressure or past the cost limit.
+    private let loaded = NSCache<NSString, NSData>()
+    /// Fetches under way, so two views showing the same asset download it once.
+    private var fetching: [String: Task<Data, any Error>] = [:]
 
     public init(
         client: Client,
@@ -30,11 +33,22 @@ public actor AssetLoader {
     ) {
         self.client = client
         self.download = download
+        loaded.totalCostLimit = 64 << 20
     }
 
     public func data(for asset: Components.Schemas.AssetRef) async throws -> Data {
         guard let asset = asset.common else { throw Failure.unavailable }
-        if let data = loaded[asset.id] { return data }
+        if let data = loaded.object(forKey: asset.id as NSString) { return data as Data }
+        if let fetch = fetching[asset.id] { return try await fetch.value }
+        let fetch = Task { try await verifiedContent(of: asset) }
+        fetching[asset.id] = fetch
+        defer { fetching[asset.id] = nil }
+        let data = try await fetch.value
+        loaded.setObject(data as NSData, forKey: asset.id as NSString, cost: data.count)
+        return data
+    }
+
+    private func verifiedContent(of asset: (id: String, size: Int, sha256: String)) async throws -> Data {
         guard case .ok(let ok) = try await client.assetsGet(path: .init(id: asset.id)),
             let url = URL(string: try ok.body.json.downloadUrl)
         else { throw Failure.unavailable }
@@ -42,7 +56,6 @@ public actor AssetLoader {
         let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         // The card names the content; anything else is not shown.
         guard data.count == asset.size, hash == asset.sha256.lowercased() else { throw Failure.mismatch }
-        loaded[asset.id] = data
         return data
     }
 }

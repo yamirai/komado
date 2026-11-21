@@ -26,18 +26,12 @@ public enum HTMLNetworkRules {
 
     /// WKContentRuleList JSON, or nil when nothing is blocked.
     public static func contentRules(_ network: HTMLNetwork) -> String? {
-        var rules: [[String: Any]]
-        switch network {
-        case .any:
-            return nil
-        case .none:
-            rules = [block("^https?://"), block("^wss?://")]
-        case .allowlist(let domains):
-            rules = [block("^https?://"), block("^wss?://")]
+        if network == .any { return nil }
+        var rules = [block("^https?://"), block("^wss?://")]
+        if case .allowlist(let domains) = network {
             for domain in domains {
                 let host = domain.replacingOccurrences(of: ".", with: "\\.")
-                rules.append(allow("^https?://\(host)[:/]"))
-                rules.append(allow("^wss?://\(host)[:/]"))
+                rules += [allow("^https?://\(host)[:/]"), allow("^wss?://\(host)[:/]")]
             }
         }
         let data = try! JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys])
