@@ -238,7 +238,7 @@ Note: keep the label "Save"
 - A QR code carries an invite token, not the ID.
 - A question can be forwarded only to a user the forwarder is connected to. The person it was forwarded to can exchange with the asker only about that question.
 - On a self-hosted server, only users of that server can connect with each other.
-- Users can delete their account from the app. Deleting it also deletes their connections and the posts they sent.
+- Users can delete their account from the app. Deleting it also deletes their connections and the posts they sent. Questions sent to them stay for the asker and show an invalid recipient. Decisions they recorded stay in the asker's decision log, with the decider and the note removed.
 - An ID (`@tanaka`) is unique across the server and cannot be changed later. It is `@` followed by 3 to 30 lowercase letters, digits or `_`.
 
 ### 6.4 API
