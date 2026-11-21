@@ -8,6 +8,7 @@ declare namespace Cloudflare {
     OIDC_ISSUER: string;
     OIDC_CLIENT_ID: string;
     PUBLIC_ORIGIN?: string;
+    RETENTION_DAYS?: string;
   }
 
   interface GlobalProps {

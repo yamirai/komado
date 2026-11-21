@@ -7,6 +7,7 @@ import { createPostgresDb } from "../adapters/postgres";
 import { createSqliteDb } from "../adapters/sqlite";
 import { createApp } from "../core/app";
 import { createOidcVerifier } from "../core/auth/oidc";
+import { type RetentionDeps, runRetention } from "../core/retention";
 import type { Database } from "../core/schema";
 
 export type NodeServerOptions = Parameters<typeof createApp>[0] & { port: number };
@@ -30,18 +31,32 @@ function dbFromEnv(env: NodeJS.ProcessEnv): Kysely<Database> {
     : createSqliteDb(env.SQLITE_PATH ?? "komado.db");
 }
 
+/** Runs retention now and then every 24 hours (D-066); failures are logged and retried next time. */
+export function scheduleRetention(deps: RetentionDeps): () => void {
+  const run = () =>
+    runRetention(deps, new Date()).catch((error: unknown) =>
+      console.error("retention failed", error),
+    );
+  void run();
+  const timer = setInterval(run, 24 * 60 * 60 * 1000);
+  return () => clearInterval(timer);
+}
+
 if (import.meta.main) {
   const env = process.env;
+  const db = dbFromEnv(env);
+  const storage = fileStorage(env.ASSET_DIR ?? "assets");
   await startNodeServer({
-    db: dbFromEnv(env),
+    db,
     // OIDC_ISSUER defaults to Google.
     verifyIdToken: createOidcVerifier({
       issuer: env.OIDC_ISSUER ?? "https://accounts.google.com",
       clientId: required(env, "OIDC_CLIENT_ID"),
     }),
-    storage: fileStorage(env.ASSET_DIR ?? "assets"),
+    storage,
     assetSigningKey: required(env, "ASSET_SIGNING_KEY"),
     port: Number(env.PORT ?? 8787),
     ...(env.PUBLIC_ORIGIN ? { publicOrigin: env.PUBLIC_ORIGIN } : {}),
   });
+  scheduleRetention({ db, storage, retentionDays: Number(env.RETENTION_DAYS ?? 90) });
 }

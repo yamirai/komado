@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: Apache-2.0
+import { expect, it } from "vitest";
+import { runRetention } from "../src/core/retention";
+import { choiceCard } from "./questions-contract";
+import { json, type OpenDb, useHarness } from "./support/harness";
+import { ask, connectMembers, member, uploadHtml } from "./support/members";
+
+const start = new Date("2026-11-21T00:00:00.000Z");
+const days = (n: number) => new Date(start.getTime() + n * 24 * 60 * 60 * 1000);
+
+/** The daily retention run (spec 6.6, D-066). */
+export function retentionContract(openDb: OpenDb): void {
+  const h = useHarness(openDb);
+
+  it("deletes questions and their files after the retention period and tells the parties", async () => {
+    h.setNow(start);
+    const asker = await member(h, "asker_t");
+    const answerer = await member(h, "answerer_t");
+    await connectMembers(h, asker, answerer);
+    const explainer = await uploadHtml(h, asker, "<p>old</p>");
+    const old = await ask(h, asker, {
+      ...choiceCard(answerer.handle, { title: "old" }),
+      explainer,
+    });
+    // Access tokens last an hour, so both sign in again after the clock moves.
+    h.setNow(days(80));
+    const fresh = await ask(
+      h,
+      { ...asker, token: await h.signIn("asker_t") },
+      choiceCard(answerer.handle, { title: "fresh" }),
+    );
+    const cursor = (
+      await json<{ cursor: string }>(
+        await h.call("GET", "/v1/sync", { token: await h.signIn("answerer_t") }),
+      )
+    ).cursor;
+
+    const result = await runRetention(
+      { db: h.db, storage: h.storage, retentionDays: 90 },
+      days(91),
+    );
+    // Other tests may share the database (D1 in Workers), so only a lower bound holds here.
+    expect(result.questions).toBeGreaterThanOrEqual(1);
+    expect(result.assets).toBeGreaterThanOrEqual(1);
+
+    const left = await h.db
+      .selectFrom("questions")
+      .select("id")
+      .where("id", "in", [old.id, fresh.id])
+      .execute();
+    expect(left.map((q) => q.id)).toEqual([fresh.id]);
+    expect(await h.storage.get(`assets/${explainer.id}`)).toBeUndefined();
+
+    h.setNow(days(91));
+    const token = await h.signIn("answerer_t");
+    const sync = await json<{ events: Record<string, unknown>[] }>(
+      await h.call("GET", `/v1/sync?cursor=${cursor}`, { token }),
+    );
+    expect(sync.events).toEqual([
+      expect.objectContaining({ type: "question_deleted", questionId: old.id }),
+    ]);
+    h.setNow(start);
+  });
+
+  it("removes expired sessions and invites, abandoned uploads and old events", async () => {
+    h.setNow(start);
+    const who = await member(h, "cleanup_t");
+    await h.call("POST", "/v1/invites", { token: who.token });
+    const abandoned = await uploadHtml(h, who, "<p>never attached</p>");
+
+    await runRetention({ db: h.db, storage: h.storage, retentionDays: 90 }, days(100));
+
+    const count = async (table: "sessions" | "invites" | "events", column: "user_id") =>
+      (await h.db.selectFrom(table).select(column).where(column, "=", who.userId).execute()).length;
+    expect(await count("sessions", "user_id")).toBe(0);
+    expect(await count("invites", "user_id")).toBe(0);
+    expect(await count("events", "user_id")).toBe(0);
+    const asset = await h.db
+      .selectFrom("assets")
+      .select("id")
+      .where("id", "=", abandoned.id)
+      .execute();
+    expect(asset).toEqual([]);
+    expect(await h.storage.get(`assets/${abandoned.id}`)).toBeUndefined();
+  });
+
+  it("keeps a session that is still valid and an upload younger than a day", async () => {
+    h.setNow(start);
+    const who = await member(h, "kept_t");
+    const recent = await uploadHtml(h, who, "<p>just uploaded</p>");
+    await runRetention(
+      { db: h.db, storage: h.storage, retentionDays: 90 },
+      new Date(start.getTime() + 60 * 60 * 1000),
+    );
+    expect(
+      (await h.db.selectFrom("sessions").select("id").where("user_id", "=", who.userId).execute())
+        .length,
+    ).toBe(1);
+    expect(await h.storage.get(`assets/${recent.id}`)).toBeDefined();
+  });
+}

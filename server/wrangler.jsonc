@@ -7,6 +7,7 @@
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [{ "binding": "DB", "database_name": "komado", "database_id": "local" }],
   "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "komado-assets" }],
+  "triggers": { "crons": ["17 3 * * *"] },
   "vars": {
     "OIDC_ISSUER": "https://accounts.google.com",
     "OIDC_CLIENT_ID": "local-development",
