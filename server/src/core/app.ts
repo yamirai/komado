@@ -3,6 +3,8 @@ import { Hono } from "hono";
 import type { AppDeps, AppEnv } from "./env";
 import { ProblemError, problemResponse } from "./problem";
 import { authRoutes } from "./routes/auth";
+import { connectionRoutes } from "./routes/connections";
+import { inviteRoutes } from "./routes/invites";
 import { meRoutes } from "./routes/me";
 
 export function createApp(deps: AppDeps): Hono<AppEnv> {
@@ -24,6 +26,8 @@ export function createApp(deps: AppDeps): Hono<AppEnv> {
 
   app.route("/v1/auth", authRoutes);
   app.route("/v1/me", meRoutes);
+  app.route("/v1/invites", inviteRoutes);
+  app.route("/v1/connections", connectionRoutes);
 
   return app;
 }
