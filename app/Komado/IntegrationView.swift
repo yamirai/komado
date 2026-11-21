@@ -32,10 +32,13 @@ struct IntegrationView: View {
                     isOn: Binding(get: { model.states[item] == true }, set: { pending = (item, $0) })
                 ) {
                     VStack(alignment: .leading) {
-                        Text(Self.title(item))
+                        Text(item.title)
                         Text(Self.detail(item)).font(.caption).foregroundStyle(.secondary)
                     }
                 }
+            }
+            ForEach(model.problems, id: \.self) { problem in
+                Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
             }
             if let message = model.message {
                 Text(message).foregroundStyle(.secondary).textSelection(.enabled)
@@ -47,7 +50,7 @@ struct IntegrationView: View {
             if let pending {
                 let preview = model.preview(pending.item, turningOn: pending.on)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(pending.on ? "Turn on \(Self.title(pending.item))?" : "Turn off \(Self.title(pending.item))?").font(.headline)
+                    Text(pending.on ? "Turn on \(pending.item.title)?" : "Turn off \(pending.item.title)?").font(.headline)
                     Text(preview.place).font(.caption).textSelection(.enabled)
                     ScrollView { Text(preview.content).font(.caption.monospaced()).textSelection(.enabled) }
                         .frame(maxHeight: 240)
@@ -69,15 +72,6 @@ struct IntegrationView: View {
         .onAppear {
             model.refresh()
             model.markOffered()
-        }
-    }
-
-    static func title(_ item: IntegrationItem) -> String {
-        switch item {
-        case .mcp: String(localized: "MCP server")
-        case .skill: String(localized: "komado skill")
-        case .guidance: String(localized: "Guidance in CLAUDE.md")
-        case .hooks: String(localized: "Hooks")
         }
     }
 

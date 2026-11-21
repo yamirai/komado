@@ -51,6 +51,16 @@
         }
       }
     },
+    "%@ was turned on but is no longer in place.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を入れましたが、見当たりません。"
+          }
+        }
+      }
+    },
     "%@ will no longer see it.": {
       "localizations": {
         "ja": {
@@ -429,6 +439,16 @@
         }
       }
     },
+    "Claude Code %@ is older than komado supports. Update Claude Code.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code %@ は komado が対応する版より古いため、更新してください。"
+          }
+        }
+      }
+    },
     "Claude Code could not be run. Run this in a terminal: %@": {
       "localizations": {
         "ja": {
@@ -445,6 +465,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code と連携しています。"
+          }
+        }
+      }
+    },
+    "Claude Code was not found.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code が見つかりません。"
           }
         }
       }
@@ -1405,6 +1435,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "settings.json の hooks が想定した形ではありません。直してから komado と連携してください。"
+          }
+        }
+      }
+    },
+    "The hooks run komado from another location. Turn the hooks off and on again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks が別の場所の komado を実行しています。hooks を一度外して、入れ直してください。"
           }
         }
       }

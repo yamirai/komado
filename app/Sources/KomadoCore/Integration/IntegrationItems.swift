@@ -4,6 +4,15 @@ import Foundation
 /// The parts of the Claude Code integration the user turns on and off one by one (spec 7.7).
 public enum IntegrationItem: String, CaseIterable, Sendable {
     case mcp, skill, guidance, hooks
+
+    public var title: String {
+        switch self {
+        case .mcp: String(localized: "MCP server")
+        case .skill: String(localized: "komado skill")
+        case .guidance: String(localized: "Guidance in CLAUDE.md")
+        case .hooks: String(localized: "Hooks")
+        }
+    }
 }
 
 extension ClaudeIntegration {

@@ -21,6 +21,12 @@ final class IntegrationModel {
     private static let registeredKey = "claudeMCPRegistered"
     /// Each item's state as last read (spec 7.7).
     private(set) var states: [IntegrationItem: Bool] = [:]
+    /// The parts the user turned on, which the check expects to stay in place.
+    private static let wantedKey = "claudeIntegrationWanted"
+    /// What the last check found wrong, in the user's words.
+    private(set) var problems: [String] = []
+    /// `claude --version` as read at startup; nil when Claude Code was not found.
+    private var claudeVersionOutput: String?
 
     init() {
         let tools = Bundle.main.bundleURL.appending(path: "Contents/MacOS")
@@ -90,6 +96,7 @@ final class IntegrationModel {
             try await Task.detached { try integration.registerMCP { try ClaudeIntegration.run(claude, $0) } }.value
             UserDefaults.standard.set(false, forKey: Self.registrationPendingKey)
             UserDefaults.standard.set(true, forKey: Self.registeredKey)
+            want([.hooks, .mcp], on: true)
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
         } catch {
@@ -125,11 +132,44 @@ final class IntegrationModel {
             } else {
                 try await Task.detached { try integration.set(item, on: on) }.value
             }
+            want([item], on: on)
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
         } catch {
             message = String(localized: "The change could not be written. Try again.")
         }
         refresh()
+    }
+
+    private func want(_ items: Set<IntegrationItem>, on: Bool) {
+        var wanted = Self.wanted
+        if on { wanted.formUnion(items) } else { wanted.subtract(items) }
+        UserDefaults.standard.set(wanted.map(\.rawValue).sorted(), forKey: Self.wantedKey)
+        check()
+    }
+
+    private static var wanted: Set<IntegrationItem> {
+        Set((UserDefaults.standard.stringArray(forKey: wantedKey) ?? []).compactMap(IntegrationItem.init(rawValue:)))
+    }
+
+    /// Reads Claude Code's version once, then checks the parts the user turned on every hour
+    /// (spec 7.7); runs for the app's lifetime.
+    func watch() async {
+        if let claude = ClaudeIntegration.claudeExecutable() {
+            let result = try? await Task.detached { try ClaudeIntegration.run(claude, ["--version"]) }.value
+            claudeVersionOutput = result.flatMap { $0.status == 0 ? $0.output : nil }
+        }
+        while !Task.isCancelled {
+            refresh()
+            check()
+            try? await Task.sleep(for: .seconds(3600))
+        }
+    }
+
+    private func check() {
+        let registered = states[.mcp] == true
+        problems = IntegrationHealth.problems(
+            wanted: Self.wanted, integration: integration, mcpRegistered: registered, claudeVersionOutput: claudeVersionOutput
+        ).map(IntegrationHealth.describe)
     }
 }

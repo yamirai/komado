@@ -167,3 +167,19 @@ private func json(_ data: Data) throws -> [String: Any] {
     #expect(claude.preview(.mcp, turningOn: false).content == "claude mcp remove --scope user komado")
     #expect(claude.preview(.skill, turningOn: true).content == KomadoSkill.text)
 }
+
+@Test func reportsWhatBrokeInTheIntegration() throws {
+    let claude = try integration()
+    try FileManager.default.createDirectory(at: claude.claudeDirectory, withIntermediateDirectories: true)
+    // Hooks from a copy of the app that has since moved.
+    try Data(#"{"hooks":{"Stop":[{"hooks":[{"type":"command","command":"'/Users/me/Downloads/Komado.app/Contents/MacOS/komado-hook'"}]}]}}"#.utf8)
+        .write(to: claude.settingsFile)
+    let problems = IntegrationHealth.problems(
+        wanted: [.hooks, .skill], integration: claude, mcpRegistered: false, claudeVersionOutput: "1.0.9 (Claude Code)"
+    )
+    #expect(problems == [.missing(.skill), .hooksPointElsewhere, .claudeTooOld("1.0.9")])
+    #expect(IntegrationHealth.problems(wanted: [.skill], integration: claude, mcpRegistered: false, claudeVersionOutput: nil).contains(.claudeNotFound))
+    try claude.set(.skill, on: true)
+    #expect(IntegrationHealth.problems(wanted: [.skill], integration: claude, mcpRegistered: false, claudeVersionOutput: "2.1.280 (Claude Code)").isEmpty)
+    #expect(IntegrationHealth.problems(wanted: [], integration: claude, mcpRegistered: false, claudeVersionOutput: nil).isEmpty)
+}
