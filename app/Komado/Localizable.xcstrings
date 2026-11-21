@@ -449,6 +449,16 @@
         }
       }
     },
+    "Claude Code was not found. Run this in a terminal: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code が見つかりません。ターミナルで次を実行してください：%@"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "ja": {
@@ -689,6 +699,16 @@
         }
       }
     },
+    "Each part": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "項目ごと"
+          }
+        }
+      }
+    },
     "Enter a display name of up to 50 characters.": {
       "localizations": {
         "ja": {
@@ -735,6 +755,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "あなたから"
+          }
+        }
+      }
+    },
+    "Guidance in CLAUDE.md": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CLAUDE.md の案内"
+          }
+        }
+      }
+    },
+    "Hands answers to the session that asked.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答を、質問したセッションに渡します。"
+          }
+        }
+      }
+    },
+    "Hooks": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks"
           }
         }
       }
@@ -839,12 +889,32 @@
         }
       }
     },
+    "Lets Claude ask, check and cancel questions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude が質問を送り、確かめ、取り下げられるようにします。"
+          }
+        }
+      }
+    },
     "Links": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "リンク"
+          }
+        }
+      }
+    },
+    "MCP server": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP サーバ"
           }
         }
       }
@@ -1079,6 +1149,16 @@
         }
       }
     },
+    "Reminds Claude to use the komado skill for decisions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決めるときは komado のスキルを使うよう Claude に伝えます。"
+          }
+        }
+      }
+    },
     "Remove": {
       "localizations": {
         "ja": {
@@ -1259,6 +1339,16 @@
         }
       }
     },
+    "Tells Claude when and how to ask a person.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "いつ、どう人に尋ねるかを Claude に伝えます。"
+          }
+        }
+      }
+    },
     "The ID could not be saved. Try again.": {
       "localizations": {
         "ja": {
@@ -1285,6 +1375,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問者がこの質問を取り下げました。"
+          }
+        }
+      }
+    },
+    "The change could not be written. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更を書き込めませんでした。もう一度試してください。"
           }
         }
       }
@@ -1639,6 +1739,46 @@
         }
       }
     },
+    "Turn off": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外す"
+          }
+        }
+      }
+    },
+    "Turn off %@?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を外しますか？"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入れる"
+          }
+        }
+      }
+    },
+    "Turn on %@?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を入れますか？"
+          }
+        }
+      }
+    },
     "Type %@ to confirm": {
       "localizations": {
         "ja": {
@@ -1799,6 +1939,16 @@
         }
       }
     },
+    "claude mcp remove did not finish (%@).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "claude mcp remove が完了しませんでした（%@）。"
+          }
+        }
+      }
+    },
     "komado": {
       "localizations": {
         "ja": {
@@ -1815,6 +1965,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado はカメラを使えません。システム設定 > プライバシーとセキュリティ > カメラ で許可するか、画像からコードを読み取ってください。"
+          }
+        }
+      }
+    },
+    "komado skill": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado のスキル"
           }
         }
       }

@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
+import KomadoCore
 import SwiftUI
 
 /// Shows exactly what connecting Claude Code writes, then writes it when the user agrees (D-075).
 struct IntegrationView: View {
     let model: IntegrationModel
+    /// The change waiting for the user to confirm it after seeing what is written.
+    @State private var pending: (item: IntegrationItem, on: Bool)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -22,15 +25,68 @@ struct IntegrationView: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.isInstalling)
             }
+            Divider()
+            Text("Each part").font(.headline)
+            ForEach(IntegrationItem.allCases, id: \.self) { item in
+                Toggle(
+                    isOn: Binding(get: { model.states[item] == true }, set: { pending = (item, $0) })
+                ) {
+                    VStack(alignment: .leading) {
+                        Text(Self.title(item))
+                        Text(Self.detail(item)).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
             if let message = model.message {
                 Text(message).foregroundStyle(.secondary).textSelection(.enabled)
             }
         }
         .padding(24)
         .frame(width: 560)
+        .sheet(isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
+            if let pending {
+                let preview = model.preview(pending.item, turningOn: pending.on)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(pending.on ? "Turn on \(Self.title(pending.item))?" : "Turn off \(Self.title(pending.item))?").font(.headline)
+                    Text(preview.place).font(.caption).textSelection(.enabled)
+                    ScrollView { Text(preview.content).font(.caption.monospaced()).textSelection(.enabled) }
+                        .frame(maxHeight: 240)
+                    HStack {
+                        Spacer()
+                        Button("Cancel") { self.pending = nil }.keyboardShortcut(.cancelAction)
+                        Button(pending.on ? "Turn on" : "Turn off") {
+                            let change = pending
+                            self.pending = nil
+                            Task { await model.set(change.item, on: change.on) }
+                        }
+                        .keyboardShortcut(.defaultAction)
+                    }
+                }
+                .padding(20)
+                .frame(width: 520)
+            }
+        }
         .onAppear {
             model.refresh()
             model.markOffered()
+        }
+    }
+
+    static func title(_ item: IntegrationItem) -> String {
+        switch item {
+        case .mcp: String(localized: "MCP server")
+        case .skill: String(localized: "komado skill")
+        case .guidance: String(localized: "Guidance in CLAUDE.md")
+        case .hooks: String(localized: "Hooks")
+        }
+    }
+
+    static func detail(_ item: IntegrationItem) -> LocalizedStringKey {
+        switch item {
+        case .mcp: "Lets Claude ask, check and cancel questions."
+        case .skill: "Tells Claude when and how to ask a person."
+        case .guidance: "Reminds Claude to use the komado skill for decisions."
+        case .hooks: "Hands answers to the session that asked."
         }
     }
 }

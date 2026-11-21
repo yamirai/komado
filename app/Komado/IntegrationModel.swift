@@ -17,6 +17,10 @@ final class IntegrationModel {
     private static let offeredKey = "claudeIntegrationOffered"
     /// Set while the hooks are written but the MCP server is not yet registered.
     private static let registrationPendingKey = "claudeMCPRegistrationPending"
+    /// Set once komado registered its MCP server, cleared when it removed it.
+    private static let registeredKey = "claudeMCPRegistered"
+    /// Each item's state as last read (spec 7.7).
+    private(set) var states: [IntegrationItem: Bool] = [:]
 
     init() {
         let tools = Bundle.main.bundleURL.appending(path: "Contents/MacOS")
@@ -33,8 +37,10 @@ final class IntegrationModel {
     var command: String { (["claude"] + integration.mcpArguments).joined(separator: " ") }
 
     func refresh() {
-        isInstalled = integration.isInstalled(in: try? Data(contentsOf: integration.settingsFile))
+        let registered = UserDefaults.standard.bool(forKey: Self.registeredKey)
             && !UserDefaults.standard.bool(forKey: Self.registrationPendingKey)
+        for item in IntegrationItem.allCases { states[item] = integration.isOn(item, mcpRegistered: registered) }
+        isInstalled = states[.hooks] == true && registered
     }
 
     /// Offers the connection the first time someone is signed in on this Mac.
@@ -83,10 +89,46 @@ final class IntegrationModel {
             }
             try await Task.detached { try integration.registerMCP { try ClaudeIntegration.run(claude, $0) } }.value
             UserDefaults.standard.set(false, forKey: Self.registrationPendingKey)
+            UserDefaults.standard.set(true, forKey: Self.registeredKey)
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
         } catch {
             message = String(localized: "Claude Code could not be run. Run this in a terminal: \(command)")
+        }
+        refresh()
+    }
+
+    func preview(_ item: IntegrationItem, turningOn: Bool) -> (place: String, content: String) {
+        integration.preview(item, turningOn: turningOn)
+    }
+
+    /// Turns one item on or off after the user has seen the preview.
+    func set(_ item: IntegrationItem, on: Bool) async {
+        message = nil
+        if on, let reason = unsuitableLocation {
+            message = reason
+            return
+        }
+        let integration = integration
+        do {
+            if item == .mcp {
+                guard let claude = ClaudeIntegration.claudeExecutable() else {
+                    message = String(localized: "Claude Code was not found. Run this in a terminal: \(preview(item, turningOn: on).content)")
+                    return
+                }
+                try await Task.detached {
+                    let run = { (arguments: [String]) in try ClaudeIntegration.run(claude, arguments) }
+                    if on { try integration.registerMCP(run: run) } else { try integration.unregisterMCP(run: run) }
+                }.value
+                UserDefaults.standard.set(on, forKey: Self.registeredKey)
+                UserDefaults.standard.set(false, forKey: Self.registrationPendingKey)
+            } else {
+                try await Task.detached { try integration.set(item, on: on) }.value
+            }
+        } catch let failure as ClaudeIntegration.Failure {
+            message = failure.message
+        } catch {
+            message = String(localized: "The change could not be written. Try again.")
         }
         refresh()
     }

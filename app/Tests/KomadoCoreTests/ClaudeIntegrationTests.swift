@@ -150,3 +150,20 @@ private func json(_ data: Data) throws -> [String: Any] {
     #expect(throws: ClaudeIntegration.Failure.self) { try claude.installing(into: Data(#"{"hooks":["x"]}"#.utf8)) }
     #expect(throws: ClaudeIntegration.Failure.self) { try claude.installing(into: Data(#"{"hooks":{"Stop":"x"}}"#.utf8)) }
 }
+
+@Test func turnsEachItemOnAndOffAndReportsIt() throws {
+    let claude = try integration()
+    try FileManager.default.createDirectory(at: claude.claudeDirectory, withIntermediateDirectories: true)
+    try Data(#"{"model":"opus"}"#.utf8).write(to: claude.settingsFile)
+    for item in [IntegrationItem.skill, .guidance, .hooks] {
+        #expect(!claude.isOn(item, mcpRegistered: false))
+        try claude.set(item, on: true)
+        #expect(claude.isOn(item, mcpRegistered: false), "\(item)")
+        try claude.set(item, on: false)
+        #expect(!claude.isOn(item, mcpRegistered: false), "\(item)")
+    }
+    #expect(try json(Data(contentsOf: claude.settingsFile))["model"] as? String == "opus")
+    #expect(claude.isOn(.mcp, mcpRegistered: true))
+    #expect(claude.preview(.mcp, turningOn: false).content == "claude mcp remove --scope user komado")
+    #expect(claude.preview(.skill, turningOn: true).content == KomadoSkill.text)
+}
