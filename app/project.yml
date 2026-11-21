@@ -16,15 +16,20 @@ targets:
     dependencies:
       - package: Komado
         product: KomadoCore
+      - package: Komado
+        product: KomadoAPI
     info:
       path: Komado/Info.plist
       properties:
         CFBundleDisplayName: komado
         # Menu bar only: no Dock icon and no app menu (spec 7.1).
         LSUIElement: true
+        # Set by komado-ops for official builds; empty builds show that sign-in is not configured.
+        KomadoGoogleClientID: $(KOMADO_GOOGLE_CLIENT_ID)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.komado.app
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+        KOMADO_GOOGLE_CLIENT_ID: ""

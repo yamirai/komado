@@ -25,8 +25,18 @@ let package = Package(
             plugins: [.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")]
         ),
         // The app's logic, kept out of the app target so that `swift test` covers it (D-043).
-        .target(name: "KomadoCore", dependencies: ["KomadoAPI"]),
+        .target(
+            name: "KomadoCore",
+            dependencies: [
+                "KomadoAPI",
+                .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
+                .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
+            ]
+        ),
         .testTarget(name: "KomadoAPITests", dependencies: ["KomadoAPI"]),
-        .testTarget(name: "KomadoCoreTests", dependencies: ["KomadoCore"]),
+        .testTarget(
+            name: "KomadoCoreTests",
+            dependencies: ["KomadoCore", .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")]
+        ),
     ]
 )
