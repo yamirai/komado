@@ -1,15 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { type ServerType, serve } from "@hono/node-server";
-import type { Kysely } from "kysely";
 import { fileStorage } from "../adapters/fs-storage";
 import { migrateToLatest } from "../adapters/migrate";
-import { createPostgresDb } from "../adapters/postgres";
-import { createSqliteDb } from "../adapters/sqlite";
 import { createApp } from "../core/app";
 import { createOidcVerifier } from "../core/auth/oidc";
 import { type RetentionDeps, runRetention } from "../core/retention";
 import { settingsFromEnv } from "../core/settings";
-import type { Database } from "../core/schema";
+import { dbFromEnv } from "./database";
 
 export type NodeServerOptions = Parameters<typeof createApp>[0] & { port: number };
 
@@ -23,13 +20,6 @@ function required(env: NodeJS.ProcessEnv, name: string): string {
   const value = env[name];
   if (!value) throw new Error(`${name} is not set`);
   return value;
-}
-
-/** DATABASE_URL selects PostgreSQL; otherwise SQLITE_PATH (default ./komado.db) selects SQLite. */
-function dbFromEnv(env: NodeJS.ProcessEnv): Kysely<Database> {
-  return env.DATABASE_URL
-    ? createPostgresDb(env.DATABASE_URL)
-    : createSqliteDb(env.SQLITE_PATH ?? "komado.db");
 }
 
 /** Runs retention now and then every 24 hours (D-066); failures are logged and retried next time. */

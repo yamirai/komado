@@ -11,6 +11,7 @@ import { forwardContract } from "../forward-contract";
 import { deliveredContract } from "../delivered-contract";
 import { limitsContract, secretsContract } from "../limits-contract";
 import { meContract } from "../me-contract";
+import { metricsContract } from "../metrics-contract";
 import { questionsContract } from "../questions-contract";
 import { readQuestionContract } from "../read-question-contract";
 import { removalContract } from "../removal-contract";
@@ -39,6 +40,7 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("replies", () => repliesContract(openDb));
     describe("forward", () => forwardContract(openDb));
     describe("decisions", () => decisionsContract(openDb));
+    describe("metrics", () => metricsContract(openDb));
     describe("delivered", () => deliveredContract(openDb));
     describe("sync", () => syncContract(openDb));
     describe("assets", () => assetsContract(openDb));

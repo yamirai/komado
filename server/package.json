@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc -p ."
+    "typecheck": "tsc -p .",
+    "metrics": "esbuild src/entry/metrics.ts --bundle --platform=node --format=esm --packages=external --log-level=warning --outfile=dist/metrics.mjs && node dist/metrics.mjs"
   },
   "dependencies": {
     "@hono/node-server": "^2.1.9",
@@ -26,6 +27,7 @@
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
     "kysely-pglite-dialect": "^1.4.0",
     "typescript": "^7.0.2",
     "vitest": "^5.1.1"

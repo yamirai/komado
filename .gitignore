@@ -7,3 +7,4 @@ node_modules/
 .swiftpm/
 /app/Komado.xcodeproj/
 /app/Komado/Info.plist
+/server/dist/
