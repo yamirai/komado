@@ -3,3 +3,5 @@
 /docs/backlog/
 node_modules/
 .wrangler/
+.build/
+.swiftpm/

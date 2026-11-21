@@ -9,10 +9,15 @@
     "@typespec/http": "^1.18.0",
     "@typespec/json-schema": "^1.18.0",
     "@typespec/openapi": "^1.18.0",
-    "@typespec/openapi3": "^1.18.0"
+    "@typespec/openapi3": "^1.18.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "5.9.3"
   },
   "scripts": {
-    "build": "tsp compile .",
+    "build": "tsp compile main.tsp && openapi-typescript generated/openapi.yaml -o generated/typescript/api.ts",
     "check": "pnpm build && git diff --exit-code HEAD -- generated && test -z \"$(git ls-files --others --exclude-standard -- generated)\""
+  },
+  "exports": {
+    "./api": "./generated/typescript/api.ts"
   }
 }
