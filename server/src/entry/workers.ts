@@ -6,6 +6,7 @@ import { createApp } from "../core/app";
 import { createOidcVerifier } from "../core/auth/oidc";
 import type { AppEnv } from "../core/env";
 import { runRetention } from "../core/retention";
+import { settingsFromEnv } from "../core/settings";
 
 // Migrations are applied at deploy time by komado-ops, not per isolate: D1 has no migration lock.
 let app: Hono<AppEnv> | undefined;
@@ -17,6 +18,7 @@ export default {
       verifyIdToken: createOidcVerifier({ issuer: env.OIDC_ISSUER, clientId: env.OIDC_CLIENT_ID }),
       storage: r2Storage(env.ASSETS),
       assetSigningKey: env.ASSET_SIGNING_KEY,
+      limits: settingsFromEnv(env).limits,
       ...(env.PUBLIC_ORIGIN ? { publicOrigin: env.PUBLIC_ORIGIN } : {}),
     });
     return app.fetch(request, env, ctx);
@@ -24,15 +26,14 @@ export default {
 
   /** The daily retention run (D-066), on the cron trigger in wrangler.jsonc. */
   scheduled(controller, env, ctx) {
-    ctx.waitUntil(
-      runRetention(
-        {
-          db: createD1Db(env.DB),
-          storage: r2Storage(env.ASSETS),
-          retentionDays: Number(env.RETENTION_DAYS ?? 90),
-        },
+    const run = async () => {
+      const { retentionDays } = settingsFromEnv(env);
+      await runRetention(
+        { db: createD1Db(env.DB), storage: r2Storage(env.ASSETS), retentionDays },
         new Date(controller.scheduledTime),
-      ),
-    );
+      );
+    };
+    // waitUntil swallows errors, so they are logged where the operator sees them.
+    ctx.waitUntil(run().catch((error: unknown) => console.error("retention failed", error)));
   },
 } satisfies ExportedHandler<Cloudflare.Env>;

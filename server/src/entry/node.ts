@@ -8,6 +8,7 @@ import { createSqliteDb } from "../adapters/sqlite";
 import { createApp } from "../core/app";
 import { createOidcVerifier } from "../core/auth/oidc";
 import { type RetentionDeps, runRetention } from "../core/retention";
+import { settingsFromEnv } from "../core/settings";
 import type { Database } from "../core/schema";
 
 export type NodeServerOptions = Parameters<typeof createApp>[0] & { port: number };
@@ -32,20 +33,29 @@ function dbFromEnv(env: NodeJS.ProcessEnv): Kysely<Database> {
 }
 
 /** Runs retention now and then every 24 hours (D-066); failures are logged and retried next time. */
-export function scheduleRetention(deps: RetentionDeps): () => void {
-  const run = () =>
-    runRetention(deps, new Date()).catch((error: unknown) =>
-      console.error("retention failed", error),
-    );
+function scheduleRetention(deps: RetentionDeps): void {
+  let running = false;
+  const run = async () => {
+    // A run still going (a large backlog) is not joined by a second one.
+    if (running) return;
+    running = true;
+    try {
+      await runRetention(deps, new Date());
+    } catch (error) {
+      console.error("retention failed", error);
+    } finally {
+      running = false;
+    }
+  };
   void run();
-  const timer = setInterval(run, 24 * 60 * 60 * 1000);
-  return () => clearInterval(timer);
+  setInterval(run, 24 * 60 * 60 * 1000);
 }
 
 if (import.meta.main) {
   const env = process.env;
   const db = dbFromEnv(env);
   const storage = fileStorage(env.ASSET_DIR ?? "assets");
+  const settings = settingsFromEnv(env);
   await startNodeServer({
     db,
     // OIDC_ISSUER defaults to Google.
@@ -55,8 +65,9 @@ if (import.meta.main) {
     }),
     storage,
     assetSigningKey: required(env, "ASSET_SIGNING_KEY"),
+    limits: settings.limits,
     port: Number(env.PORT ?? 8787),
     ...(env.PUBLIC_ORIGIN ? { publicOrigin: env.PUBLIC_ORIGIN } : {}),
   });
-  scheduleRetention({ db, storage, retentionDays: Number(env.RETENTION_DAYS ?? 90) });
+  scheduleRetention({ db, storage, retentionDays: settings.retentionDays });
 }

@@ -4,7 +4,7 @@ import type { Schemas } from "../src/core/contract";
 import { sha256Hex } from "../src/core/hash";
 import { choiceCard } from "./questions-contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
-import { connectMembers, member } from "./support/members";
+import { ask, connectMembers, member } from "./support/members";
 
 const start = new Date("2026-11-21T00:00:00.000Z");
 const later = (seconds: number) => new Date(start.getTime() + seconds * 1000);
@@ -79,14 +79,10 @@ export function limitsContract(openDb: OpenDb): void {
     const asker = await member(h, "asker_l3");
     const answerer = await member(h, "answerer_l3");
     await connectMembers(h, asker, answerer);
-    const ask = async (title: string) =>
-      json<Schemas["Question"]>(
-        await h.call("POST", "/v1/questions", {
-          token: asker.token,
-          body: { card: choiceCard(answerer.handle, { title }) },
-        }),
-      );
-    const [q1, q2] = [await ask("a"), await ask("b")];
+    const [q1, q2] = [
+      await ask(h, asker, choiceCard(answerer.handle, { title: "a" })),
+      await ask(h, asker, choiceCard(answerer.handle, { title: "b" })),
+    ];
     const answer = (id: string) =>
       h.call("POST", `/v1/questions/${id}/answer`, {
         token: answerer.token,

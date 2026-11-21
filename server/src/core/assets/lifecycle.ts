@@ -3,6 +3,8 @@
 // and removed from storage when its row goes (account deletion, retention). Keys live here only.
 import type { Kysely, Selectable } from "kysely";
 import { sha256Hex } from "../hash";
+import { newId } from "../ids";
+import { checkHourlyRate, type Limits } from "../limits";
 import { ProblemError } from "../problem";
 import { rejectSecrets } from "../secrets";
 import type { AssetTable, Database } from "../schema";
@@ -10,6 +12,23 @@ import { matchesMediaType, readAtMost } from "./content";
 import type { AssetStorage } from "./storage";
 
 const storageKey = (id: string) => `assets/${id}`;
+
+/** Records a file the user is about to upload; the upload itself comes through a signed URL. */
+export async function createAsset(
+  db: Kysely<Database>,
+  limits: Limits,
+  ownerId: string,
+  file: Pick<AssetTable, "kind" | "media_type" | "size" | "sha256">,
+  now: Date,
+): Promise<string> {
+  await checkHourlyRate(db, "uploads", limits.uploadsPerHour, ownerId, now);
+  const id = newId("ast");
+  await db
+    .insertInto("assets")
+    .values({ id, owner_id: ownerId, question_id: null, ...file, created_at: now.toISOString() })
+    .execute();
+  return id;
+}
 
 /**
  * Checks an upload against what was declared (size, hash, format) and stores it once (spec 6.7).

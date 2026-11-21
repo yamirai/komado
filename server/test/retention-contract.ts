@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, it } from "vitest";
+import { readStored } from "../src/core/assets/lifecycle";
 import { runRetention } from "../src/core/retention";
 import { choiceCard } from "./questions-contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
@@ -49,7 +50,7 @@ export function retentionContract(openDb: OpenDb): void {
       .where("id", "in", [old.id, fresh.id])
       .execute();
     expect(left.map((q) => q.id)).toEqual([fresh.id]);
-    expect(await h.storage.get(`assets/${explainer.id}`)).toBeUndefined();
+    expect(await readStored(h.storage, explainer.id)).toBeUndefined();
 
     h.setNow(days(91));
     const token = await h.signIn("answerer_t");
@@ -81,7 +82,7 @@ export function retentionContract(openDb: OpenDb): void {
       .where("id", "=", abandoned.id)
       .execute();
     expect(asset).toEqual([]);
-    expect(await h.storage.get(`assets/${abandoned.id}`)).toBeUndefined();
+    expect(await readStored(h.storage, abandoned.id)).toBeUndefined();
   });
 
   it("keeps a session that is still valid and an upload younger than a day", async () => {
@@ -96,6 +97,6 @@ export function retentionContract(openDb: OpenDb): void {
       (await h.db.selectFrom("sessions").select("id").where("user_id", "=", who.userId).execute())
         .length,
     ).toBe(1);
-    expect(await h.storage.get(`assets/${recent.id}`)).toBeDefined();
+    expect(await readStored(h.storage, recent.id)).toBeDefined();
   });
 }

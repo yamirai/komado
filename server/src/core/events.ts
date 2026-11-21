@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { type Kysely, sql } from "kysely";
+import { D1_MAX_BOUND_VALUES } from "./db-limits";
 import type { Database } from "./schema";
 
 /** What changed; /sync reads the current state of the entity when it returns the event. */
@@ -16,8 +17,8 @@ export interface EventRow {
   entityId: string;
 }
 
-/** D1 binds at most 100 values per statement; an event row binds four. */
-const ROWS_PER_INSERT = 20;
+/** An event row binds four values. */
+const ROWS_PER_INSERT = Math.floor(D1_MAX_BOUND_VALUES / 4);
 
 /** Records changes, each for the one user who may see it (spec 6.5). */
 export async function emitRows(db: Kysely<Database>, rows: EventRow[], now: string): Promise<void> {

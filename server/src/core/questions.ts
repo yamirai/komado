@@ -8,6 +8,8 @@ import { type EventRow, emitRows, emitToParties } from "./events";
 import { newId } from "./ids";
 import { checkQuestionRate, type Limits } from "./limits";
 import { ProblemError, questionNotFound } from "./problem";
+import { isoBefore } from "./time";
+import { IN_LIST_SIZE } from "./db-limits";
 import { rejectSecrets } from "./secrets";
 import type { Database } from "./schema";
 import { decisionsFor, questionsFor } from "./scope";
@@ -133,16 +135,13 @@ export async function createQuestion(
     .selectFrom("questions")
     .select("id")
     .where("asker_id", "=", askerId)
-    .where("recipient_id", "=", recipientId)
     .where("card_hash", "=", cardHash)
+    .where("recipient_id", "=", recipientId)
     .where("state", "=", "open")
-    .where(
-      "created_at",
-      ">",
-      new Date(clock.getTime() - limits.duplicateWindowSeconds * 1000).toISOString(),
-    )
+    .where("created_at", ">", isoBefore(clock, limits.duplicateWindowSeconds))
     .executeTakeFirst();
   if (duplicate) return duplicate.id;
+  // A merged duplicate does not count against the limits.
   await checkQuestionRate(db, limits, askerId, sessionId, clock);
   const assets = cardAssets(card);
   // Both run at once, but their errors are reported in a fixed order: assets, then the thread.
@@ -333,9 +332,8 @@ export async function deleteQuestions(
   actorId: string | null,
   now: string,
 ): Promise<void> {
-  // D1 binds at most 100 values per statement.
-  for (let i = 0; i < ids.length; i += 50) {
-    const chunk = ids.slice(i, i + 50);
+  for (let i = 0; i < ids.length; i += IN_LIST_SIZE) {
+    const chunk = ids.slice(i, i + IN_LIST_SIZE);
     const parties = await db
       .selectFrom("question_parties")
       .select(["question_id", "user_id"])

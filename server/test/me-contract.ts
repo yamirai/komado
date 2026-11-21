@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, it } from "vitest";
+import { readStored } from "../src/core/assets/lifecycle";
 import type { Schemas } from "../src/core/contract";
 import { newId } from "../src/core/ids";
 import { json, type OpenDb, useHarness } from "./support/harness";
@@ -157,9 +158,9 @@ export function meContract(openDb: OpenDb): void {
       { token, userId: me.userId, handle: "@me_files" },
       "<p>mine</p>",
     );
-    expect(await h.storage.get(`assets/${asset.id}`)).toBeDefined();
+    expect(await readStored(h.storage, asset.id)).toBeDefined();
     await h.call("DELETE", "/v1/me", { token });
-    expect(await h.storage.get(`assets/${asset.id}`)).toBeUndefined();
+    expect(await readStored(h.storage, asset.id)).toBeUndefined();
   });
 
   it("never gives the ID of a deleted account to anyone else (D-062)", async () => {

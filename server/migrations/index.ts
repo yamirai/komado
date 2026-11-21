@@ -203,4 +203,26 @@ export const migrations: Record<string, Migration> = {
       }
     },
   },
+  "0005_rate_and_retention_indexes": {
+    async up(db: Kysely<any>) {
+      // Rate limits and duplicate merging count recent rows per user; retention finds old rows.
+      const indexes: [string, string, string[]][] = [
+        ["questions_asker_created", "questions", ["asker_id", "created_at"]],
+        ["questions_asker_hash", "questions", ["asker_id", "card_hash"]],
+        ["questions_updated", "questions", ["updated_at"]],
+        ["decisions_decider_decided", "decisions", ["decided_by", "decided_at"]],
+        ["assets_owner_created", "assets", ["owner_id", "created_at"]],
+        ["assets_created", "assets", ["created_at"]],
+        ["threads_updated", "threads", ["updated_at"]],
+        ["sessions_refresh_expires", "sessions", ["refresh_expires_at"]],
+        ["invites_expires", "invites", ["expires_at"]],
+        ["events_created", "events", ["created_at"]],
+      ];
+      for (const [name, table, columns] of indexes) {
+        await db.schema.createIndex(name).on(table).columns(columns).execute();
+      }
+      // Covered by questions_asker_created.
+      await db.schema.dropIndex("questions_asker").execute();
+    },
+  },
 };

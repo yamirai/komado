@@ -6,8 +6,6 @@ import {
 } from "@komado/spec/validators";
 import { Hono } from "hono";
 import { answerQuestion } from "../answers";
-import { checkAnswerRate } from "../limits";
-import { rejectSecrets } from "../secrets";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { transition } from "../transitions";
 import { createQuestion, loadDecision, loadQuestion, loadQuestionDetail } from "../questions";
@@ -34,9 +32,13 @@ export function questionRoutes(deps: AppDeps) {
     .post("/:id/answer", async (c) => {
       const body = await readBody(c, validateAnswerRequest);
       const id = c.req.param("id");
-      rejectSecrets(body.note);
-      await checkAnswerRate(db, deps.limits, c.var.user.id, clock());
-      await answerQuestion(db, id, c.var.user.id, body, clock().toISOString());
+      await answerQuestion(db, {
+        questionId: id,
+        userId: c.var.user.id,
+        answer: body,
+        now: clock(),
+        limits: deps.limits,
+      });
       return c.json(await loadDecision(db, id, c.var.user.id));
     })
     .post("/:id/cancel", async (c) => {

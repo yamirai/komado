@@ -3,6 +3,8 @@ import type { Kysely } from "kysely";
 import type { Schemas } from "./contract";
 import { emitToParties } from "./events";
 import { newId } from "./ids";
+import { checkHourlyRate, type Limits } from "./limits";
+import { rejectSecrets } from "./secrets";
 import { ProblemError } from "./problem";
 import type { Database } from "./schema";
 import { allows, transition, undoTransition } from "./transitions";
@@ -36,11 +38,15 @@ function checkAnswer(card: QuestionCard, answer: AnswerRequest): void {
  */
 export async function answerQuestion(
   db: Kysely<Database>,
-  questionId: string,
-  userId: string,
-  answer: AnswerRequest,
-  now: string,
+  {
+    questionId,
+    userId,
+    answer,
+    now: clock,
+    limits,
+  }: { questionId: string; userId: string; answer: AnswerRequest; now: Date; limits: Limits },
 ): Promise<void> {
+  const now = clock.toISOString();
   const current = await db
     .selectFrom("questions")
     .select(["card", "state"])
@@ -51,6 +57,8 @@ export async function answerQuestion(
   // (spec 4) and an invalid one leaves the question as it was.
   if (current && allows("answer", current.state)) {
     checkAnswer(JSON.parse(current.card) as QuestionCard, answer);
+    rejectSecrets(answer.note);
+    await checkHourlyRate(db, "answers", limits.answersPerHour, userId, clock);
   }
 
   const before = await transition(db, {

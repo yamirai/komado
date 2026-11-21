@@ -3,12 +3,10 @@ import { validateCreateAssetRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
 import { createMiddleware } from "hono/factory";
 import type { Selectable } from "kysely";
-import { readStored, storeUpload } from "../assets/lifecycle";
+import { createAsset, readStored, storeUpload } from "../assets/lifecycle";
 import { signedContentUrl, verifySignature } from "../assets/signing";
 import type { Schemas } from "../contract";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
-import { newId } from "../ids";
-import { checkUploadRate } from "../limits";
 import { ProblemError } from "../problem";
 import type { AssetTable } from "../schema";
 import { assetsFor } from "../scope";
@@ -92,21 +90,13 @@ export function assetRoutes(deps: AppDeps) {
     .use(...requireMember(deps))
     .post("/", async (c) => {
       const body = await readBody(c, validateCreateAssetRequest);
-      await checkUploadRate(db, deps.limits, c.var.user.id, clock());
-      const id = newId("ast");
-      await db
-        .insertInto("assets")
-        .values({
-          id,
-          owner_id: c.var.user.id,
-          question_id: null,
-          kind: body.kind,
-          media_type: body.mediaType,
-          size: body.size,
-          sha256: body.sha256,
-          created_at: clock().toISOString(),
-        })
-        .execute();
+      const id = await createAsset(
+        db,
+        deps.limits,
+        c.var.user.id,
+        { kind: body.kind, media_type: body.mediaType, size: body.size, sha256: body.sha256 },
+        clock(),
+      );
       const { url, expiresAt } = await sign(c.req.url, "PUT", id);
       const asset = toAssetRef({
         id,

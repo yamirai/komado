@@ -2,8 +2,10 @@
 import type { Kysely } from "kysely";
 import { deleteStoredFiles } from "./assets/lifecycle";
 import type { AssetStorage } from "./assets/storage";
+import { IN_LIST_SIZE } from "./db-limits";
 import { deleteQuestions } from "./questions";
 import type { Database } from "./schema";
+import { isoBefore } from "./time";
 
 export interface RetentionDeps {
   db: Kysely<Database>;
@@ -17,9 +19,24 @@ export interface RetentionResult {
   assets: number;
 }
 
-/** D1 binds at most 100 values per statement. */
-const CHUNK = 50;
-const DAY = 24 * 60 * 60 * 1000;
+const DAY = 24 * 60 * 60;
+
+/** Handles IDs in batches until the query finds no more; returns how many were handled. */
+/** Batches per drain in one run; a larger backlog continues the next day within platform limits. */
+const MAX_BATCHES = 20;
+
+async function drain(select: () => Promise<string[]>, handle: (ids: string[]) => Promise<void>) {
+  let total = 0;
+  for (
+    let batch = 0, ids = await select();
+    ids.length > 0 && batch < MAX_BATCHES;
+    batch++, ids = await select()
+  ) {
+    await handle(ids);
+    total += ids.length;
+  }
+  return total;
+}
 
 /**
  * The daily run (D-066): deletes posts past the retention period with their files, telling the
@@ -29,53 +46,11 @@ export async function runRetention(
   { db, storage, retentionDays }: RetentionDeps,
   now: Date,
 ): Promise<RetentionResult> {
-  const cutoff = new Date(now.getTime() - retentionDays * DAY).toISOString();
+  const cutoff = isoBefore(now, retentionDays * DAY);
   const iso = now.toISOString();
-  let questions = 0;
   let assets = 0;
 
-  for (;;) {
-    const ids = (
-      await db
-        .selectFrom("questions")
-        .select("id")
-        .where("updated_at", "<", cutoff)
-        .limit(CHUNK)
-        .execute()
-    ).map((q) => q.id);
-    if (ids.length === 0) break;
-    const files = await db
-      .selectFrom("assets")
-      .select("id")
-      .where("question_id", "in", ids)
-      .execute();
-    // Files first: their rows go with the questions, and the next run must still find them.
-    await deleteStoredFiles(
-      storage,
-      files.map((f) => f.id),
-    );
-    await deleteQuestions(db, ids, null, iso);
-    questions += ids.length;
-    assets += files.length;
-  }
-
-  // Uploads never attached to a question within a day are abandoned.
-  for (;;) {
-    const ids = (
-      await db
-        .selectFrom("assets")
-        .select("id")
-        .where("question_id", "is", null)
-        .where("created_at", "<", new Date(now.getTime() - DAY).toISOString())
-        .limit(CHUNK)
-        .execute()
-    ).map((a) => a.id);
-    if (ids.length === 0) break;
-    await deleteStoredFiles(storage, ids);
-    await db.deleteFrom("assets").where("id", "in", ids).execute();
-    assets += ids.length;
-  }
-
+  // Bounded deletes first, so they run even when a large backlog of posts stops the run early.
   await db
     .deleteFrom("threads")
     .where("updated_at", "<", cutoff)
@@ -92,5 +67,50 @@ export async function runRetention(
   await db.deleteFrom("sessions").where("refresh_expires_at", "<", iso).execute();
   await db.deleteFrom("invites").where("expires_at", "<", iso).execute();
   await db.deleteFrom("events").where("created_at", "<", cutoff).execute();
+
+  const questions = await drain(
+    async () =>
+      (
+        await db
+          .selectFrom("questions")
+          .select("id")
+          .where("updated_at", "<", cutoff)
+          .limit(IN_LIST_SIZE)
+          .execute()
+      ).map((q) => q.id),
+    async (ids) => {
+      const files = await db
+        .selectFrom("assets")
+        .select("id")
+        .where("question_id", "in", ids)
+        .execute();
+      // Files first: their rows go with the questions, and the next run must still find them.
+      await deleteStoredFiles(
+        storage,
+        files.map((f) => f.id),
+      );
+      await deleteQuestions(db, ids, null, iso);
+      assets += files.length;
+    },
+  );
+
+  // Uploads never attached to a question within a day are abandoned.
+  assets += await drain(
+    async () =>
+      (
+        await db
+          .selectFrom("assets")
+          .select("id")
+          .where("question_id", "is", null)
+          .where("created_at", "<", isoBefore(now, DAY))
+          .limit(IN_LIST_SIZE)
+          .execute()
+      ).map((a) => a.id),
+    async (ids) => {
+      await deleteStoredFiles(storage, ids);
+      await db.deleteFrom("assets").where("id", "in", ids).execute();
+    },
+  );
+
   return { questions, assets };
 }
