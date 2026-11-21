@@ -31,7 +31,11 @@ final class InboxModel {
     var decisions: [Decision] { Inbox.decisions(allDecisions, matching: decisionSearch) }
 
     func showStored() async {
-        guard let me = account.me?.userId else { return }
+        guard let me = account.me?.userId else {
+            // Signed out: nothing from the previous sign-in stays on screen.
+            (toYou, fromYou, allDecisions, incomingRequests, selection) = ([], [], [], 0, nil)
+            return
+        }
         let questions = await account.store.questions()
         toYou = Inbox.toYou(questions, me: me)
         fromYou = Inbox.fromYou(questions, me: me)

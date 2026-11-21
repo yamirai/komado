@@ -21,7 +21,7 @@ final class AccountModel {
     /// What the app knows from the server; kept in memory until the encrypted cache is settled (D-069).
     private(set) var store = MemoryLocalStore()
     private(set) var sync: SyncEngine?
-    /// Counts successful sync rounds, so open windows reread the store after each.
+    /// Changes after each successful sync round and at sign-out, so open windows reread the store.
     private(set) var syncRevision = 0
     private(set) var lastSyncedAt: Date?
     /// The signed-in user, as /me last returned it.
@@ -117,6 +117,8 @@ final class AccountModel {
         sync = nil
         store = MemoryLocalStore()
         me = nil
+        lastSyncedAt = nil
+        syncRevision += 1
         try? await session.signOut()
         step = .signIn
     }

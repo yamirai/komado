@@ -32,6 +32,7 @@ final class ConnectionsModel {
     var syncRevision: Int { account.syncRevision }
 
     func showStored() async {
+        if account.me == nil { (invite, inviteImage) = (nil, nil) }
         connections = await account.store.connections().sorted { $0.user.handle < $1.user.handle }
     }
 
