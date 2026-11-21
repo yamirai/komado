@@ -69,7 +69,7 @@
 - **D-050** (2026-11-21, Accepted) Run CI on GitHub Actions, with macOS runners for the app
 - **D-051** (2026-11-21, Superseded by D-052) Connect Kysely to D1 with `kysely-d1` and to PGlite with `kysely-pglite-dialect`, and keep Vitest on 4.x, the range `@cloudflare/vitest-pool-workers` supports
 - **D-052** (2026-11-21, Proposed) Connect Kysely to D1 with `kysely-d1` and to PGlite with `kysely-pglite-dialect`, and test the Workers side with `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers` of D-040) on Vitest 5
-- **D-053** (2026-11-21, Proposed) Resource IDs are a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`) followed by a ULID; a user's ID is `@` and 3 to 30 lowercase letters, digits or `_`
+- **D-053** (2026-11-21, Superseded by D-063) Resource IDs are a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`) followed by a ULID; a user's ID is `@` and 3 to 30 lowercase letters, digits or `_`
 - **D-054** (2026-11-21, Proposed) API paths start with the major version (`/v1`); `/.well-known/komado` stays unversioned and lists the supported versions
 - **D-055** (2026-11-21, Proposed) `spec/main.tsp` defines the detailed request and response shapes, including the `/sync` event types and the field length limits
 - **D-056** (2026-11-21, Proposed) Generate the TypeScript types in the spec package (`spec/generated/typescript`) with openapi-typescript on TypeScript 5.9, which still has the JavaScript compiler API that TypeScript 7 lacks, and import them in the server as `@komado/spec/api`; keep the Swift shared libraries in `app/Package.swift` under `app/Sources/<name>`
@@ -79,3 +79,4 @@
 - **D-060** (2026-11-21, Proposed) Deleting an account deletes the questions the user sent (with their threads), connections, sessions, invites, assets and events; questions sent to the user stay with the recipient cleared and shown as an invalid recipient; decisions the user recorded stay in the asker's decision log with the decider and the note cleared
 - **D-061** (2026-11-21, Proposed) Invite tokens expire after 7 days and are deleted once used; the invite link is `komado://invite?token=<token>&server=<origin>` so the app also learns the server; both sides need an ID before they can connect, because connections show the other user by ID
 - **D-062** (2026-11-21, Proposed) The ID of a deleted account is kept in `retired_handles` and can never be set again, so nobody can take over an ID that askers or `.komado.toml` still point to
+- **D-063** (2026-11-21, Proposed) Resource IDs are a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`, and `ses_` for server-side sessions) followed by a ULID; a user's ID is `@` and 3 to 30 lowercase letters, digits or `_`

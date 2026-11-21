@@ -294,7 +294,7 @@ Added to make the design document work:
 - **Who can read**: a question, its answers, clarification requests, decision and attachments can be read only by the question's parties (asker, recipient, people it was forwarded to). Queries are built only through functions that take the signed-in user as an argument, and tests confirm that non-parties cannot read.
 - **Decision log**: stores the chosen option, the note, who decided, the time, the answer route (`via`) and the question card as of the decision. Who decided is recorded as the user the server verified.
 - **`events`**: `/sync` returns only the events visible to each party.
-- **IDs**: a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`) followed by a ULID.
+- **IDs**: a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`, and `ses_` for sessions used only inside the server) followed by a ULID.
 
 ### 6.6 Retention (komado.dev)
 
