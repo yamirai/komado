@@ -44,8 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         account.notifyClaudeAnswer = { notifications.postClaudeAnswer($0, label: $1) }
         let account = account
         notifications.undoAnswer = { id in
-            guard await account.answers?.undo(id) == true else { return }
-            await account.updateUnansweredCount()
+            guard await account.undoAnswer(id) else { return }
             inbox.reveal(id, in: .toYou)
         }
         let integration = integration

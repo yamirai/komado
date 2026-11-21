@@ -32,7 +32,7 @@ struct DecisionBar: View {
 
     private var decisionBody: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.shownDraft?.questionID == open.questionID {
+            if model.isShowingDraft(for: open.questionID) {
                 HStack {
                     Label("Claude drafted this answer.", systemImage: "pencil.and.outline")
                     Spacer()
@@ -62,7 +62,7 @@ struct DecisionBar: View {
                 }
                 Spacer()
                 Button(
-                    model.shownDraft?.questionID == open.questionID
+                    model.isShowingDraft(for: open.questionID, unchanged: true)
                         ? String(localized: "Send as is")
                         : AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)
                 ) {

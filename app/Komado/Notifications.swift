@@ -28,9 +28,10 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     func postClaudeAnswer(_ question: Question, label: String) {
         let content = UNMutableNotificationContent()
         content.title = String(localized: "Claude is answering \(question.card.title)")
-        content.body = String(localized: "\(label). It is sent in 10 seconds.")
+        content.body = String(localized: "\(label). It is sent in \(AnswerQueue.undoWindow.components.seconds) seconds.")
         content.categoryIdentifier = Self.claudeAnswerCategory
-        let id = "claude-answer-\(question.id)"
+        // Unique per answer, so taking an earlier one down never removes a newer one's Undo.
+        let id = "claude-answer-\(question.id)-\(UUID().uuidString)"
         add(content, id: id, opening: question.id, in: .toYou)
         Task {
             try? await Task.sleep(for: AnswerQueue.undoWindow)

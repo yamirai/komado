@@ -29,6 +29,13 @@ final class AccountModel {
     private(set) var answers: AnswerQueue?
     /// Answers Claude drafted for this user to confirm (spec 8.6).
     private(set) var claudeDrafts: ClaudeDrafts?
+    /// Takes back an answer still in its undo window; true when it had not been sent.
+    func undoAnswer(_ questionID: String) async -> Bool {
+        guard await answers?.undo(questionID) == true else { return false }
+        await updateUnansweredCount()
+        return true
+    }
+
     /// Changed when a draft is saved or removed, so the inbox shows it.
     var draftsChanged = 0
     /// Answers and requests handed to Claude Code sessions, for the signed-in user.

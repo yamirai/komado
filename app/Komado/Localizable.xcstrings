@@ -101,12 +101,12 @@
         }
       }
     },
-    "%@. It is sent in 10 seconds.": {
+    "%@. It is sent in %lld seconds.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@。10 秒後に送ります。"
+            "value": "%1$@。%2$lld 秒後に送ります。"
           }
         }
       }

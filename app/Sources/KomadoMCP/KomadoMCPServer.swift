@@ -51,7 +51,10 @@ public enum KomadoMCPServer {
     static let answer = Tool(
         name: "komado_answer",
         description: """
-            Answer a question waiting for the user's decision, only when the user tells you to send it and             with the choice they made: optionId for a choice card, done for a task, a note for an open             question (a note may go with any). komado sends it after 10 seconds, during which the user can             undo it from the notification. With draft: true it is saved for the user to confirm in the \
+            Answer a question waiting for the user's decision, only when the user tells you to send it and \
+            with the choice they made: optionId for a choice card, nothing more for a task, a note for an \
+            open question (a note may go with any). komado sends it after 10 seconds, during which the user \
+            can undo it from the notification. With draft: true it is saved for the user to confirm in the \
             komado app instead. Never answer on your own.
             """,
         inputSchema: .object([
@@ -206,7 +209,10 @@ public enum KomadoMCPServer {
                 for key in ["optionId", "note"] {
                     if let value = arguments[key]?.stringValue { params[key] = .string(value) }
                 }
-                if let draft = arguments["draft"]?.boolValue { params["draft"] = .bool(draft) }
+                if let draft = arguments["draft"] {
+                    guard let flag = draft.boolValue else { return failure("draft must be true or false.") }
+                    params["draft"] = .bool(flag)
+                }
                 return try callText("answer", params, connection)
             case cancel.name:
                 guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }

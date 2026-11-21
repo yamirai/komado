@@ -189,8 +189,6 @@ struct BridgeMethods {
         return SearchReport.render(decisions: decisions, suggestions: Array(ranked.prefix(5)))
     }
 
-    /// A clarification request on a question waiting for the user, or a supplement on one of the
-    /// user's own (spec 8.1 komado_reply); the server tells which from who sends it.
     /// An answer the user told Claude to send (spec 8.6): it waits out the undo window like one
     /// decided in the app, and the notification can take it back.
     private func answer(_ params: JSONValue?) async throws -> String {
@@ -198,6 +196,8 @@ struct BridgeMethods {
             throw Self.signInFirst
         }
         guard let id = params?["questionId"]?.stringValue else { throw BridgeError.invalidParams }
+        // Anything but a plain true or false is refused, so a draft is never sent by mistake.
+        if let flag = params?["draft"], flag.boolValue == nil { throw BridgeError.invalidParams }
         let asDraft = params?["draft"]?.boolValue == true
         guard let question = Inbox.toYou(await account.store.questions(), me: me).first(where: { $0.id == id }),
             !(await answers.pendingIDs.contains(id))
@@ -223,12 +223,21 @@ struct BridgeMethods {
             account.draftsChanged += 1
             return "Saved \"\(label)\" on \(id) as a draft. The user confirms, changes or discards it in the komado app."
         }
-        await answers.submit(draft)
+        let saved = await answers.submit(draft)
+        // The answer replaces any draft for the question.
+        if drafts.draft(for: id) != nil {
+            try? drafts.remove(id)
+            account.draftsChanged += 1
+        }
         account.notifyClaudeAnswer(question, label)
         await account.updateUnansweredCount()
-        return "Sending \"\(label)\" on \(id) in 10 seconds. The user can undo it from the notification."
+        let seconds = AnswerQueue.undoWindow.components.seconds
+        return "Sending \"\(label)\" on \(id) in \(seconds) seconds. The user can undo it from the notification."
+            + (saved ? "" : " It could not be saved on this Mac, so it is lost if komado quits before then.")
     }
 
+    /// A clarification request on a question waiting for the user, or a supplement on one of the
+    /// user's own (spec 8.1 komado_reply); the server tells which from who sends it.
     private func reply(_ params: JSONValue?) async throws -> String {
         guard account.me != nil else { throw Self.signInFirst }
         guard let id = params?["questionId"]?.stringValue, let body = params?["body"]?.stringValue,

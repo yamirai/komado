@@ -190,6 +190,6 @@ private func draft() -> AnswerDraft {
     try drafts.save(second)
     #expect(drafts.all() == [second])
     #expect(drafts.draft(for: "q")?.note == "why")
-    try drafts.remove("q")
+    try drafts.removeAll { $0.version != 4 }
     #expect(drafts.all().isEmpty)
 }

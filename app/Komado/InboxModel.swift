@@ -43,9 +43,12 @@ final class InboxModel {
             chosenOptionID = nil
             sample = nil
             note = ""
+            editedDraft = nil
             showDraft()
         }
     }
+    /// The question whose draft the user chose to edit; its draft does not fill the bar again.
+    private var editedDraft: String?
     /// Questions with an answer Claude drafted (spec 7.1).
     private(set) var draftIDs: Set<String> = []
     /// Claude's draft in the decision bar, until the user edits, sends or discards it (spec 7.1).
@@ -159,14 +162,27 @@ final class InboxModel {
     }
 
     /// Reads which questions have a draft; one that arrives for the open card, still untouched,
-    /// fills the decision bar.
+    /// fills the decision bar. A draft for a question no longer waiting, or changed since it was
+    /// drafted, is dropped.
     func refreshDrafts() {
+        if let drafts = account.claudeDrafts {
+            try? drafts.removeAll { draft in
+                guard let question = questionsByID[draft.questionID] else { return false }
+                return !toYou.contains { $0.id == question.id } || Int(question.version) != draft.version
+            }
+        }
         draftIDs = Set((account.claudeDrafts?.all() ?? []).map(\.questionID))
         if shownDraft == nil, chosenOptionID == nil, note.isEmpty { showDraft() }
     }
 
+    /// Whether Claude's draft for this card is in the bar, and still as Claude wrote it.
+    func isShowingDraft(for questionID: String, unchanged: Bool = false) -> Bool {
+        guard let shownDraft, shownDraft.questionID == questionID else { return false }
+        return !unchanged || (shownDraft.optionID == chosenOptionID && (shownDraft.note ?? "") == note)
+    }
+
     private func showDraft() {
-        guard let selection, let draft = account.claudeDrafts?.draft(for: selection) else {
+        guard let selection, selection != editedDraft, let draft = account.claudeDrafts?.draft(for: selection) else {
             shownDraft = nil
             return
         }
@@ -177,6 +193,7 @@ final class InboxModel {
 
     /// Keeps the draft's content in the bar for the user to change; what is sent is theirs.
     func editDraft() {
+        editedDraft = shownDraft?.questionID
         shownDraft = nil
     }
 
@@ -204,14 +221,13 @@ final class InboxModel {
     func draft(for open: OpenCard) -> AnswerDraft? {
         guard let version = open.answerableVersion else { return nil }
         // Claude's draft sent as it is keeps its route; anything the user changed is their own answer.
-        let asDrafted = shownDraft.map { $0.questionID == open.questionID && $0.optionID == chosenOptionID && ($0.note ?? "") == note }
         return AnswerDraft(
             questionID: open.questionID,
             version: version,
             card: open.card,
             optionID: chosenOptionID,
             note: note,
-            via: asDrafted == true ? .claudeDraft : .app
+            via: isShowingDraft(for: open.questionID, unchanged: true) ? .claudeDraft : .app
         )
     }
 
@@ -241,8 +257,7 @@ final class InboxModel {
         guard let submitted else { return }
         undoable.removeLast()
         // Too late when sending has already begun; the bar just goes away.
-        guard await account.answers?.undo(submitted.draft.questionID) == true else { return }
-        await account.updateUnansweredCount()
+        guard await account.undoAnswer(submitted.draft.questionID) else { return }
         section = .toYou
         selection = submitted.draft.questionID
         chosenOptionID = submitted.draft.optionID
