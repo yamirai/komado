@@ -11,6 +11,14 @@ struct SideWindowView: View {
             Text("Side window").font(.title2)
             Text("A Claude Code session in ~/.komado checks the questions sent to you every ten minutes and sums each up in one line. It can only read; it answers only when you tell it to, and Claude Code asks you first.")
                 .fixedSize(horizontal: false, vertical: true)
+            switch model.state {
+            case .notOpened:
+                EmptyView()
+            case .running(let expires):
+                Label("Watching until about \(expires.formatted(date: .abbreviated, time: .shortened)).", systemImage: "eye")
+            case .stopped:
+                Label("The side window has stopped.", systemImage: "eye.slash").foregroundStyle(.orange)
+            }
             Button("Open the side window") { Task { await model.open() } }
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.isOpening)

@@ -179,6 +179,8 @@ public enum KomadoMCPServer {
             case inbox.name:
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
+                // Lets the app tell the side window's calls, its sign of life, from others.
+                params["directory"] = .string(context.workingDirectory.standardizedFileURL.path)
                 return try callText("inbox", params, connection)
             case cancel.name:
                 guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }

@@ -1679,6 +1679,16 @@
         }
       }
     },
+    "The side window has stopped.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓が止まっています。"
+          }
+        }
+      }
+    },
     "The side window started. Open it in Terminal with %@, then paste %@, which is on the clipboard.": {
       "localizations": {
         "ja": {
@@ -1995,6 +2005,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "回答待ち"
+          }
+        }
+      }
+    },
+    "Watching until about %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ごろまで見守ります。"
           }
         }
       }

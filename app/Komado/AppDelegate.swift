@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { await integration.watch() }
+        Task { await sideWindow.watch() }
         let methods = BridgeMethods(account: account)
         let bridge = BridgeServer(socket: KomadoHome().socket, verifier: CodeSignaturePeerVerifier()) { request in
             await methods.handle(request)

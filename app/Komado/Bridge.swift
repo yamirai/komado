@@ -52,6 +52,7 @@ struct BridgeMethods {
         case "cancel":
             return .string(try await cancel(request.params))
         case "inbox":
+            SideWindowWatch.recordInboxCall(from: request.params?["directory"]?.stringValue, home: KomadoHome(), at: Date())
             return .string(try await inbox(request.params))
         case "search":
             return .string(try await search(request.params))
