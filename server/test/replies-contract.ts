@@ -34,7 +34,7 @@ export function repliesContract(openDb: OpenDb): void {
     h.call("POST", `/v1/questions/${id}/replies`, { token: who.token, body });
 
   it("puts a question on hold for a clarification and back with a supplement", async () => {
-    const question = await ask(h, asker, choiceCard(answerer.handle));
+    const question = await ask(h, asker, choiceCard(answerer.handle, { title: "r1 replies" }));
 
     const asked = await reply(question.id, answerer, {
       version: 1,
@@ -78,7 +78,7 @@ export function repliesContract(openDb: OpenDb): void {
   });
 
   it("allows each reply only to its side, in its state, and hides the question from others", async () => {
-    const question = await ask(h, asker, choiceCard(answerer.handle));
+    const question = await ask(h, asker, choiceCard(answerer.handle, { title: "r2 replies" }));
     // Only the recipient asks for clarification, and only the asker supplements a held question.
     expect((await reply(question.id, asker, { version: 1, body: "More context" })).status).toBe(
       409,
@@ -92,7 +92,7 @@ export function repliesContract(openDb: OpenDb): void {
     expect(stale.status).toBe(409);
     expect(await stale.json()).toMatchObject({ code: "version_conflict" });
 
-    const decided = await ask(h, asker, choiceCard(answerer.handle));
+    const decided = await ask(h, asker, choiceCard(answerer.handle, { title: "r3 replies" }));
     await h.call("POST", `/v1/questions/${decided.id}/answer`, {
       token: answerer.token,
       body: { version: 1, optionId: "A", via: "app" },
@@ -103,7 +103,7 @@ export function repliesContract(openDb: OpenDb): void {
   });
 
   it("refuses secrets and keeps no reply after its question is gone", async () => {
-    const question = await ask(h, asker, choiceCard(answerer.handle));
+    const question = await ask(h, asker, choiceCard(answerer.handle, { title: "r4 replies" }));
     const secret = await reply(question.id, answerer, {
       version: 1,
       body: `token ghp_${"a".repeat(36)}`,
