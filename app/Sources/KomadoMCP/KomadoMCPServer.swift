@@ -132,7 +132,7 @@ public enum KomadoMCPServer {
             Send a decision you need from a person to their komado inbox and return the question ID at once; \
             the answer arrives later (check with komado_status). The card is a komado question card: kind \
             (choice, task or open), thread {title, step?}, title, summary, to (the recipient's @ID), urgency \
-            (blocking, soon or whenever), and optionally priorDecisions, constraints, options (2 to 4 for choice: \
+            (blocking, soon or whenever; leave `to` out to ask the first suggested recipient), and optionally priorDecisions, constraints, options (2 to 4 for choice: \
             id, label, tradeoff, recommended, recommendReason, image, html), explainer, evidence and links. Where \
             an image or HTML goes, give {"path": "<file>"} and komado uploads the file.
             """,
@@ -158,7 +158,8 @@ public enum KomadoMCPServer {
                 guard let id = result["questionId"]?.stringValue else {
                     return failure("komado did not return a question ID.")
                 }
-                return .init(content: [text("Sent. Question ID: \(id). It waits for an answer; check it with komado_status.")], isError: false)
+                let note = result["note"]?.stringValue.map { $0.isEmpty ? "" : " " + $0 } ?? ""
+                return .init(content: [text("Sent. Question ID: \(id).\(note) It waits for an answer; check it with komado_status.")], isError: false)
             case status.name:
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }

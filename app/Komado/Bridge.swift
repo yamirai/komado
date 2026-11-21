@@ -31,18 +31,23 @@ struct BridgeMethods {
         switch request.method {
         case "ask":
             guard account.me?.handle != nil else { throw Self.signInFirst }
-            guard let card = request.params?["card"], let directory = request.params?["directory"]?.stringValue,
+            guard var card = request.params?["card"]?.objectValue, let directory = request.params?["directory"]?.stringValue,
                 directory.hasPrefix("/")
             else { throw BridgeError.invalidParams }
+            let recipient = try await recipient(for: card, directory: directory)
+            card["to"] = .string(recipient.person.handle)
             let question = try await QuestionSender(client: account.session.client).send(
-                card: card,
+                card: .object(card),
                 sessionID: request.params?["sessionId"]?.stringValue,
                 directory: URL(fileURLWithPath: directory, isDirectory: true)
             )
             // Kept at once, so "From you" and an immediate komado_status show it before the next sync.
             await account.store.remember(question)
             account.syncSoon()
-            return .object(["questionId": .string(question.id)])
+            var notes: [String] = []
+            if recipient.chosen { notes.append("Asking \(recipient.person.handle), the first suggestion.") }
+            if recipient.person.away { notes.append("\(recipient.person.handle) is away and may answer later.") }
+            return .object(["questionId": .string(question.id), "note": .string(notes.joined(separator: " "))])
         case "status":
             return .string(try await status(request.params))
         case "cancel":
@@ -121,6 +126,36 @@ struct BridgeMethods {
             throw BridgeError(code: "not_found", message: "No question waiting for you has this ID.")
         }
         return InboxReport.detail(question)
+    }
+
+    /// The card's recipient checked against the user's connections, or the first suggestion when the
+    /// card names nobody (spec 8.2).
+    private func recipient(
+        for card: [String: JSONValue],
+        directory: String
+    ) async throws -> (person: Components.Schemas.UserSummary, chosen: Bool) {
+        guard let me = account.me?.userId else { throw Self.signInFirst }
+        let people = Inbox.connectedPeople(await account.store.connections(), excluding: [me])
+        let suggestions = RecipientSuggestions.rank(
+            threadID: card["thread"]?["id"]?.stringValue,
+            topic: nil,
+            audience: ProjectAudience.load(from: URL(fileURLWithPath: directory, isDirectory: true)),
+            sent: await account.store.questions().filter { $0.asker.userId == me },
+            favorites: Favorites().userIDs,
+            connections: people,
+            now: Date()
+        )
+        switch RecipientCheck.resolve(card["to"]?.stringValue, connections: people, suggestions: suggestions) {
+        case .send(let person, let chosen):
+            return (person, chosen)
+        case .nobody:
+            throw BridgeError(code: "no_recipient", message: "Name a recipient: you have no connections in komado yet.")
+        case .unknown(let named, let close):
+            let hint = close.isEmpty
+                ? (suggestions.first.map { " Suggested: \($0.handle)." } ?? "")
+                : " Close matches: \(close.map(\.handle).joined(separator: ", "))."
+            throw BridgeError(code: "recipient_not_connected", message: "\(named) is not one of your connections.\(hint)")
+        }
     }
 
     /// Past decisions and recipient suggestions for Claude (spec 8.1 komado_search, 8.2).
