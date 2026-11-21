@@ -7,6 +7,7 @@ let package = Package(
     platforms: [.macOS(.v14)],
     products: [
         .library(name: "KomadoAPI", targets: ["KomadoAPI"]),
+        .library(name: "KomadoCore", targets: ["KomadoCore"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.14.4"),
@@ -23,6 +24,9 @@ let package = Package(
             ],
             plugins: [.plugin(name: "OpenAPIGenerator", package: "swift-openapi-generator")]
         ),
+        // The app's logic, kept out of the app target so that `swift test` covers it (D-043).
+        .target(name: "KomadoCore", dependencies: ["KomadoAPI"]),
         .testTarget(name: "KomadoAPITests", dependencies: ["KomadoAPI"]),
+        .testTarget(name: "KomadoCoreTests", dependencies: ["KomadoCore"]),
     ]
 )

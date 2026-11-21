@@ -5,3 +5,5 @@ node_modules/
 .wrangler/
 .build/
 .swiftpm/
+/app/Komado.xcodeproj/
+/app/Komado/Info.plist

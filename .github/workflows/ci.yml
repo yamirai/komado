@@ -103,6 +103,12 @@ jobs:
           key: swiftpm-deps-${{ runner.os }}-${{ hashFiles('app/Package.resolved') }}
       # Builds the client generated from spec/generated/openapi.yaml, so a contract mismatch fails here.
       - run: swift test
+      # The app shell is generated from project.yml (D-043); package plugins run without the GUI prompt.
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: >-
+          xcodebuild -project Komado.xcodeproj -scheme Komado -destination 'platform=macOS'
+          -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build
 
   # The single required check: passes when every job that ran passed (skipped areas count as passed).
   ci-ok:
