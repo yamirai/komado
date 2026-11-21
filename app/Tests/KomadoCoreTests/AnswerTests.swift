@@ -173,3 +173,11 @@ private func draft() -> AnswerDraft {
     #expect(calls.value == 1)
     #expect(outcomes.value == [.refused(.other)])
 }
+
+@Test func recordsThatClaudeSentTheAnswerAndReadsOlderSavedOnesAsFromTheApp() throws {
+    let sent = try #require(AnswerDraft(questionID: "q", version: 3, card: choice, optionID: "files", note: "", via: .claudeSession))
+    let decoded = try JSONDecoder().decode(AnswerDraft.self, from: JSONEncoder().encode(sent))
+    #expect(decoded.via == .claudeSession)
+    let older = Data(#"{"questionID":"q","version":3,"optionID":"files"}"#.utf8)
+    #expect(try JSONDecoder().decode(AnswerDraft.self, from: older).via == .app)
+}

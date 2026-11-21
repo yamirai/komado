@@ -41,6 +41,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let sideWindow = sideWindow
         sideWindow.notify = { notifications.postSideWindow($0) }
         notifications.openSideWindow = { sideWindow.reveal() }
+        account.notifyClaudeAnswer = { notifications.postClaudeAnswer($0, label: $1) }
+        let account = account
+        notifications.undoAnswer = { id in
+            guard await account.answers?.undo(id) == true else { return }
+            await account.updateUnansweredCount()
+            inbox.reveal(id, in: .toYou)
+        }
         let integration = integration
         account.onSignedIn = { integration.offerOnce() }
         account.requestNotificationPermission = { notifications.requestPermission() }

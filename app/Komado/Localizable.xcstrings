@@ -101,6 +101,16 @@
         }
       }
     },
+    "%@. It is sent in 10 seconds.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@。10 秒後に送ります。"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "ja": {
@@ -535,6 +545,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code の利用者の設定"
+          }
+        }
+      }
+    },
+    "Claude is answering %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude が「%@」に回答します"
           }
         }
       }

@@ -48,6 +48,8 @@ final class AccountModel {
     var onSignedIn: @MainActor () -> Void = {}
     /// Tells the user an answer is waiting for a Claude Code session that seems closed (spec 8.4).
     var notifyStranded: @MainActor ([Question]) -> Void = { _ in }
+    /// Tells the user Claude is sending an answer, which they can undo for ten seconds (spec 8.6).
+    var notifyClaudeAnswer: @MainActor (Question, String) -> Void = { _, _ in }
     /// Posts a notification for each question that has just arrived.
     var notify: @MainActor ([Question]) -> Void = { _ in }
     /// Asks macOS to allow notifications, once there is a signed-in user to notify.

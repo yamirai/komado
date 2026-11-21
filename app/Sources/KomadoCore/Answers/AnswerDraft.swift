@@ -11,8 +11,17 @@ public struct AnswerDraft: Codable, Equatable, Sendable {
     public let optionID: String?
     public let done: Bool?
     public let note: String?
+    /// Who decided it: the user in the app, or Claude in a session the user told to send it.
+    public let via: Components.Schemas.AnswerRoute
 
-    public init?(questionID: String, version: Int, card: Components.Schemas.QuestionCard, optionID: String?, note: String) {
+    public init?(
+        questionID: String,
+        version: Int,
+        card: Components.Schemas.QuestionCard,
+        optionID: String?,
+        note: String,
+        via: Components.Schemas.AnswerRoute = .app
+    ) {
         let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
         switch card.kind {
         case .choice:
@@ -30,10 +39,26 @@ public struct AnswerDraft: Codable, Equatable, Sendable {
         self.questionID = questionID
         self.version = version
         self.note = note.isEmpty ? nil : note
+        self.via = via
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case questionID, version, optionID, done, note, via
+    }
+
+    /// Answers saved before the route was recorded were all decided in the app.
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        questionID = try container.decode(String.self, forKey: .questionID)
+        version = try container.decode(Int.self, forKey: .version)
+        optionID = try container.decodeIfPresent(String.self, forKey: .optionID)
+        done = try container.decodeIfPresent(Bool.self, forKey: .done)
+        note = try container.decodeIfPresent(String.self, forKey: .note)
+        via = try container.decodeIfPresent(Components.Schemas.AnswerRoute.self, forKey: .via) ?? .app
     }
 
     var request: Components.Schemas.AnswerRequest {
-        .init(version: Int32(version), optionId: optionID, done: done, note: note, via: .app)
+        .init(version: Int32(version), optionId: optionID, done: done, note: note, via: via)
     }
 
     /// The decision button's label: "Decide on A: label", "Done" or "Answer".

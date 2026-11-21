@@ -46,7 +46,23 @@ public enum KomadoMCPServer {
     }
 
     /// The tools offered to Claude Code.
-    static let tools: [Tool] = [ask, status, cancel, inbox, reply, search]
+    static let tools: [Tool] = [ask, status, cancel, inbox, reply, search, answer]
+
+    static let answer = Tool(
+        name: "komado_answer",
+        description: """
+            Answer a question waiting for the user's decision, only when the user tells you to send it and             with the choice they made: optionId for a choice card, done for a task, a note for an open             question (a note may go with any). komado sends it after 10 seconds, during which the user can             undo it from the notification. Never answer on your own.
+            """,
+        inputSchema: .object([
+            "type": .string("object"),
+            "properties": .object([
+                "questionId": .object(["type": .string("string"), "description": .string("A question ID from komado_inbox")]),
+                "optionId": .object(["type": .string("string"), "description": .string("The option the user chose, for a choice card")]),
+                "note": .object(["type": .string("string"), "description": .string("The user's words, required for an open question")]),
+            ]),
+            "required": .array([.string("questionId")]),
+        ])
+    )
 
     static let search = Tool(
         name: "komado_search",
@@ -182,6 +198,13 @@ public enum KomadoMCPServer {
                 // Lets the app tell the side window's calls, its sign of life, from others.
                 params["directory"] = .string(context.workingDirectory.standardizedFileURL.path)
                 return try callText("inbox", params, connection)
+            case answer.name:
+                guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }
+                var params: [String: JSONValue] = ["questionId": .string(id)]
+                for key in ["optionId", "note"] {
+                    if let value = arguments[key]?.stringValue { params[key] = .string(value) }
+                }
+                return try callText("answer", params, connection)
             case cancel.name:
                 guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }
                 return try callText("cancel", ["questionId": .string(id)], connection)

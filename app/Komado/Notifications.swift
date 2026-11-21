@@ -13,6 +13,29 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         self.open = open
         super.init()
         center.delegate = self
+        let undo = UNNotificationAction(identifier: Self.undoAction, title: String(localized: "Undo"))
+        center.setNotificationCategories([
+            UNNotificationCategory(identifier: Self.claudeAnswerCategory, actions: [undo], intentIdentifiers: []),
+        ])
+    }
+
+    private nonisolated static let undoAction = "undo"
+    private static let claudeAnswerCategory = "claudeAnswer"
+    /// Takes back an answer Claude is sending.
+    var undoAnswer: (@MainActor (String) async -> Void)?
+
+    /// An answer Claude is sending for the user, with Undo while it waits (spec 8.6).
+    func postClaudeAnswer(_ question: Question, label: String) {
+        let content = UNMutableNotificationContent()
+        content.title = String(localized: "Claude is answering \(question.card.title)")
+        content.body = String(localized: "\(label). It is sent in 10 seconds.")
+        content.categoryIdentifier = Self.claudeAnswerCategory
+        let id = "claude-answer-\(question.id)"
+        add(content, id: id, opening: question.id, in: .toYou)
+        Task {
+            try? await Task.sleep(for: AnswerQueue.undoWindow)
+            center.removeDeliveredNotifications(withIdentifiers: [id])
+        }
     }
 
     func requestPermission() {
@@ -90,6 +113,10 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
             return
         }
         guard let id = info["questionID"] as? String else { return }
+        if response.actionIdentifier == Self.undoAction {
+            await undoAnswer?(id)
+            return
+        }
         await open(id, info["fromYou"] as? Bool == true ? .fromYou : .toYou)
     }
 }

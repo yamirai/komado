@@ -57,6 +57,8 @@ struct BridgeMethods {
             return .string(try await search(request.params))
         case "reply":
             return .string(try await reply(request.params))
+        case "answer":
+            return .string(try await answer(request.params))
         case "undelivered":
             return try await undelivered(request.params)
         case "delivered":
@@ -189,6 +191,36 @@ struct BridgeMethods {
 
     /// A clarification request on a question waiting for the user, or a supplement on one of the
     /// user's own (spec 8.1 komado_reply); the server tells which from who sends it.
+    /// An answer the user told Claude to send (spec 8.6): it waits out the undo window like one
+    /// decided in the app, and the notification can take it back.
+    private func answer(_ params: JSONValue?) async throws -> String {
+        guard let me = account.me?.userId, let answers = account.answers else { throw Self.signInFirst }
+        guard let id = params?["questionId"]?.stringValue else { throw BridgeError.invalidParams }
+        guard let question = Inbox.toYou(await account.store.questions(), me: me).first(where: { $0.id == id }),
+            !(await answers.pendingIDs.contains(id))
+        else {
+            throw BridgeError(code: "not_waiting", message: "\(id) is not waiting for the user's decision.")
+        }
+        guard let draft = AnswerDraft(
+            questionID: id,
+            version: Int(question.version),
+            card: question.card,
+            optionID: params?["optionId"]?.stringValue,
+            note: params?["note"]?.stringValue ?? "",
+            via: .claudeSession
+        ) else {
+            throw BridgeError(
+                code: "invalid_answer",
+                message: "Give an optionId from the card for a choice, or a note for an open question."
+            )
+        }
+        await answers.submit(draft)
+        let label = AnswerDraft.buttonLabel(card: question.card, optionID: draft.optionID)
+        account.notifyClaudeAnswer(question, label)
+        await account.updateUnansweredCount()
+        return "Sending \"\(label)\" on \(id) in 10 seconds. The user can undo it from the notification."
+    }
+
     private func reply(_ params: JSONValue?) async throws -> String {
         guard account.me != nil else { throw Self.signInFirst }
         guard let id = params?["questionId"]?.stringValue, let body = params?["body"]?.stringValue,
