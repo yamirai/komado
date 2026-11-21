@@ -40,9 +40,16 @@ public enum Hook {
         return String(decoding: data, as: UTF8.self)
     }
 
-    /// The installed hook: asks the running app, never starts it, and gives up within a second.
+    /// The installed hook: asks the running app and never starts it. With no app the connection
+    /// fails at once; a running app gets time to read from the server.
     public static func takeFromApp(sessionID: String) throws -> String? {
-        let client = try BridgeClient(socket: KomadoHome().socket, timeout: 1)
-        return try client.call("undelivered", params: .object(["sessionId": .string(sessionID)])).stringValue
+        let client = try BridgeClient(socket: KomadoHome().socket, timeout: 15)
+        let taken = try client.call("undelivered", params: .object(["sessionId": .string(sessionID)]))
+        let handOff = try JSONDecoder().decode(HandOff.self, from: JSONEncoder().encode(taken))
+        guard !handOff.text.isEmpty else { return nil }
+        // Confirmed before printing: if the confirmation is lost the app hands it over again,
+        // which is better than an answer the session never sees.
+        _ = try? client.call("delivered", params: taken)
+        return handOff.text
     }
 }

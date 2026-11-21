@@ -33,7 +33,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         inbox = InboxModel(account: account)
         super.init()
         let inbox = inbox
-        let notifications = Notifications { id in inbox.reveal(id) }
+        let notifications = Notifications { id, section in inbox.reveal(id, in: section) }
         account.notify = { notifications.post($0) }
         account.notifyStranded = { notifications.postStranded($0) }
         let integration = integration

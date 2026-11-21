@@ -49,7 +49,7 @@ public actor AssetLoader {
 
     private func verifiedContent(of asset: (id: String, size: Int, sha256: String)) async throws -> Data {
         guard case .ok(let ok) = try await client.assetsGet(path: .init(id: asset.id)),
-            let url = URL(string: try ok.body.json.downloadUrl), url.scheme?.lowercased() == "https"
+            let url = URL(string: try ok.body.json.downloadUrl), url.isSecureTransport
         else { throw Failure.unavailable }
         let data = try await download(url)
         // The card names the content; anything else is not shown.

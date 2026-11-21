@@ -23,13 +23,13 @@ public struct QuestionSender: Sendable {
     }
 
     /// Files named in the card must be inside `directory`, the session's working directory (D-074).
-    public func send(card: JSONValue, sessionID: String?, directory: URL) async throws -> String {
+    public func send(card: JSONValue, sessionID: String?, directory: URL) async throws -> Question {
         // The card's shape is checked before anything is uploaded, so a card to fix leaves no files behind.
         _ = try Self.parse(Self.placeholdingFiles(in: card, key: nil))
         let parsed = try Self.parse(try await replacingFiles(in: card, key: nil, directory: directory))
         let output = try await client.questionsCreate(body: .json(.init(card: parsed, sessionId: sessionID)))
         switch output {
-        case .created(let created): return try created.body.json.id
+        case .created(let created): return try created.body.json
         case .badRequest(let r): throw Self.refusal(try? r.body.applicationProblemJson, otherwise: "The card was not accepted.")
         case .forbidden(let r): throw Self.refusal(try? r.body.applicationProblemJson, otherwise: "The recipient cannot be asked.")
         case .unprocessableContent(let r): throw Self.refusal(try? r.body.applicationProblemJson, otherwise: "The card was not accepted.")
@@ -105,7 +105,7 @@ public struct QuestionSender: Sendable {
         }
         guard case .created(let created) = try await client.assetsCreate(body: .json(request)),
             let issued = try? created.body.json, let url = URL(string: issued.uploadUrl),
-            url.scheme?.lowercased() == "https"
+            url.isSecureTransport
         else { throw Failure(message: "The komado server did not accept \(path)") }
         try await upload(url, file.data, file.mediaType)
         return try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(issued.asset))

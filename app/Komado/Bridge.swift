@@ -34,14 +34,15 @@ struct BridgeMethods {
             guard let card = request.params?["card"], let directory = request.params?["directory"]?.stringValue,
                 directory.hasPrefix("/")
             else { throw BridgeError.invalidParams }
-            let id = try await QuestionSender(client: account.session.client).send(
+            let question = try await QuestionSender(client: account.session.client).send(
                 card: card,
                 sessionID: request.params?["sessionId"]?.stringValue,
                 directory: URL(fileURLWithPath: directory, isDirectory: true)
             )
-            // Synced before answering, so "From you" and an immediate komado_status both show it.
-            try? await account.sync?.syncNow()
-            return .object(["questionId": .string(id)])
+            // Kept at once, so "From you" and an immediate komado_status show it before the next sync.
+            await account.store.remember(question)
+            account.syncSoon()
+            return .object(["questionId": .string(question.id)])
         case "status":
             return .string(try await status(request.params))
         case "cancel":
@@ -49,7 +50,14 @@ struct BridgeMethods {
         case "inbox":
             return .string(try await inbox(request.params))
         case "undelivered":
-            return .string(try await undelivered(request.params))
+            return try await undelivered(request.params)
+        case "delivered":
+            guard let params = request.params,
+                let handOff = try? JSONDecoder().decode(HandOff.self, from: JSONEncoder().encode(params))
+            else { throw BridgeError.invalidParams }
+            await account.deliveries?.confirm(handOff)
+            account.syncSoon()
+            return .null
         default:
             throw BridgeError.unknownMethod
         }
@@ -86,19 +94,16 @@ struct BridgeMethods {
 
     /// What the hooks hand to the asking session: its answers and clarification requests not yet
     /// handed over, each recorded as handed off as it is taken (spec 8.4).
-    private func undelivered(_ params: JSONValue?) async throws -> String {
-        guard let me = account.me?.userId else { return "" }
+    private func undelivered(_ params: JSONValue?) async throws -> JSONValue {
         guard let session = params?["sessionId"]?.stringValue else { throw BridgeError.invalidParams }
+        guard let me = account.me?.userId, let deliveries = account.deliveries else { return try Self.json(HandOff()) }
         let own = StatusReport.ownQuestions(await account.store.questions(), me: me, session: session, limit: nil)
-        guard !own.isEmpty else { return "" }
-        let deliveries = Deliveries(
-            client: account.session.client,
-            delivered: DefaultsDeliveredReplies(server: account.serverURL, userID: me)
-        )
         let store = account.store
-        let text = await deliveries.take(from: own) { await store.decision(for: $0) }
-        if !text.isEmpty { account.syncSoon() }
-        return text
+        return try Self.json(await deliveries.take(from: own) { await store.decision(for: $0) })
+    }
+
+    static func json(_ value: some Encodable) throws -> JSONValue {
+        try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
     }
 
     /// Questions waiting for the user, or one in full (spec 8.1 komado_inbox). Each call is a sign

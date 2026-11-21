@@ -7,9 +7,9 @@ import KomadoCore
 @MainActor
 final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     private let center = UNUserNotificationCenter.current()
-    private let open: @MainActor (String) -> Void
+    private let open: @MainActor (String, Inbox.Section) -> Void
 
-    init(open: @escaping @MainActor (String) -> Void) {
+    init(open: @escaping @MainActor (String, Inbox.Section) -> Void) {
         self.open = open
         super.init()
         center.delegate = self
@@ -27,7 +27,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
             content.body = question.card.summary
             content.threadIdentifier = question.threadId
             if question.card.urgency == .blocking { content.interruptionLevel = .timeSensitive }
-            add(content, id: question.id, opening: question.id)
+            add(content, id: question.id, opening: question.id, in: .toYou)
         }
     }
 
@@ -35,13 +35,14 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         for question in questions {
             let content = UNMutableNotificationContent()
             (content.title, content.body) = StrandedAnswers.message(for: question)
-            add(content, id: "stranded-\(question.id)", opening: question.id)
+            // The user's own question, under "From you".
+            add(content, id: "stranded-\(question.id)", opening: question.id, in: .fromYou)
         }
     }
 
     /// Posts at once; opening it shows the question in the inbox.
-    private func add(_ content: UNMutableNotificationContent, id: String, opening questionID: String) {
-        content.userInfo = ["questionID": questionID]
+    private func add(_ content: UNMutableNotificationContent, id: String, opening questionID: String, in section: Inbox.Section) {
+        content.userInfo = ["questionID": questionID, "fromYou": section == .fromYou]
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
@@ -57,7 +58,8 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         _ center: UNUserNotificationCenter,
         didReceive response: UNNotificationResponse
     ) async {
-        guard let id = response.notification.request.content.userInfo["questionID"] as? String else { return }
-        await open(id)
+        let info = response.notification.request.content.userInfo
+        guard let id = info["questionID"] as? String else { return }
+        await open(id, info["fromYou"] as? Bool == true ? .fromYou : .toYou)
     }
 }

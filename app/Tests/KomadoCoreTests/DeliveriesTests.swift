@@ -15,31 +15,36 @@ private func decided() -> Decision {
     )
 }
 
-private func makeDeliveries(_ transport: MockTransport) -> Deliveries {
+private func makeDeliveries(_ transport: MockTransport, delivered: DefaultsIDSet? = nil) -> Deliveries {
     Deliveries(
         client: signedInSession(transport).client,
-        delivered: DefaultsDeliveredReplies(server: exampleServer, userID: "me", defaults: freshDefaults())
+        delivered: delivered ?? DefaultsIDSet("deliveredReplies", server: exampleServer, userID: "me", defaults: freshDefaults())
     )
 }
 
-@Test func handsOverAnAnswerOnceTheServerRecordsIt() async throws {
+@Test func recordsAnAnswerOnlyOnceTheHookHasIt() async throws {
     let transport = MockTransport { operation, _ in
         operation == "Questions_delivered" ? (200, wireQuestion("delivered")) : (500, "")
     }
     let deliveries = makeDeliveries(transport)
-    let text = await deliveries.take(from: [question("q1", from: "me", to: "sato", state: .decided, at: 0)]) { _ in decided() }
-    #expect(text.contains(#"<komado-message kind="answer" from="@sato""#))
-    #expect(text.contains("Note: Go with SQLite"))
+    let waiting = [question("q1", from: "me", to: "sato", state: .decided, at: 0)]
+    let handOff = await deliveries.take(from: waiting) { _ in decided() }
+    #expect(handOff.text.contains(#"<komado-message kind="answer" from="@sato""#))
+    #expect(handOff.text.contains("Note: Go with SQLite"))
+    #expect(handOff.questionIDs == ["q1"])
+    #expect(transport.sent.isEmpty)
+    await deliveries.confirm(handOff)
     #expect(transport.sent.map(\.operationID) == ["Questions_delivered"])
 }
 
-@Test func leavesAnAnswerAlreadyHandedOverElsewhere() async throws {
-    let transport = MockTransport { _, _ in
-        (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_delivered"}"#)
-    }
-    let deliveries = makeDeliveries(transport)
-    let text = await deliveries.take(from: [question("q1", from: "me", to: "sato", state: .decided, at: 0)]) { _ in decided() }
-    #expect(text.isEmpty)
+@Test func keepsTakenItemsFromAnOverlappingHook() async throws {
+    let deliveries = makeDeliveries(MockTransport { _, _ in (500, "") })
+    let waiting = [question("q1", from: "me", to: "sato", state: .decided, at: 0)]
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    #expect(await deliveries.take(from: waiting, decision: { _ in decided() }, now: now).questionIDs == ["q1"])
+    #expect(await deliveries.take(from: waiting, decision: { _ in decided() }, now: now + 5).questionIDs.isEmpty)
+    // A hook that never confirmed: after the lending time the answer is offered again.
+    #expect(await deliveries.take(from: waiting, decision: { _ in decided() }, now: now + 60).questionIDs == ["q1"])
 }
 
 @Test func handsOverEachClarificationRequestOnce() async throws {
@@ -48,7 +53,8 @@ private func makeDeliveries(_ transport: MockTransport) -> Deliveries {
     let deliveries = makeDeliveries(transport)
     let waiting = [question("q1", from: "me", to: "sato", state: .clarifying, at: 0)]
     let first = await deliveries.take(from: waiting) { _ in nil }
-    #expect(first.contains(#"<komado-message kind="reply" from="@sato""#))
-    #expect(first.contains("Which screen?"))
-    #expect(await deliveries.take(from: waiting) { _ in nil }.isEmpty)
+    #expect(first.text.contains(#"<komado-message kind="reply" from="@sato""#))
+    #expect(first.replyIDs == ["rpl_1"])
+    await deliveries.confirm(first)
+    #expect(await deliveries.take(from: waiting) { _ in nil }.text.isEmpty)
 }

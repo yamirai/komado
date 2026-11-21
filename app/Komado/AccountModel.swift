@@ -27,6 +27,8 @@ final class AccountModel {
     private(set) var assets: AssetLoader
     /// Answers waiting out the undo window, for the signed-in user once /me has named them.
     private(set) var answers: AnswerQueue?
+    /// Answers and requests handed to Claude Code sessions, for the signed-in user.
+    private(set) var deliveries: Deliveries?
     /// The last answer the server refused, shown until the next decision or until dismissed.
     var refusedAnswer: (draft: AnswerDraft, refusal: AnswerRefusal)?
     /// Changes after each successful sync round and at sign-out, so open windows reread the store.
@@ -38,7 +40,7 @@ final class AccountModel {
     /// Questions waiting for the user, shown as a count in the menu bar (spec 7.1).
     private(set) var unansweredCount = 0
     private var arrivals = ArrivalTracker()
-    private var stranded = StrandedAnswers()
+    private var stranded: StrandedAnswers?
     /// Runs once someone is signed in with an ID, for offers that need a signed-in user.
     var onSignedIn: @MainActor () -> Void = {}
     /// Tells the user an answer is waiting for a Claude Code session that seems closed (spec 8.4).
@@ -90,6 +92,13 @@ final class AccountModel {
                 if step == .done {
                     startSync()
                     onSignedIn()
+                    if deliveries == nil {
+                        deliveries = Deliveries(
+                            client: session.client,
+                            delivered: DefaultsIDSet("deliveredReplies", server: serverURL, userID: me.userId)
+                        )
+                        stranded = StrandedAnswers(announced: DefaultsIDSet("strandedAnswers", server: serverURL, userID: me.userId))
+                    }
                     if answers == nil {
                         let queue = makeAnswerQueue(for: me.userId)
                         answers = queue
@@ -170,11 +179,12 @@ final class AccountModel {
         assets = AssetLoader(client: session.client)
         if accountDeleted { await answers?.cancelAll() } else { await answers?.stop() }
         answers = nil
+        deliveries = nil
         refusedAnswer = nil
         me = nil
         unansweredCount = 0
         arrivals = ArrivalTracker()
-        stranded = StrandedAnswers()
+        stranded = nil
         lastSyncedAt = nil
         syncRevision += 1
         try? await session.signOut()
@@ -222,6 +232,7 @@ final class AccountModel {
         let toYou = Inbox.toYou(questions, me: me.userId)
         await updateUnansweredCount(toYou)
         notify(arrivals.arrivals(in: toYou, away: me.away))
+        guard let stranded else { return }
         var decidedAt: [String: Date] = [:]
         for question in stranded.candidates(questions, me: me.userId) {
             decidedAt[question.id] = await store.decision(for: question.id)?.decidedAt

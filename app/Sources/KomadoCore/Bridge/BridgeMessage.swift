@@ -72,6 +72,7 @@ public struct BridgeError: Codable, Equatable, Error, Sendable {
     public static let unknownMethod = BridgeError(code: "unknown_method", message: "The app does not know this method")
     public static let badRequest = BridgeError(code: "bad_request", message: "The request is not valid JSON")
     public static let notAllowed = BridgeError(code: "not_allowed", message: "The app only answers its own komado-mcp and komado-hook")
+    public static let mismatch = BridgeError(code: "mismatch", message: "The app answered a different request")
     public static let invalidParams = BridgeError(code: "invalid_params", message: "The request is missing a parameter or has one of the wrong type")
 }
 

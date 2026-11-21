@@ -39,8 +39,9 @@ public final class BridgeServer: @unchecked Sendable {
             return listener
         }
         guard fd >= 0 else { return }
-        // Wakes the thread blocked in accept before the descriptor is released.
-        shutdown(fd, SHUT_RDWR)
+        // A connection wakes the thread blocked in accept, which then sees it was stopped; only
+        // after that is the descriptor released.
+        if let wake = try? UnixSocket.connect(to: path) { close(wake) }
         close(fd)
         unlink(path)
     }
@@ -48,9 +49,12 @@ public final class BridgeServer: @unchecked Sendable {
     private func acceptLoop(_ fd: Int32) {
         while true {
             let connection = accept(fd, nil, nil)
+            let stopped = lock.withLock { listener != fd }
+            if stopped {
+                if connection >= 0 { close(connection) }
+                return
+            }
             if connection < 0 {
-                let stopped = lock.withLock { listener != fd }
-                if stopped { return }
                 // Interrupted, aborted or out of descriptors for a moment: keep listening.
                 if errno != EINTR { Thread.sleep(forTimeInterval: 0.1) }
                 continue
@@ -108,6 +112,8 @@ public final class BridgeClient {
     private let fd: Int32
     private var reader: LineReader
     private var nextID = 1
+    /// After a failed call the stream may hold a late reply, so the connection is not used again.
+    private var broken = false
 
     /// With a timeout, a call fails instead of waiting longer than that for the app.
     public init(socket: URL, timeout: TimeInterval? = nil) throws {
@@ -123,6 +129,18 @@ public final class BridgeClient {
     public struct Closed: Error {}
 
     public func call(_ method: String, params: JSONValue? = nil) throws -> JSONValue {
+        guard !broken else { throw Closed() }
+        do {
+            return try exchange(method, params)
+        } catch let error as BridgeError where error != .mismatch {
+            throw error
+        } catch {
+            broken = true
+            throw error
+        }
+    }
+
+    private func exchange(_ method: String, _ params: JSONValue?) throws -> JSONValue {
         let request = BridgeRequest(id: nextID, method: method, params: params)
         nextID += 1
         var data = try JSONEncoder().encode(request)
@@ -131,7 +149,7 @@ public final class BridgeClient {
         guard let line = try reader.next() else { throw Closed() }
         let response = try JSONDecoder().decode(BridgeResponse.self, from: line)
         if let error = response.error { throw error }
-        guard response.id == request.id else { throw BridgeError.badRequest }
+        guard response.id == request.id else { throw BridgeError.mismatch }
         return response.result ?? .null
     }
 }

@@ -14,6 +14,8 @@ public protocol LocalStore: Sendable {
     func questions() async -> [Question]
     func decision(for questionID: String) async -> Decision?
     func decisions() async -> [Decision]
+    /// Keeps a question the app has just created, ahead of the sync that brings it.
+    func remember(_ question: Question) async
     func connections() async -> [Connection]
 }
 
@@ -54,5 +56,6 @@ public actor MemoryLocalStore: LocalStore {
     public func questions() -> [Question] { Array(questionsByID.values) }
     public func decision(for questionID: String) -> Decision? { decisionsByQuestion[questionID] }
     public func decisions() -> [Decision] { Array(decisionsByQuestion.values) }
+    public func remember(_ question: Question) { questionsByID[question.id] = question }
     public func connections() -> [Connection] { Array(connectionsByID.values) }
 }

@@ -6,25 +6,28 @@ import Foundation
 /// closed session: the user is told once, and the answer arrives when they resume it.
 public struct StrandedAnswers: Sendable {
     public static let patience: TimeInterval = 5 * 60
-    private var notified: Set<String> = []
+    /// Answers already announced, kept across launches so each is announced once.
+    let announced: any IDSet
 
-    public init() {}
+    public init(announced: any IDSet) {
+        self.announced = announced
+    }
 
-    /// The user's own decided, undelivered questions from a session, waiting past the patience,
-    /// that have not been announced yet.
     /// The questions that could be stranded: the user's own, decided, from a session, not announced.
     public func candidates(_ questions: [Question], me: String) -> [Question] {
-        questions.filter {
-            $0.asker.userId == me && $0.state == .decided && $0.sessionId != nil && !notified.contains($0.id)
+        let done = announced.ids()
+        return questions.filter {
+            $0.asker.userId == me && $0.state == .decided && $0.sessionId != nil && !done.contains($0.id)
         }
     }
 
-    public mutating func due(_ questions: [Question], me: String, decidedAt: (String) -> Date?, now: Date) -> [Question] {
+    /// The candidates waiting past the patience, recorded as announced.
+    public func due(_ questions: [Question], me: String, decidedAt: (String) -> Date?, now: Date) -> [Question] {
         let due = candidates(questions, me: me).filter { question in
             guard let decided = decidedAt(question.id) else { return false }
             return now.timeIntervalSince(decided) >= Self.patience
         }
-        notified.formUnion(due.map(\.id))
+        announced.insert(due.map(\.id))
         return due
     }
 

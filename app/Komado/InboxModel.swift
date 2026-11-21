@@ -185,8 +185,8 @@ final class InboxModel {
     /// the inbox window for it.
     private(set) var revealRequest = 0
 
-    func reveal(_ questionID: String) {
-        section = .toYou
+    func reveal(_ questionID: String, in section: Inbox.Section = .toYou) {
+        self.section = section
         selection = questionID
         revealRequest += 1
     }

@@ -55,7 +55,7 @@ private func card(_ extra: [String: JSONValue]) -> JSONValue {
         sessionID: "session-1",
         directory: project
     )
-    #expect(id == "qst_01J0000000000000000000000")
+    #expect(id.id == "qst_01J0000000000000000000000")
     #expect(Set(uploads.value) == ["ok text/html", "ok image/png"])
     let sent = try #require(transport.sent.last?.body)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
