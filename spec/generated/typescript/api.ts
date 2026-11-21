@@ -436,7 +436,7 @@ export interface components {
             version: number;
             to: components["schemas"]["Handle"];
         };
-        /** @description The user-facing ID, such as `@tanaka` (D-013, D-053). */
+        /** @description The user-facing ID, such as `@tanaka` (D-013, D-063). */
         Handle: string;
         HandleConnection: {
             handle: components["schemas"]["Handle"];
@@ -521,7 +521,7 @@ export interface components {
             /** Format: int32 */
             status: number;
             detail?: string;
-            /** @description Stable machine-readable error code, such as `not_connected`. */
+            /** @description Stable machine-readable error code, such as `recipient_not_connected`. */
             code: string;
         };
         Question: {

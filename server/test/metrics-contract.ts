@@ -8,7 +8,7 @@ import { ask, connectMembers, type Member, member } from "./support/members";
 const start = new Date("2026-03-02T09:00:00.000Z");
 const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
 
-/** The spec 10 metrics: from stored data, as counts, shares and durations only (D-076). */
+/** The spec 10 metrics: from stored data, as counts, shares and durations only (D-077). */
 export function metricsContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
   let asker: Member;

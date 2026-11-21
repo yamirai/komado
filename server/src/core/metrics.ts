@@ -26,7 +26,7 @@ export interface Metrics {
 
 /**
  * What spec 10 asks to measure, for questions asked in [since, until), from the data the server
- * already keeps (D-076). Only counts, shares and durations come out, never IDs or users.
+ * already keeps (D-077). Only counts, shares and durations come out, never IDs or users.
  */
 export async function aggregateMetrics(
   db: Kysely<Database>,

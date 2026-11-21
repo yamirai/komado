@@ -8,7 +8,7 @@ let lastTime = -1;
 let lastRandom: number[] = [];
 
 /**
- * A type prefix and a ULID (D-053): 48-bit milliseconds, then 80 random bits, in Crockford base32.
+ * A type prefix and a ULID (D-063): 48-bit milliseconds, then 80 random bits, in Crockford base32.
  * Within one millisecond the random part counts up from the last one, so IDs made one after another
  * in this process sort in the order they were made, as with replies to the same question.
  */

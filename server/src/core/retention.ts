@@ -21,10 +21,10 @@ export interface RetentionResult {
 
 const DAY = 24 * 60 * 60;
 
-/** Handles IDs in batches until the query finds no more; returns how many were handled. */
 /** Batches per drain in one run; a larger backlog continues the next day within platform limits. */
 const MAX_BATCHES = 20;
 
+/** Handles IDs in batches until the query finds no more or MAX_BATCHES is reached; returns how many were handled. */
 async function drain(select: () => Promise<string[]>, handle: (ids: string[]) => Promise<void>) {
   let total = 0;
   for (

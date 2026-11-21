@@ -15,7 +15,7 @@ using TypeSpec.JsonSchema;
 namespace Komado;
 
 // ---------------------------------------------------------------------------
-// Identifiers (D-053): a type prefix and a ULID.
+// Identifiers (D-063): a type prefix and a ULID.
 
 const ulid = "[0-9A-HJKMNP-TV-Z]{26}";
 
@@ -40,7 +40,7 @@ scalar ConnectionId extends string;
 @pattern("^ast_${ulid}$")
 scalar AssetId extends string;
 
-/** The user-facing ID, such as `@tanaka` (D-013, D-053). */
+/** The user-facing ID, such as `@tanaka` (D-013, D-063). */
 @pattern("^@[a-z0-9_]{3,30}$")
 scalar Handle extends string;
 
@@ -362,7 +362,7 @@ model Problem {
   status: int32;
   detail?: string;
 
-  /** Stable machine-readable error code, such as `not_connected`. */
+  /** Stable machine-readable error code, such as `recipient_not_connected`. */
   code: string;
 }
 

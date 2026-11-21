@@ -20,7 +20,7 @@
         "Handle": {
             "type": "string",
             "pattern": "^@[a-z0-9_]{3,30}$",
-            "description": "The user-facing ID, such as `@tanaka` (D-013, D-053)."
+            "description": "The user-facing ID, such as `@tanaka` (D-013, D-063)."
         }
     }
 }
