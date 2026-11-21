@@ -1,13 +1,20 @@
 {
   "name": "komado-workspace",
   "private": true,
-  "packageManager": "pnpm@12.8.1",
   "scripts": {
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "check:spdx": "scripts/check-spdx.sh"
+    "check:spdx": "scripts/check-spdx.sh",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check"
+  },
+  "devDependencies": {
+    "oxfmt": "^0.79.0",
+    "oxlint": "^1.94.0"
   },
   "engines": {
     "node": "^26.0.0"
-  }
+  },
+  "packageManager": "pnpm@12.8.1"
 }

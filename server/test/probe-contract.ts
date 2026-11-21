@@ -17,7 +17,7 @@ export function probeContract(openDb: () => Kysely<Database>): void {
   afterAll(() => db.destroy());
 
   it("writes and reads through the same app code", async () => {
-    const app = createApp(db);
+    const app = createApp({ db });
 
     const created = await app.request("/probes", {
       method: "POST",
@@ -32,6 +32,29 @@ export function probeContract(openDb: () => Kysely<Database>): void {
 
     const missing = await app.request("/probes/none");
     expect(missing.status).toBe(404);
+    expect(missing.headers.get("content-type")).toBe("application/problem+json");
+    expect(await missing.json()).toMatchObject({ status: 404, code: "not_found" });
+  });
+
+  it("reports database errors as a 500 problem without internal details", async () => {
+    const app = createApp({ db });
+    const post = () =>
+      app.request("/probes", {
+        method: "POST",
+        body: JSON.stringify({ id: "dup", label: "x" }),
+        headers: { "content-type": "application/json" },
+      });
+    expect((await post()).status).toBe(201);
+
+    const duplicate = await post();
+    expect(duplicate.status).toBe(500);
+    expect(duplicate.headers.get("content-type")).toBe("application/problem+json");
+    expect(await duplicate.json()).toEqual({
+      type: "about:blank",
+      title: "Internal error",
+      status: 500,
+      code: "internal",
+    });
   });
 
   it("applies migrations only once", async () => {

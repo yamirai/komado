@@ -1,0 +1,9 @@
+// SPDX-License-Identifier: Apache-2.0
+// Local development and tests only; komado-ops holds the deployed configuration (D-001).
+{
+  "name": "komado",
+  "main": "src/entry/workers.ts",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "d1_databases": [{ "binding": "DB", "database_name": "komado", "database_id": "local" }],
+}

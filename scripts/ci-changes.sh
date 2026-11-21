@@ -15,7 +15,7 @@ fi
 
 # Changes to CI itself rerun every area.
 ci='^\.github/(workflows|actions)/|^scripts/ci-changes\.sh$'
-js="^(package\\.json|pnpm-lock\\.yaml|pnpm-workspace\\.yaml)$|$ci"
+js="^(package\\.json|pnpm-lock\\.yaml|pnpm-workspace\\.yaml|\\.oxfmtrc\\.json)$|$ci"
 
 pattern() {
   case "$1" in

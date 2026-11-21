@@ -49,6 +49,18 @@ jobs:
       # Fails when spec/generated/ (OpenAPI, JSON Schema, TypeScript types) differs from spec/main.tsp.
       - run: pnpm --dir spec check
 
+  lint:
+    needs: changes
+    if: needs.changes.outputs.spec == 'true' || needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-pnpm
+        with:
+          filter: komado-workspace
+      - run: pnpm lint
+      - run: pnpm format:check
+
   server:
     needs: changes
     if: needs.changes.outputs.server == 'true'
@@ -84,7 +96,7 @@ jobs:
   # The single required check: passes when every job that ran passed (skipped areas count as passed).
   ci-ok:
     if: always()
-    needs: [changes, spdx, spec, server, app]
+    needs: [changes, spdx, lint, spec, server, app]
     runs-on: ubuntu-latest
     steps:
       - env:
