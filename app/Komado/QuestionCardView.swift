@@ -8,6 +8,7 @@ import SwiftUI
 struct QuestionCardView: View {
     let card: Components.Schemas.QuestionCard
     @Binding var chosenOptionID: String?
+    let tryOut: (Components.Schemas.QuestionOption) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -54,7 +55,8 @@ struct QuestionCardView: View {
                     option: option,
                     letter: OptionKeys.letter(at: index),
                     number: index + 1,
-                    isChosen: chosenOptionID == option.id
+                    isChosen: chosenOptionID == option.id,
+                    tryOut: { tryOut(option) }
                 )
                 .onTapGesture { chosenOptionID = option.id }
             }
@@ -67,6 +69,7 @@ private struct OptionCard: View {
     let letter: String
     let number: Int
     let isChosen: Bool
+    let tryOut: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -84,6 +87,9 @@ private struct OptionCard: View {
                 }
             }
             Text(option.tradeoff).font(.callout).foregroundStyle(.secondary)
+            if option.html != nil {
+                Button("Try it out", action: tryOut)
+            }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

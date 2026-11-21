@@ -15,12 +15,25 @@ struct InboxView: View {
         } detail: {
             center
                 .inspector(isPresented: $showsPanel) {
-                    RightPanel(card: (model.selectedQuestion?.card ?? model.selectedDecision?.card), assets: model.assets)
+                    RightPanel(
+                        questionID: model.selectedQuestion?.id ?? model.selectedDecision?.questionId,
+                        card: model.selectedQuestion?.card ?? model.selectedDecision?.card,
+                        assets: model.assets,
+                        network: model.htmlNetwork
+                    )
                         .inspectorColumnWidth(min: 220, ideal: 300)
                 }
         }
         .task(id: model.syncRevision) { await model.showStored() }
         .onChange(of: model.section) { model.selection = nil }
+        .sheet(item: $model.tryingOption) { option in
+            TrySample(
+                questionID: (model.selectedQuestion?.id ?? model.selectedDecision?.questionId ?? "") + "-" + option.id,
+                option: option,
+                assets: model.assets,
+                network: model.htmlNetwork
+            )
+        }
     }
 
     private var sidebar: some View {
@@ -82,14 +95,18 @@ struct InboxView: View {
     private var center: some View {
         if let question = model.selectedQuestion {
             ScrollView {
-                QuestionCardView(card: question.card, chosenOptionID: $model.chosenOptionID)
+                QuestionCardView(card: question.card, chosenOptionID: $model.chosenOptionID) { option in
+                    model.tryingOption = option
+                }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(24)
             }
         } else if let decision = model.selectedDecision {
             ScrollView {
                 // The card as it was when decided, with the chosen option marked (spec 7.2).
-                QuestionCardView(card: decision.card, chosenOptionID: .constant(decision.optionId))
+                QuestionCardView(card: decision.card, chosenOptionID: .constant(decision.optionId)) { option in
+                    model.tryingOption = option
+                }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(24)
             }

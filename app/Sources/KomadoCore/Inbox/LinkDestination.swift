@@ -10,8 +10,13 @@ public struct LinkDestination: Equatable, Sendable {
     public let host: String
 
     public init?(_ link: Components.Schemas.AttachedLink) {
-        guard let url = URL(string: link.url), let scheme = url.scheme?.lowercased(),
-            scheme == "https" || scheme == "http", let host = url.host(), !host.isEmpty
+        guard let url = URL(string: link.url) else { return nil }
+        self.init(url: url)
+    }
+
+    public init?(url: URL) {
+        guard let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
+            let host = url.host(), !host.isEmpty
         else { return nil }
         self.url = url
         self.host = host

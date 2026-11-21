@@ -25,7 +25,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 localized: "~/.komado/config.toml could not be read (\(String(describing: error))). komado uses \(config.server.absoluteString) with HTML network access off until it is fixed."
             )
         }
-        account = AccountModel(serverURL: config.server, configProblem: problem)
+        account = AccountModel(serverURL: config.server, htmlNetwork: config.htmlNetwork, configProblem: problem)
         connections = ConnectionsModel(account: account)
         inbox = InboxModel(account: account)
     }

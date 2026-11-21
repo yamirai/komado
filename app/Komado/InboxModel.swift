@@ -14,6 +14,8 @@ final class InboxModel {
     }
     /// The option chosen on the open card, which the decision bar sends.
     var chosenOptionID: String?
+    /// The option whose HTML sample is open with "Try it out".
+    var tryingOption: Components.Schemas.QuestionOption?
     var decisionSearch = ""
     private(set) var toYou: [Question] = []
     private(set) var fromYou: [Question] = []
@@ -28,6 +30,7 @@ final class InboxModel {
     var lastSyncedAt: Date? { account.lastSyncedAt }
     var isAway: Bool { account.me?.away ?? false }
     var assets: AssetLoader { account.assets }
+    var htmlNetwork: HTMLNetwork { account.htmlNetwork }
 
     var decisions: [Decision] { Inbox.decisions(allDecisions, matching: decisionSearch) }
 
@@ -52,3 +55,5 @@ final class InboxModel {
         allDecisions.first { $0.id == selection }
     }
 }
+
+extension Components.Schemas.QuestionOption: @retroactive Identifiable {}

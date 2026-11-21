@@ -15,6 +15,8 @@ final class AccountModel {
     let serverURL: URL
     /// Why ~/.komado/config.toml was not used, shown until the file is fixed.
     let configProblem: String?
+    /// What one-pager HTML may reach on the network (spec 7.4).
+    let htmlNetwork: HTMLNetwork
     private(set) var step: Step = .terms
     var errorMessage: String?
     let session: KomadoSession
@@ -33,8 +35,9 @@ final class AccountModel {
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
     let googleClientID = Bundle.main.object(forInfoDictionaryKey: "KomadoGoogleClientID") as? String ?? ""
 
-    init(serverURL: URL, configProblem: String?) {
+    init(serverURL: URL, htmlNetwork: HTMLNetwork, configProblem: String?) {
         self.serverURL = serverURL
+        self.htmlNetwork = htmlNetwork
         self.configProblem = configProblem
         session = KomadoSession(
             serverURL: serverURL,

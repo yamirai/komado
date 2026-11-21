@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoCore
+import Testing
+
+@Test func keepsThePageWhereItWasLoaded() throws {
+    let page = HTMLPagePolicy.pageURL(for: "qst_1")
+    #expect(page.scheme == "komado-html")
+    #expect(HTMLPagePolicy.navigation(to: page, page: page, isMainFrame: true) == .load)
+
+    let link = URL(string: "https://example.com/docs")!
+    let destination = try #require(LinkDestination(url: link))
+    #expect(HTMLPagePolicy.navigation(to: link, page: page, isMainFrame: true) == .askToOpen(destination))
+
+    for blocked in ["file:///etc/passwd", "komado://invite?token=x", "komado-html://qst_2/index.html", "javascript:alert(1)"] {
+        #expect(HTMLPagePolicy.navigation(to: URL(string: blocked)!, page: page, isMainFrame: true) == .block)
+    }
+}
+
+@Test func letsFramesShowWebContentButNotLocalFiles() {
+    let page = HTMLPagePolicy.pageURL(for: "qst_1")
+    #expect(HTMLPagePolicy.navigation(to: URL(string: "https://www.example.com/embed")!, page: page, isMainFrame: false) == .load)
+    #expect(HTMLPagePolicy.navigation(to: URL(string: "about:blank")!, page: page, isMainFrame: false) == .load)
+    #expect(HTMLPagePolicy.navigation(to: URL(string: "file:///Users")!, page: page, isMainFrame: false) == .block)
+    #expect(HTMLPagePolicy.navigation(to: URL(string: "komado-html://qst_2/index.html")!, page: page, isMainFrame: false) == .block)
+}
