@@ -75,3 +75,19 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
         _ = try await QuestionsService(client: signedInSession(refused).client).reply(to: myQuestion(state: .open), body: "x")
     }
 }
+
+@Test func forwardsWithTheVersionAndReportsWhoCannotTakeIt() async throws {
+    var received = question("q", from: "asker", to: "me", version: 3, at: 0)
+    received.state = .open
+    let ok = MockTransport { _, _ in (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@x","urgency":"soon"},"state":"open","version":4,"asker":{"userId":"asker","handle":"@asker","displayName":"A","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#) }
+    try await QuestionsService(client: signedInSession(ok).client).forward(received, to: "@colleague")
+    let sent = try #require(ok.sent.first?.body)
+    let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
+    #expect(body["version"] as? Int == 3)
+    #expect(body["to"] as? String == "@colleague")
+
+    let refused = MockTransport { _, _ in (422, problem(422, "recipient_not_connected")) }
+    await #expect(throws: QuestionsService.Failure.cannotForward) {
+        try await QuestionsService(client: signedInSession(refused).client).forward(received, to: "@stranger")
+    }
+}

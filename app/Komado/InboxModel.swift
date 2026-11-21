@@ -217,4 +217,35 @@ final class InboxModel {
             return String(localized: "It could not be sent. Try again.")
         }
     }
+
+    /// Connections a received question can be forwarded to: connected, and not its asker (spec 6.3).
+    func forwardTargets(for questionID: String) async -> [Components.Schemas.UserSummary] {
+        let asker = questionsByID[questionID]?.asker.userId
+        return await account.store.connections()
+            .filter { $0.state == .connected && $0.user.userId != asker }
+            .map(\.user)
+            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    /// Forwards the question; nil when it went through, otherwise why not.
+    func forward(_ questionID: String, to handle: String) async -> String? {
+        guard let question = questionsByID[questionID] else { return String(localized: "This question is no longer there.") }
+        do {
+            try await questions.forward(question, to: handle)
+            selection = nil
+            account.syncSoon()
+            return nil
+        } catch QuestionsService.Failure.refused(let refusal) {
+            return refusal.message
+        } catch QuestionsService.Failure.cannotForward {
+            return String(localized: "This person cannot take the question.")
+        } catch QuestionsService.Failure.gone {
+            return String(localized: "This question is no longer there.")
+        } catch where KomadoSession.requiresSignIn(error) {
+            await account.sessionExpired()
+            return nil
+        } catch {
+            return String(localized: "It could not be sent. Try again.")
+        }
+    }
 }

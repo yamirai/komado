@@ -699,6 +699,26 @@
         }
       }
     },
+    "Forward to": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回す相手"
+          }
+        }
+      }
+    },
+    "Forward…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "他の人に回す…"
+          }
+        }
+      }
+    },
     "From you": {
       "localizations": {
         "ja": {
@@ -885,6 +905,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "この ID の利用者は見つかりません。"
+          }
+        }
+      }
+    },
+    "None of your connections can take this question.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問を回せるつながりがありません。"
           }
         }
       }
@@ -1405,6 +1435,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "このページは質問者の Claude が作りました。"
+          }
+        }
+      }
+    },
+    "This person cannot take the question.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この人には回せません。"
           }
         }
       }

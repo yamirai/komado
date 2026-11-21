@@ -9,6 +9,7 @@ struct DecisionBar: View {
     let open: InboxModel.OpenCard
     /// The bar shows a clarification request in place of the decision while this is on.
     @State private var askingForClarification = false
+    @State private var forwarding = false
 
     var body: some View {
         if askingForClarification {
@@ -38,6 +39,10 @@ struct DecisionBar: View {
                 if open.state == .open {
                     Button("Ask for clarification…") { askingForClarification = true }
                 }
+                Button("Forward…") { forwarding = true }
+                    .popover(isPresented: $forwarding) {
+                        ForwardPicker(model: model, questionID: open.questionID) { forwarding = false }
+                    }
                 Spacer()
                 Button(AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)) {
                     Task { await model.decide(open) }

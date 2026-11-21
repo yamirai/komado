@@ -53,6 +53,8 @@ public struct QuestionsService: Sendable {
         case refused(AnswerRefusal)
         /// The question is no longer there for this user.
         case gone
+        /// The person chosen cannot take it: not a connection, the asker, or blocked.
+        case cannotForward
         case failed
     }
 
@@ -80,6 +82,18 @@ public struct QuestionsService: Sendable {
         case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
         case .unprocessableContent(let invalid): throw Failure.refused(AnswerRefusal(try? invalid.body.applicationProblemJson))
         case .notFound, .forbidden: throw Failure.gone
+        case .unauthorized: throw KomadoSession.Failure.signedOut
+        default: throw Failure.failed
+        }
+    }
+
+    /// Hands a question the user received to one of their connections (spec 6.3).
+    public func forward(_ question: Question, to handle: String) async throws {
+        switch try await client.questionsForward(path: .init(id: question.id), body: .json(.init(version: question.version, to: handle))) {
+        case .ok: return
+        case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
+        case .unprocessableContent, .forbidden: throw Failure.cannotForward
+        case .notFound: throw Failure.gone
         case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Failure.failed
         }
