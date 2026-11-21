@@ -301,7 +301,8 @@ Added to make the design document work:
 
 - Posts (questions, answers, images, HTML) are deleted at most 90 days after their last update. They may be deleted earlier.
 - No backups are taken.
-- Access logs are kept for 30 days.
+- Access logs are kept for 30 days. The server keeps no access log of its own; the platform's log retention (Workers logs, container output) is set to at most 30 days in komado-ops.
+- Deletion runs once a day. It also removes expired sessions and invites, uploads not attached to a question within 24 hours, and events older than the retention period.
 - A self-hosted server sets its retention period in its configuration.
 - Data deleted on the server is also deleted from the app's cache at the next sync.
 
