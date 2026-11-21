@@ -27,7 +27,7 @@ export default {
     return app.fetch(request, env, ctx);
   },
 
-  /** The daily retention run (D-066), on the cron trigger in wrangler.jsonc. */
+  /** The daily retention run (D-088), on the cron trigger in wrangler.jsonc. */
   scheduled(controller, env, ctx) {
     const run = async () => {
       const { retentionDays } = settingsFromEnv(env);

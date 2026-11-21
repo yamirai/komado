@@ -160,7 +160,7 @@
 | komado.dev | The hosted komado service, a free sample offered on a trial and temporary basis, whose site is komado.dev and whose API server, the default server, is app.komado.dev. | `https://app.komado.dev` | - | - |
 | Official build | The app signed and notarized with Developer ID for distribution. | - | - | - |
 | Post | Information a user sends, such as questions, answers, clarification requests, images, HTML and links, called Posted Data in the terms of use. | - | - | - |
-| Retention period | How long posts are kept, at most 90 days on komado.dev. | - | - | - |
+| Retention period | How long posts and events are kept: 90 days on komado.dev, and without limit on a self-hosted server that does not set one. | - | - | - |
 | Self-hosted server | A komado server that an organization runs itself. | - | community edition | - |
 | Sync | The app fetching changes at a fixed interval: 30 seconds in the foreground and 1 minute in the background. | `/sync` | - | - |
 | ZDR | Zero Data Retention, a Claude for Enterprise setting under which Anthropic does not retain Claude Code inference data, supported for organizations from v0.4. | - | - | - |

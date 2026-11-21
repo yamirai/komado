@@ -5,7 +5,7 @@ import { limitVariable, settingsFromEnv } from "../src/core/settings";
 
 it("uses the defaults without settings", () => {
   expect(settingsFromEnv({})).toEqual({
-    retentionDays: 90,
+    retentionDays: undefined,
     limits: DEFAULT_LIMITS,
     signInDomains: [],
   });

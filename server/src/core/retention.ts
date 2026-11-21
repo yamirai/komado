@@ -10,8 +10,11 @@ import { isoBefore } from "./time";
 export interface RetentionDeps {
   db: Kysely<Database>;
   storage: AssetStorage;
-  /** Posts are deleted this many days after their last update (spec 6.6: at most 90 on komado.dev). */
-  retentionDays: number;
+  /**
+   * Posts and events are deleted this many days after their last update (spec 6.6: 90 on
+   * komado.dev); undefined keeps them without limit (D-088).
+   */
+  retentionDays: number | undefined;
 }
 
 export interface RetentionResult {
@@ -38,19 +41,13 @@ async function drain(select: () => Promise<string[]>, handle: (ids: string[]) =>
   return total;
 }
 
-/**
- * The daily run (D-066): deletes posts past the retention period with their files, telling the
- * parties so their apps drop them at the next sync (spec 6.6), then everything else that only grows.
- */
-export async function runRetention(
-  { db, storage, retentionDays }: RetentionDeps,
-  now: Date,
+/** Deletes questions not updated since `cutoff` with their files, and older threads and events. */
+async function deletePosts(
+  db: Kysely<Database>,
+  storage: AssetStorage,
+  cutoff: string,
+  iso: string,
 ): Promise<RetentionResult> {
-  const cutoff = isoBefore(now, retentionDays * DAY);
-  const iso = now.toISOString();
-  let assets = 0;
-
-  // Bounded deletes first, so they run even when a large backlog of posts stops the run early.
   await db
     .deleteFrom("threads")
     .where("updated_at", "<", cutoff)
@@ -64,10 +61,9 @@ export async function runRetention(
       ),
     )
     .execute();
-  await db.deleteFrom("sessions").where("refresh_expires_at", "<", iso).execute();
-  await db.deleteFrom("invites").where("expires_at", "<", iso).execute();
   await db.deleteFrom("events").where("created_at", "<", cutoff).execute();
 
+  let assets = 0;
   const questions = await drain(
     async () =>
       (
@@ -93,9 +89,30 @@ export async function runRetention(
       assets += files.length;
     },
   );
+  return { questions, assets };
+}
+
+/**
+ * The daily run (D-088): deletes posts past the retention period, if one is set, with their files,
+ * telling the parties so their apps drop them at the next sync (spec 6.6), then everything else
+ * that only grows.
+ */
+export async function runRetention(
+  { db, storage, retentionDays }: RetentionDeps,
+  now: Date,
+): Promise<RetentionResult> {
+  const iso = now.toISOString();
+
+  // Bounded deletes first, so they run even when a large backlog of posts stops the run early.
+  await db.deleteFrom("sessions").where("refresh_expires_at", "<", iso).execute();
+  await db.deleteFrom("invites").where("expires_at", "<", iso).execute();
+  const posts =
+    retentionDays === undefined
+      ? { questions: 0, assets: 0 }
+      : await deletePosts(db, storage, isoBefore(now, retentionDays * DAY), iso);
 
   // Uploads never attached to a question within a day are abandoned.
-  assets += await drain(
+  const abandoned = await drain(
     async () =>
       (
         await db
@@ -112,5 +129,5 @@ export async function runRetention(
     },
   );
 
-  return { questions, assets };
+  return { questions: posts.questions, assets: posts.assets + abandoned };
 }

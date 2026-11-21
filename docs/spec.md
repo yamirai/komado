@@ -312,7 +312,7 @@ Added to make the design document work:
 - No backups are taken.
 - Access logs are kept for 30 days. The server keeps no access log of its own; the platform's log retention (Workers logs, container output) is set to at most 30 days in komado-ops.
 - Deletion runs once a day. It also removes expired sessions and invites, uploads not attached to a question within 24 hours, and events older than the retention period.
-- A self-hosted server sets its retention period in its configuration.
+- A self-hosted server sets its retention period with `RETENTION_DAYS`. Without it, the server keeps posts and events without limit and the daily run removes only expired sessions and invites and unattached uploads. komado.dev sets 90 days.
 - Data deleted on the server is also deleted from the app's cache at the next sync.
 
 ### 6.7 Abuse prevention

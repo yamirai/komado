@@ -9,7 +9,7 @@ import { ask, connectMembers, member, uploadHtml } from "./support/members";
 const start = new Date("2026-11-21T00:00:00.000Z");
 const days = (n: number) => new Date(start.getTime() + n * 24 * 60 * 60 * 1000);
 
-/** The daily retention run (spec 6.6, D-066). */
+/** The daily retention run (spec 6.6, D-088). */
 export function retentionContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
 
@@ -105,6 +105,35 @@ export function retentionContract(openDb: OpenDb): void {
     );
     expect(connections).toEqual([expect.objectContaining({ id, state: "connected" })]);
     h.setNow(start);
+  });
+
+  it("keeps posts and events without a retention period but still removes expired sessions", async () => {
+    h.setNow(start);
+    const asker = await member(h, "keeper_a");
+    const answerer = await member(h, "keeper_b");
+    await connectMembers(h, asker, answerer);
+    const old = await ask(h, asker, choiceCard(answerer.handle, { title: "kept" }));
+
+    const result = await runRetention(
+      { db: h.db, storage: h.storage, retentionDays: undefined },
+      days(1000),
+    );
+    expect(result.questions).toBe(0);
+
+    const kept = await h.db.selectFrom("questions").select("id").where("id", "=", old.id).execute();
+    expect(kept).toHaveLength(1);
+    const events = await h.db
+      .selectFrom("events")
+      .select("seq")
+      .where("user_id", "=", asker.userId)
+      .execute();
+    expect(events.length).toBeGreaterThan(0);
+    const sessions = await h.db
+      .selectFrom("sessions")
+      .select("id")
+      .where("user_id", "=", asker.userId)
+      .execute();
+    expect(sessions).toEqual([]);
   });
 
   it("keeps a session that is still valid and an upload younger than a day", async () => {

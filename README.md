@@ -67,7 +67,7 @@ instead of building.
 | `SQLITE_PATH` | SQLite file. Defaults to `/data/komado.db` in the image |
 | `ASSET_DIR` | Where uploaded images and HTML are kept. Defaults to `/data/assets` in the image |
 | `SIGN_IN_DOMAINS` | Comma-separated email domains allowed to sign in. Empty allows every account of the provider |
-| `RETENTION_DAYS` | Days a question is kept after its last change. Defaults to 90 |
+| `RETENTION_DAYS` | Days a question is kept after its last change; older questions, their files and older sync events are deleted once a day. Without it, they are kept without limit |
 | `LIMIT_<NAME>` | Send-rate limits, such as `LIMIT_QUESTIONS_PER_HOUR` |
 
 Keep `/data` and the PostgreSQL data on encrypted storage, and back them up.

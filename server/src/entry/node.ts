@@ -22,7 +22,7 @@ function required(env: NodeJS.ProcessEnv, name: string): string {
   return value;
 }
 
-/** Runs retention now and then every 24 hours (D-066); failures are logged and retried next time. */
+/** Runs retention now and then every 24 hours (D-088); failures are logged and retried next time. */
 function scheduleRetention(deps: RetentionDeps): void {
   let running = false;
   const run = async () => {
