@@ -4,7 +4,7 @@
 - Based on: "komado design document (handing over decisions)" and "komado.dev Terms of Use and Privacy Policy (draft)"
 - Related: [backlog.md](./backlog.md) (development tasks), [glossary.md](./glossary.md) (glossary), [spec.ja.md](./spec.ja.md) (Japanese version)
 
-This document rearranges what the design document decided for implementers. Where it fills in details the design document does not cover, it marks them **[proposed]**. Confirm each [proposed] item before implementing it (the list is in "12. Points filled in beyond the design document").
+This document rearranges what the design document decided for implementers. Details it fills in beyond the design document are listed in "12. Points filled in beyond the design document".
 
 ---
 
@@ -53,20 +53,21 @@ komado/
 ├── app/                  # Mac app (Swift / SwiftUI)
 │   ├── Komado/           # Main app: menu bar, inbox, connections, settings, session view
 │   ├── komado-mcp/       # stdio MCP server (an executable bundled with the app)
-│   ├── komado-hook/      # Executable called from hooks [proposed]
+│   ├── komado-hook/      # Executable called from hooks
 │   └── resources/        # Skill, CLAUDE.md addition, loop.md, settings.json template
 ├── server/               # Server (TypeScript)
-│   ├── src/core/         # Routing and business logic (Hono or similar)
+│   ├── src/core/         # Routing and business logic (Hono)
 │   ├── src/adapters/     # Swappable layer for D1, PostgreSQL, SQLite, R2, S3
 │   ├── src/entry/        # workers.ts and node.ts
 │   ├── migrations/
 │   └── docker-compose.yml
-├── spec/                 # OpenAPI and JSON Schema (question card, answer)
+├── spec/                 # TypeSpec API definition, with the emitted OpenAPI and JSON Schema (question card, answer)
 ├── LICENSE
 └── NOTICE
 ```
 
-- Generate the Swift and TypeScript types from `spec/`. CI fails on any mismatch between the app and the server.
+- Write the API in TypeSpec in `spec/`, and commit the emitted OpenAPI 3.1 and JSON Schema. CI fails when the emitted files do not match the TypeSpec.
+- Generate the Swift (swift-openapi-generator) and TypeScript (openapi-typescript) types from the OpenAPI in `spec/`. CI fails on any mismatch between the app and the server.
 - Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. Each server tag publishes an npm package and a container image (GHCR).
 - CI runs only for the directories that changed.
 - Do not put komado code in `komado-ops`. It only pulls in a fixed version of the server and calls the Workers entry point.
@@ -99,7 +100,7 @@ The app fetches new items periodically with `/sync` (every 30 seconds in the for
 
 ### States
 
-| Label | Identifier [proposed] | Meaning |
+| Label | Identifier | Meaning |
 |---|---|---|
 | Asked | (event at creation) | Becomes "Awaiting answer" as soon as it is created |
 | Awaiting answer | `open` | Waiting for the recipient's answer |
@@ -148,6 +149,7 @@ type QuestionCard = {
     image?: AssetRef;
     html?: AssetRef;          // one-pager HTML
     recommended?: boolean;
+    recommendReason?: string; // reason for the recommendation (one line)
   }[];
   explainer?: AssetRef;       // one-pager HTML that explains the whole question
   evidence?: { title: string; body: string; image?: AssetRef }[];
@@ -164,8 +166,8 @@ type QuestionCard = {
 
 - Example limits: images 5 MB, HTML 2 MB. Formats are PNG, JPEG, WebP and HTML. The server checks the format and the size.
 - Text is rendered as plain text.
-- The shape of `AssetRef` (ID, type, size, hash) is open. It is decided in the v0.1 API spec.
-- The spec shows the reason for a recommendation on one line, but no field holds it. Decide whether to add `options[].recommendReason` or include it in `tradeoff` [proposed: add `recommendReason?: string`].
+- `AssetRef` is `{ id: string; kind: 'image' | 'html'; mediaType: string; size: number; sha256: string }`. `id` is `ast_…`, `mediaType` is one of the formats above, and `sha256` is the hash of the content.
+- The reason for a recommendation goes on one line in `options[].recommendReason`.
 
 ### Answer
 
@@ -191,7 +193,7 @@ Note: keep the label "Save"
 ```
 
 - If the body contains anything that looks like the closing tag, escape it before wrapping.
-- Besides `answer`, `kind` has values for clarification requests and for questions (when passed to the side window) [proposed: `reply`, `question`].
+- `kind` is `answer` (answer), `reply` (clarification request or supplement) or `question` (a question passed to the side window).
 
 ---
 
@@ -206,8 +208,9 @@ Note: keep the label "Save"
 | Images and HTML | R2 | S3-compatible storage |
 | Sign-in | Google sign-in (OIDC) | OIDC configured by the organization |
 
-- Write it in TypeScript with a framework that runs on both Workers and Node.js (Hono or similar).
-- Define the schema with an ORM (Drizzle or similar) and use only features common to D1 and PostgreSQL. Run the tests on both.
+- Write it in TypeScript with Hono, which runs on both Workers and Node.js (`@hono/node-server` on Node.js).
+- Write the database types, queries and migrations with Kysely, shared across D1, PostgreSQL and SQLite. Use only features common to D1 and PostgreSQL, and run the tests on both (PostgreSQL through PGlite).
+- Validate requests with Ajv against the JSON Schema in `spec/`.
 - Do not rely on Cloudflare-specific mechanisms such as Durable Objects.
 - Include the migrations in the container and apply them at startup.
 - Encrypt the database and storage at rest.
@@ -256,7 +259,7 @@ In the design document:
 | `DELETE` | `/connections/{id}` | Remove a connection. Blocking is specified here too |
 | `GET` | `/.well-known/komado` | API version and sign-in settings (OIDC issuer, client ID) |
 
-Needed to make the design document work [proposed]:
+Added to make the design document work:
 
 | Method | Path | Description | Basis |
 |---|---|---|---|
@@ -266,9 +269,9 @@ Needed to make the design document work [proposed]:
 | `POST` | `/questions/{id}/delivered` | Record that the decision was passed to the asking session | "Record handed-off on the server too" |
 | `GET` | `/assets/{id}` | Return a signed URL to parties only | "Who can read" |
 
-- The connection list and incoming connection requests are delivered through `/sync` [proposed].
+- The connection list and incoming connection requests are delivered through `/sync`.
 - Version the API and keep the previous version usable.
-- The error format and the numbers for the send-rate limits are decided in the v0.1 API spec.
+- Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code` (for example `not_connected`).
 
 ### 6.5 Data model
 
@@ -298,7 +301,8 @@ Needed to make the design document work [proposed]:
 
 ### 6.7 Abuse prevention
 
-- Set send-rate limits per user and per session. Merge questions with the same content.
+- Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user.
+- Merge identical questions that arrive within 10 minutes into one.
 - Detect and reject secrets in known formats (API key prefixes, private keys and so on).
 - The concrete values for spotting unwanted sends live in `komado-ops`. The mechanism lives in the public repository.
 
@@ -311,8 +315,9 @@ Needed to make the design document work [proposed]:
 - Launch at login with `SMAppService`. Do not show in the Dock; show the number of unanswered questions in the menu bar.
 - Decisions are always made in the main window. There is no screen for deciding from the menu bar.
 - When a question addressed to the user arrives, show a macOS notification. Turning on "Away" stops notifications and tells askers too.
-- Keep a local SQLite cache (`~/.komado/cache.db`) so past questions and decisions can be read offline. Keep a separate cache per connected server.
+- Keep a local SQLite cache encrypted with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. The key is kept in the Keychain. Keep a separate cache per connected server.
 - Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, send the answer at the next launch.
+- The app sends no crash reports.
 
 ### 7.2 Inbox
 
@@ -360,7 +365,7 @@ Needed to make the design document work [proposed]:
 
 ### 7.6 Showing Claude sessions
 
-- Embed a terminal emulator (SwiftTerm or similar) and run `claude attach <id>` on a PTY. Closing only detaches.
+- Embed a terminal emulator (SwiftTerm) and run `claude attach <id>` on a PTY. Closing only detaches.
 - Read `claude agents --json` periodically and show the state (working, waiting for input, waiting for confirmation). If a `sessionId` matches a question's session ID, show "Open this session".
 - Only background sessions can be opened.
 - The app only relays the user's keystrokes; komado never types text itself.
@@ -564,9 +569,6 @@ Aggregate from the server's data in a form that does not identify individuals. N
 - Whether komado.dev can be treated as exempt from the telecommunications business notification (confirm with the Regional Bureau of Telecommunications)
 - Whether `/loop 10m` can be passed at startup to a side window started with `claude --bg`. If not, guide the user through the clipboard
 - Behavior when the same session is attached from the app and a terminal at the same time
-- The shape of `AssetRef`
-- The error format and the numbers for the send-rate limits
-- Whether the app sends crash reports (if so, state it in the privacy policy)
 - The [provision period] and [effective date] of the terms of use, and review by a lawyer
 
 ### Future considerations
@@ -581,9 +583,9 @@ Aggregate from the server's data in a form that does not identify individuals. N
 
 ## 12. Points filled in beyond the design document
 
-These need confirmation before implementation.
+These are points not in the design document that this spec fills in and settles.
 
-1. **How MCP and hooks are installed in v0.1**: the integration settings screen comes in v0.3, but v0.1 already needs MCP and hooks. [proposed] In v0.1, show the content at first launch and install it all at once; per-item on/off comes in v0.3.
+1. **How MCP and hooks are installed in v0.1**: the integration settings screen comes in v0.3, but v0.1 already needs MCP and hooks. In v0.1, show the content at first launch and install it all at once; per-item on/off comes in v0.3.
 2. **API additions**: `/auth/token`, `/me`, `/users/{handle}`, `/questions/{id}/delivered`, `GET /assets/{id}` (6.4).
 3. **Delivering the connection list and connection requests**: include them in `/sync`.
 4. **State identifiers**: `open`, `clarifying`, `decided`, `delivered`, `cancelled`.

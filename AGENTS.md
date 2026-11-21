@@ -14,7 +14,7 @@ commits are linked by IDs such as `T-012` and `D-003`.
 | --- | --- | --- |
 | `README.md` | Overview for users | yes |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` only imports it with `@AGENTS.md`) | yes |
-| `docs/spec.md` | For developers: the implementation spec (layout, data formats, API, screens, Claude Code integration) and the list of [proposed] items. Read before implementing | yes |
+| `docs/spec.md` | For developers: the implementation spec (layout, data formats, API, screens, Claude Code integration). Read before implementing | yes |
 | `docs/spec.ja.md` | Japanese version of docs/spec.md with the same sections. Update it in the same commit as spec.md | yes |
 | `docs/glossary.ja.md` | Japanese translation of docs/glossary.md with the same rows. Update it in the same commit as glossary.md | yes |
 | `docs/decisions.md` | Decisions (`D-NNN`) | yes |

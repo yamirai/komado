@@ -39,13 +39,31 @@
 - **D-020** (2026-11-21, Accepted) Version the API and keep the previous version usable
 - **D-021** (2026-11-21, Accepted) Distribute the app signed and notarized with Developer ID (not the App Store) through komado.dev downloads and Homebrew Cask, update it with Sparkle, and build official releases in `komado-ops` from `komado` tags
 - **D-022** (2026-11-21, Accepted) Take vulnerability reports through GitHub private vulnerability reporting, fix them in a private fork and apply the fix to komado.dev before disclosure
-- **D-023** (2026-11-21, Proposed) In v0.1, install the MCP server and hooks in one step at first launch after showing what will be written; per-item toggles come with the integration settings in v0.3
-- **D-024** (2026-11-21, Proposed) Add `POST /auth/token`, `GET`/`PATCH`/`DELETE /me`, `GET /users/{handle}`, `POST /questions/{id}/delivered` and `GET /assets/{id}` to the API
-- **D-025** (2026-11-21, Proposed) Deliver the connection list and incoming connection requests through `/sync`
-- **D-026** (2026-11-21, Proposed) Question state identifiers are `open`, `clarifying`, `decided`, `delivered` and `cancelled`
-- **D-027** (2026-11-21, Proposed) Put the reason for a recommendation in `options[].recommendReason`
-- **D-028** (2026-11-21, Proposed) The `kind` of `<komado-message>` is `answer`, `reply` or `question`
-- **D-029** (2026-11-21, Proposed) Bundle the hooks executable as `komado-hook`
-- **D-030** (2026-11-21, Proposed) Add a `version` column to `questions` and check it when writing an answer
-- **D-031** (2026-11-21, Proposed) Name the asker, the answerer and the ID `asker`, `answerer` and `handle` in code
-- **D-032** (2026-11-21, Proposed) Use Hono for routing and Drizzle for the schema, if the D1 and PostgreSQL trial (T-006) passes
+- **D-023** (2026-11-21, Accepted) In v0.1, install the MCP server and hooks in one step at first launch after showing what will be written; per-item toggles come with the integration settings in v0.3
+- **D-024** (2026-11-21, Accepted) Add `POST /auth/token`, `GET`/`PATCH`/`DELETE /me`, `GET /users/{handle}`, `POST /questions/{id}/delivered` and `GET /assets/{id}` to the API
+- **D-025** (2026-11-21, Accepted) Deliver the connection list and incoming connection requests through `/sync`
+- **D-026** (2026-11-21, Accepted) Question state identifiers are `open`, `clarifying`, `decided`, `delivered` and `cancelled`
+- **D-027** (2026-11-21, Accepted) Put the reason for a recommendation in `options[].recommendReason`
+- **D-028** (2026-11-21, Accepted) The `kind` of `<komado-message>` is `answer`, `reply` or `question`
+- **D-029** (2026-11-21, Accepted) Bundle the hooks executable as `komado-hook`
+- **D-030** (2026-11-21, Accepted) Add a `version` column to `questions` and check it when writing an answer
+- **D-031** (2026-11-21, Accepted) Name the asker, the answerer and the ID `asker`, `answerer` and `handle` in code
+- **D-032** (2026-11-21, Superseded by D-033) Use Hono for routing and Drizzle for the schema, if the D1 and PostgreSQL trial (T-006) passes
+- **D-033** (2026-11-21, Accepted) Use Hono for routing (`@hono/node-server` on Node.js) and Kysely for types, queries and migrations shared across D1, PostgreSQL and SQLite; Drizzle is not used
+- **D-034** (2026-11-21, Accepted) `AssetRef` is `{ id, kind: 'image' or 'html', mediaType, size, sha256 }` with `ast_…` IDs
+- **D-035** (2026-11-21, Accepted) API errors are RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code`
+- **D-036** (2026-11-21, Accepted) Default send-rate limits, configurable: questions 60 per hour and 600 per day per user and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user; identical questions within 10 minutes are merged
+- **D-037** (2026-11-21, Accepted) The app sends no crash reports
+- **D-038** (2026-11-21, Accepted) Write the API contract in TypeSpec in `spec/` and commit the emitted OpenAPI 3.1 and JSON Schema; CI fails when the emitted files are out of date
+- **D-039** (2026-11-21, Accepted) Generate the server's TypeScript types with openapi-typescript and validate requests with Ajv against the emitted JSON Schema
+- **D-040** (2026-11-21, Accepted) Test the server with Vitest, on Workers with `@cloudflare/vitest-pool-workers` and on PostgreSQL with PGlite; the Node.js entry uses better-sqlite3 and `pg`
+- **D-041** (2026-11-21, Accepted) Lint and format TypeScript with oxlint and oxfmt; Biome is not used
+- **D-042** (2026-11-21, Accepted) Manage JavaScript packages with pnpm; npm and Vite+ are not used
+- **D-043** (2026-11-21, Accepted) Put the app's logic in SwiftPM packages tested with `swift test`, and generate the app shell from `project.yml` with XcodeGen
+- **D-044** (2026-11-21, Accepted) Generate the app's API client with swift-openapi-generator and swift-openapi-urlsession
+- **D-045** (2026-11-21, Accepted) Build `komado-mcp` on the official MCP Swift SDK (`modelcontextprotocol/swift-sdk`)
+- **D-046** (2026-11-21, Accepted) Store the local cache with GRDB on SQLCipher, with the key in the Keychain
+- **D-047** (2026-11-21, Accepted) Parse TOML (`config.toml`, `.komado.toml`) with TOMLKit
+- **D-048** (2026-11-21, Accepted) Embed SwiftTerm as the terminal emulator
+- **D-049** (2026-11-21, Accepted) Use system frameworks for sign-in (`ASWebAuthenticationSession` with PKCE), QR codes (CoreImage, Vision) and the Keychain (Security); the Google Sign-In SDK is not used
+- **D-050** (2026-11-21, Accepted) Run CI on GitHub Actions, with macOS runners for the app

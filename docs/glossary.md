@@ -42,8 +42,8 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Answerer | The person who reads a question and makes the decision, mainly a PdM or a designer. | `answerer` (proposed, D-031) | - | - |
-| Asker | The side that asks for a decision, mainly an engineer and their Claude Code session. | `asker` (proposed, D-031) | - | - |
+| Answerer | The person who reads a question and makes the decision, mainly a PdM or a designer. | `answerer` | - | - |
+| Asker | The side that asks for a decision, mainly an engineer and their Claude Code session. | `asker` | - | - |
 | Operator | The party that runs komado.dev, which is yamirai (a trade name). | - | - | - |
 | Party | A person who may read a question and its decision: its asker, its recipient, or someone it was forwarded to. | - | - | - |
 | Recipient | The one person a question is sent to, who must be a connected user. | `to` | - | - |
@@ -59,7 +59,7 @@
 | Connection request | A request to connect sent to a user found by ID, which takes effect when that user accepts it. | - | - | - |
 | Display name | The name shown on screen for a user. | `display_name` | - | - |
 | Favorite | A user pinned in the app, kept only on the local Mac. | - | - | - |
-| ID | The user-facing name such as `@tanaka`, unique within a server, unchangeable, and used to address and find users. | `handle` (proposed, D-031) | handle (in UI and prose) | - |
+| ID | The user-facing name such as `@tanaka`, unique within a server, unchangeable, and used to address and find users. | `handle` | handle (in UI and prose) | - |
 | Invite token | An expiring string carried by a QR code or an invite link that connects the two users as soon as it is read. | `invite` | - | - |
 | User ID | The internal ID of a user, used to record decisions. | `user_id` (`usr_…`) | member ID | - |
 
@@ -96,11 +96,11 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Awaiting answer | The question is waiting for the recipient's answer. | `open` (proposed, D-026) | - | - |
-| Cancelled | The asker has withdrawn the question. | `cancelled` (proposed, D-026) | - | - |
-| Clarifying | The answerer has asked for clarification and is waiting for the asker's supplement. | `clarifying` (proposed, D-026) | - | - |
-| Decided | An answer has been recorded, and the question never leaves this state. | `decided` (proposed, D-026) | - | - |
-| Delivered | The decision has been passed to the asking session. | `delivered` (proposed, D-026) | - | - |
+| Awaiting answer | The question is waiting for the recipient's answer. | `open` | - | - |
+| Cancelled | The asker has withdrawn the question. | `cancelled` | - | - |
+| Clarifying | The answerer has asked for clarification and is waiting for the asker's supplement. | `clarifying` | - | - |
+| Decided | An answer has been recorded, and the question never leaves this state. | `decided` | - | - |
+| Delivered | The decision has been passed to the asking session. | `delivered` | - | - |
 | Handed off | An answer or clarification request has been passed to the asking session. | - | - | - |
 | Invalid recipient | A label, not a state, shown when the recipient's account is suspended. | - | - | - |
 

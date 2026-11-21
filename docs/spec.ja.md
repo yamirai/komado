@@ -4,7 +4,7 @@
 - もとにした文書：「komado 設計書（判断の受け渡し）」、「komado.dev 利用規約・プライバシーポリシー（案）」
 - 関連：[backlog.md](./backlog.md)（開発タスク）、[glossary.md](./glossary.md)（用語集）
 
-この文書は、設計書で決めたことを実装者向けに並べ直したものです。設計書に書かれていない細部を補った箇所には **【案】** を付けています。【案】は実装前に確認してください（一覧は「12. 設計書から補った点」）。
+この文書は、設計書で決めたことを実装者向けに並べ直したものです。設計書に書かれていない細部を補った箇所は「12. 設計書から補った点」に一覧にしています。
 
 ---
 
@@ -53,20 +53,21 @@ komado/
 ├── app/                  # Mac アプリ（Swift / SwiftUI）
 │   ├── Komado/           # 本体：常駐、インボックス、つながり、設定、セッション表示
 │   ├── komado-mcp/       # stdio の MCP サーバ（アプリに同梱する実行ファイル）
-│   ├── komado-hook/      # hooks から呼ぶ実行ファイル【案】
+│   ├── komado-hook/      # hooks から呼ぶ実行ファイル
 │   └── resources/        # スキル、CLAUDE.md の追記文、loop.md、settings.json の雛形
 ├── server/               # サーバ（TypeScript）
-│   ├── src/core/         # ルーティングと業務ロジック（Hono など）
+│   ├── src/core/         # ルーティングと業務ロジック（Hono）
 │   ├── src/adapters/     # D1・PostgreSQL・SQLite、R2・S3 の差し替え層
 │   ├── src/entry/        # workers.ts と node.ts
 │   ├── migrations/
 │   └── docker-compose.yml
-├── spec/                 # OpenAPI と JSON Schema（質問カード、回答）
+├── spec/                 # TypeSpec の API 定義と、出力した OpenAPI と JSON Schema（質問カード、回答）
 ├── LICENSE
 └── NOTICE
 ```
 
-- `spec/` から Swift と TypeScript の型を生成する。アプリとサーバの食い違いは CI で落とす。
+- API は `spec/` に TypeSpec で書き、OpenAPI 3.1 と JSON Schema を出力して commit する。出力が TypeSpec と食い違えば CI で落とす。
+- `spec/` の OpenAPI から Swift（swift-openapi-generator）と TypeScript（openapi-typescript）の型を生成する。アプリとサーバの食い違いは CI で落とす。
 - タグは `app-v0.1.0`、`server-v0.1.0` のように分ける。サーバはタグごとに npm パッケージとコンテナイメージ（GHCR）を出す。
 - CI は変更のあったディレクトリだけを動かす。
 - `komado-ops` に komado のコードを置かない。決まったバージョンのサーバを取り込み、Workers 用の入口を呼ぶだけにする。
@@ -99,7 +100,7 @@ Claude Code ──hooks──> komado-hook ─┼─ Unix ソケット ─> koma
 
 ### 状態
 
-| 表示名 | 識別子【案】 | 意味 |
+| 表示名 | 識別子 | 意味 |
 |---|---|---|
 | 質問した | （作成時の出来事） | 作成するとすぐ「回答待ち」になる |
 | 回答待ち | `open` | 宛先の回答を待っている |
@@ -148,6 +149,7 @@ type QuestionCard = {
     image?: AssetRef;
     html?: AssetRef;          // ペライチの HTML
     recommended?: boolean;
+    recommendReason?: string; // 推奨の理由（一行）
   }[];
   explainer?: AssetRef;       // 質問全体を説明するペライチの HTML
   evidence?: { title: string; body: string; image?: AssetRef }[];
@@ -164,8 +166,8 @@ type QuestionCard = {
 
 - 上限の例：画像 5 MB、HTML 2 MB。形式は PNG、JPEG、WebP、HTML。サーバで形式と大きさを確かめる。
 - テキストはプレーンテキストとして描画する。
-- `AssetRef` の形（ID、種類、大きさ、ハッシュ）は未決。v0.1 の API 仕様で決める。
-- 推奨の理由を一行で表示する仕様だが、置き場所になるフィールドがない。`options[].recommendReason` を足すか `tradeoff` に含めるかを決める【案：`recommendReason?: string` を足す】。
+- `AssetRef` は `{ id: string; kind: 'image' | 'html'; mediaType: string; size: number; sha256: string }`。`id` は `ast_…`、`mediaType` は上の形式のどれか、`sha256` は中身のハッシュ。
+- 推奨の理由は `options[].recommendReason` に一行で書く。
 
 ### 回答
 
@@ -191,7 +193,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 ```
 
 - 本文に閉じタグのような文字列があれば、包む前にエスケープする。
-- `kind` は `answer` のほか、聞き返し用と質問用（小窓に渡すとき）を持つ【案：`reply`、`question`】。
+- `kind` は `answer`（回答）、`reply`（聞き返しと補足）、`question`（小窓に渡す質問）のどれか。
 
 ---
 
@@ -206,8 +208,9 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | 画像と HTML | R2 | S3 互換ストレージ |
 | ログイン | Google ログイン（OIDC） | 組織が設定した OIDC |
 
-- TypeScript で書き、Workers と Node.js の両方で動くフレームワーク（Hono など）を使う。
-- スキーマは ORM（Drizzle など）で定義し、D1 と PostgreSQL に共通する機能だけを使う。テストは両方で回す。
+- TypeScript で書き、Workers と Node.js の両方で動く Hono を使う（Node.js では `@hono/node-server`）。
+- データベースの型・クエリ・マイグレーションは Kysely で書き、D1・PostgreSQL・SQLite で共通にする。D1 と PostgreSQL に共通する機能だけを使い、テストは両方で回す（PostgreSQL は PGlite）。
+- リクエストは `spec/` の JSON Schema に対して Ajv で検証する。
 - Durable Objects など Cloudflare 固有の仕組みには頼らない。
 - マイグレーションはコンテナに含め、起動時に適用する。
 - データベースとストレージは保存時に暗号化する。
@@ -256,7 +259,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `DELETE` | `/connections/{id}` | つながりを外す。ブロックもここで指定する |
 | `GET` | `/.well-known/komado` | API のバージョンとログインの設定（OIDC の発行者、クライアント ID） |
 
-設計書の記述を成り立たせるために要るもの【案】：
+設計書の記述を成り立たせるために足したもの：
 
 | メソッド | パス | 説明 | 根拠 |
 |---|---|---|---|
@@ -266,9 +269,9 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `POST` | `/questions/{id}/delivered` | 決定を質問したセッションに渡したことを記録する | 「配送済みはサーバにも記録」 |
 | `GET` | `/assets/{id}` | 当事者にだけ署名付き URL を返す | 「読める範囲」 |
 
-- つながりの一覧と届いた申請は `/sync` で配る【案】。
+- つながりの一覧と届いた申請は `/sync` で配る。
 - API にはバージョンを付け、一つ前のバージョンも使えるようにする。
-- エラーの形式と送信回数の上限の数値は v0.1 の API 仕様で決める。
+- エラーは RFC 9457 の Problem Details（`application/problem+json`）で返し、機械が読む `code`（例：`not_connected`）を足す。
 
 ### 6.5 データモデル
 
@@ -298,7 +301,8 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 
 ### 6.7 乱用の防止
 
-- 利用者ごと、セッションごとに送信回数の上限を設ける。同じ内容の質問はまとめる。
+- 送信回数の上限の既定値（設定で変えられる）：質問は利用者ごとに 60 件/時・600 件/日、セッションごとに 20 件/10 分。回答・聞き返し・補足は利用者ごとに 300 件/時。アップロードは利用者ごとに 120 件/時。
+- 同じ内容の質問が 10 分以内に届いたら 1 件にまとめる。
 - 既知の形式の秘密情報（API キーの接頭辞、秘密鍵など）を検出して拒否する。
 - 迷惑な送信を見分ける具体的な値は `komado-ops` に置く。仕組みは公開側に置く。
 
@@ -311,8 +315,9 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 - `SMAppService` でログイン時に起動する。Dock に出さず、メニューバーに未回答の件数を表示する。
 - 決定は必ずメインウィンドウで行う。メニューバーから決める画面は作らない。
 - 自分宛ての質問が届くと macOS の通知を出す。「離席」をオンにすると通知を止め、質問者にも伝わる。
-- ローカルに SQLite のキャッシュ（`~/.komado/cache.db`）を持ち、オフラインでも過去の質問と決定を読める。キャッシュは接続先ごとに分ける。
+- ローカルに SQLCipher で暗号化した SQLite のキャッシュ（`~/.komado/cache.db`、GRDB で扱う）を持ち、オフラインでも過去の質問と決定を読める。鍵はキーチェーンに置く。キャッシュは接続先ごとに分ける。
 - 取り消し待ち（10 秒）の回答と Claude が作った下書きは、その Mac のローカルに保存する。取り消し待ちの間にアプリが終了したら、次の起動時に送る。
+- クラッシュ報告は送らない。
 
 ### 7.2 インボックス
 
@@ -360,7 +365,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 
 ### 7.6 Claude セッションの表示
 
-- 端末エミュレータ（SwiftTerm など）を組み込み、PTY の上で `claude attach <id>` を実行する。閉じるときは切り離すだけ。
+- 端末エミュレータ（SwiftTerm）を組み込み、PTY の上で `claude attach <id>` を実行する。閉じるときは切り離すだけ。
 - `claude agents --json` を定期的に読み、状態（作業中、入力待ち、確認待ち）を表示する。`sessionId` が質問のセッション ID と一致すれば「このセッションを開く」を出す。
 - 開けるのはバックグラウンドのセッションだけ。
 - アプリは利用者のキー入力を中継するだけで、komado が文字を打ち込むことはしない。
@@ -564,9 +569,6 @@ komado_inbox で自分宛ての未回答の質問を確認する。
 - komado.dev が電気通信事業の届出の対象外と扱えるか（総合通信局に確認）
 - `claude --bg` で起動した小窓に、起動時に `/loop 10m` を渡せるか。渡せなければクリップボード経由で案内する
 - 同じセッションをアプリとターミナルから同時に attach したときの挙動
-- `AssetRef` の形
-- エラーの形式と送信回数の上限の数値
-- アプリのクラッシュ報告を送るか（送るならプライバシーポリシーに書く）
 - 利用規約の［提供期間］と［制定日］、弁護士の確認
 
 ### 将来の検討
@@ -581,9 +583,9 @@ komado_inbox で自分宛ての未回答の質問を確認する。
 
 ## 12. 設計書から補った点
 
-実装前に確認が要る箇所です。
+設計書になく、この文書で補って決めた点です。
 
-1. **v0.1 での MCP と hooks の入れ方**：連携設定の画面は v0.3 だが、v0.1 で MCP と hooks が要る。【案】v0.1 では初回起動時に内容を表示して一括で導入し、項目ごとのオン・オフは v0.3 で足す。
+1. **v0.1 での MCP と hooks の入れ方**：連携設定の画面は v0.3 だが、v0.1 で MCP と hooks が要る。v0.1 では初回起動時に内容を表示して一括で導入し、項目ごとのオン・オフは v0.3 で足す。
 2. **API の追加**：`/auth/token`、`/me`、`/users/{handle}`、`/questions/{id}/delivered`、`GET /assets/{id}`（6.4）。
 3. **つながりの一覧と申請の配り方**：`/sync` に含める。
 4. **状態の識別子**：`open`、`clarifying`、`decided`、`delivered`、`cancelled`。
