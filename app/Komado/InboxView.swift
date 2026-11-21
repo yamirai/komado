@@ -7,6 +7,7 @@ import SwiftUI
 /// supporting material on the right.
 struct InboxView: View {
     @Bindable var model: InboxModel
+    let sessions: SessionsModel
     @State private var showsPanel = true
 
     var body: some View {
@@ -114,7 +115,7 @@ struct InboxView: View {
                     DecisionBar(model: model, open: open)
                 }
                 if let own = open.ownQuestion {
-                    OwnQuestionPanel(model: model, question: own).id(own.id)
+                    OwnQuestionPanel(model: model, sessions: sessions, question: own).id(own.id)
                 }
             }
         } else {

@@ -1319,6 +1319,16 @@
         }
       }
     },
+    "Open this session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このセッションを開く"
+          }
+        }
+      }
+    },
     "Others find you and send you questions by this ID. It cannot be changed later.": {
       "localizations": {
         "ja": {

@@ -39,6 +39,12 @@ public struct ClaudeSession: Equatable, Sendable, Identifiable {
         }
     }
 
+    /// The background session a question was asked from, if it can be opened (spec 7.6).
+    public static func openable(for sessionID: String?, in sessions: [ClaudeSession]) -> ClaudeSession? {
+        guard let sessionID else { return nil }
+        return sessions.first { $0.sessionID == sessionID && $0.canOpen }
+    }
+
     static func activity(_ value: String) -> Activity {
         switch value {
         case "busy": .working

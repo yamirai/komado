@@ -17,4 +17,8 @@ import Testing
     #expect(sessions.map(\.canOpen) == [true, false, false, true])
     #expect(sessions[0].attachID == "bg_1")
     #expect(ClaudeSession.parse(Data("Usage: claude agents".utf8)) == nil)
+    // A question from a background session can open it; one from an interactive session cannot.
+    #expect(ClaudeSession.openable(for: "s1", in: sessions)?.attachID == "bg_1")
+    #expect(ClaudeSession.openable(for: "s2", in: sessions) == nil)
+    #expect(ClaudeSession.openable(for: nil, in: sessions) == nil)
 }

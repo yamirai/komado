@@ -22,7 +22,7 @@ struct KomadoApp: App {
         }
 
         Window("Inbox", id: "inbox") {
-            InboxView(model: delegate.inbox)
+            InboxView(model: delegate.inbox, sessions: delegate.sessions)
         }
         .defaultSize(width: 1100, height: 700)
 
