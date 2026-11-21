@@ -12,6 +12,8 @@ const TRANSITIONS = {
   // A clarification request puts the question on hold until the asker supplements it (spec 4).
   clarify: { from: ["open"], to: "clarifying", role: "recipient" },
   supplement: { from: ["clarifying"], to: "open", role: "asker" },
+  // The recipient hands the question to someone else, who answers it from the start (spec 6.3).
+  forward: { from: ["open", "clarifying"], to: "open", role: "recipient" },
 } as const satisfies Record<
   string,
   { from: readonly QuestionState[]; to: QuestionState; role: "asker" | "recipient" }
@@ -23,6 +25,8 @@ export interface Before {
   card: string;
   state: QuestionState;
   version: number;
+  /** Null once the recipient deleted their account (D-060). */
+  recipientId: string | null;
 }
 
 /** Whether `action` can start from `state`. */
@@ -44,7 +48,16 @@ export async function transition(
     action,
     version,
     now,
-  }: { questionId: string; userId: string; action: Action; version?: number; now: string },
+    newRecipientId,
+  }: {
+    questionId: string;
+    userId: string;
+    action: Action;
+    version?: number;
+    now: string;
+    /** For a forward: the recipient set in the same update that claims the question. */
+    newRecipientId?: string;
+  },
 ): Promise<Before> {
   const rule = TRANSITIONS[action];
   const roleColumn = rule.role === "asker" ? "asker_id" : "recipient_id";
@@ -68,7 +81,12 @@ export async function transition(
   const expected = version ?? Number(row.version);
   const claimed = await db
     .updateTable("questions")
-    .set((eb) => ({ state: rule.to, version: eb("version", "+", 1), updated_at: now }))
+    .set((eb) => ({
+      state: rule.to,
+      version: eb("version", "+", 1),
+      updated_at: now,
+      ...(newRecipientId === undefined ? {} : { recipient_id: newRecipientId }),
+    }))
     .where("id", "=", questionId)
     .where(roleColumn, "=", userId)
     .where("state", "in", [...rule.from])
@@ -76,7 +94,7 @@ export async function transition(
     .executeTakeFirst();
   if (Number(claimed.numUpdatedRows) === 0) throw await conflict(db, questionId, action);
   await emitToParties(db, questionId, "question", now);
-  return { card: row.card, state: row.state, version: expected };
+  return { card: row.card, state: row.state, version: expected, recipientId: row.recipient_id };
 }
 
 /** Puts a question back as it was, when the write that followed a transition failed (D1 has no transactions). */
@@ -88,7 +106,12 @@ export async function undoTransition(
 ): Promise<void> {
   await db
     .updateTable("questions")
-    .set({ state: before.state, version: before.version, updated_at: now })
+    .set({
+      state: before.state,
+      version: before.version,
+      recipient_id: before.recipientId,
+      updated_at: now,
+    })
     .where("id", "=", questionId)
     .where("version", "=", before.version + 1)
     .execute();
