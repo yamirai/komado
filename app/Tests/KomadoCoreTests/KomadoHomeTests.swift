@@ -54,8 +54,10 @@ private func temporaryHome() throws -> KomadoHome {
 }
 
 @Test func tellsTheSampleServerApart() {
-    #expect(KomadoConfig.isSampleServer(URL(string: "https://komado.dev")!))
-    #expect(KomadoConfig.isSampleServer(URL(string: "https://KOMADO.dev/")!))
+    #expect(KomadoConfig.isSampleServer(URL(string: "https://app.komado.dev")!))
+    #expect(KomadoConfig.isSampleServer(URL(string: "https://APP.KOMADO.dev/")!))
     #expect(!KomadoConfig.isSampleServer(URL(string: "https://komado.example.com")!))
-    #expect(!KomadoConfig.isSampleServer(URL(string: "https://komado.dev:8443")!))
+    #expect(!KomadoConfig.isSampleServer(URL(string: "https://app.komado.dev:8443")!))
+    // The site is not the API server (D-085).
+    #expect(!KomadoConfig.isSampleServer(URL(string: "https://komado.dev")!))
 }

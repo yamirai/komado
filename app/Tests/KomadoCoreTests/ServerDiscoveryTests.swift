@@ -43,7 +43,7 @@ private func responses(_ bodies: [String: String]) -> @Sendable (URL) async thro
 }
 
 @Test func setsTheServerAndKeepsTheRestOfTheConfig() throws {
-    let config = "# komado\nserver = \"https://komado.dev\"\n\n[html]\nnetwork = \"none\"\n"
+    let config = "# komado\nserver = \"https://app.komado.dev\"\n\n[html]\nnetwork = \"none\"\n"
     let updated = KomadoConfig.settingServer(server, in: config)
     #expect(updated == "# komado\nserver = \"https://komado.example.com\"\n\n[html]\nnetwork = \"none\"\n")
     #expect(try KomadoConfig.parse(updated).server == server)

@@ -211,6 +211,7 @@ Note: keep the label "Save"
 | Images and HTML | R2 | S3-compatible storage |
 | Sign-in | Google sign-in (OIDC) | OIDC configured by the organization |
 
+- On komado.dev, the site (landing page, terms, privacy policy, downloads) is served from `komado.dev` and the API from `app.komado.dev`.
 - Write it in TypeScript with Hono, which runs on both Workers and Node.js (`@hono/node-server` on Node.js).
 - Write the database types, queries and migrations with Kysely, shared across D1, PostgreSQL and SQLite. Use only features common to D1 and PostgreSQL, and run the tests on both (PostgreSQL through PGlite).
 - Validate requests with Ajv against the JSON Schema in `spec/`.
@@ -408,7 +409,7 @@ Show where and what will be written before installing. Enclose what was written 
 
 - Do not put secrets here (they go in the Keychain).
 - Respect files the user has edited. When the default content changes, show the difference instead of overwriting.
-- The connected server is `server` in `config.toml`. If unset, it is `https://komado.dev`. HTTPS only.
+- The connected server is `server` in `config.toml`. If unset, it is `https://app.komado.dev`. HTTPS only.
 
 ### 7.9 Distribution
 

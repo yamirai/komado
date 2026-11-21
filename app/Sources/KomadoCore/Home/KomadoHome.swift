@@ -11,7 +11,7 @@ public enum HTMLNetwork: Equatable, Sendable {
 
 /// The settings in `~/.komado/config.toml` (spec 7.8). Secrets never go here; they are in the Keychain.
 public struct KomadoConfig: Equatable, Sendable {
-    public static let defaultServer = URL(string: "https://komado.dev")!
+    public static let defaultServer = URL(string: "https://app.komado.dev")!
 
     /// komado.dev is a free sample service rather than one to rely on, which the app says wherever
     /// the server is shown.
@@ -88,7 +88,7 @@ public struct KomadoConfig: Equatable, Sendable {
         # komado settings. Edit freely; the app never overwrites this file.
 
         # The komado server to connect to (HTTPS only).
-        server = "https://komado.dev"
+        server = "https://app.komado.dev"
 
         [html]
         # What one-pager HTML may reach on the network: "any", "allowlist" or "none".

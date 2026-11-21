@@ -211,6 +211,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | 画像と HTML | R2 | S3 互換ストレージ |
 | ログイン | Google ログイン（OIDC） | 組織が設定した OIDC |
 
+- komado.dev では、サイト（LP、利用規約、プライバシーポリシー、ダウンロード）を `komado.dev` で、API を `app.komado.dev` で提供する。
 - TypeScript で書き、Workers と Node.js の両方で動く Hono を使う（Node.js では `@hono/node-server`）。
 - データベースの型・クエリ・マイグレーションは Kysely で書き、D1・PostgreSQL・SQLite で共通にする。D1 と PostgreSQL に共通する機能だけを使い、テストは両方で回す（PostgreSQL は PGlite）。
 - リクエストは `spec/` の JSON Schema に対して Ajv で検証する。
@@ -408,7 +409,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 
 - 秘密情報は置かない（キーチェーンに保存する）。
 - 利用者が編集したファイルは尊重する。標準の中身が変わるときは、上書きせずに差分を示す。
-- 接続先は `config.toml` の `server`。未設定なら `https://komado.dev`。HTTPS に限る。
+- 接続先は `config.toml` の `server`。未設定なら `https://app.komado.dev`。HTTPS に限る。
 
 ### 7.9 配布
 

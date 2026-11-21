@@ -157,7 +157,7 @@
 | komado repository | The public repository that holds the app, the server and the spec. | - | - | - |
 | komado server | The HTTP API that stores and delivers data and has no AI. | - | - | - |
 | komado-ops repository | The private repository that deploys komado.dev and signs official builds. | - | - | - |
-| komado.dev | The default server, a free sample for trying komado, offered on a trial and temporary basis. | `https://komado.dev` | - | - |
+| komado.dev | The hosted komado service, a free sample offered on a trial and temporary basis, whose site is komado.dev and whose API server, the default server, is app.komado.dev. | `https://app.komado.dev` | - | - |
 | Official build | The app signed and notarized with Developer ID for distribution. | - | - | - |
 | Post | Information a user sends, such as questions, answers, clarification requests, images, HTML and links, called Posted Data in the terms of use. | - | - | - |
 | Retention period | How long posts are kept, at most 90 days on komado.dev. | - | - | - |

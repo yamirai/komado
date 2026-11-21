@@ -8,8 +8,8 @@ decision, and brings it back to the work. It is a Mac menu bar app and a server.
 - Answers come back to the session that asked, wrapped as a record of a decision.
 - Neither the app nor the server calls an AI API.
 
-komado.dev is a free sample server: posts are deleted within 90 days, with no guarantee of
-availability. For a team, run your own server.
+komado.dev is a free sample service, which the app connects to at `https://app.komado.dev`: posts
+are deleted within 90 days, with no guarantee of availability. For a team, run your own server.
 
 ## Running your own server
 
