@@ -3,6 +3,7 @@
 name: Komado
 options:
   bundleIdPrefix: dev.komado
+  developmentLanguage: en
   deploymentTarget:
     macOS: "14.0"
 packages:
@@ -38,3 +39,5 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         KOMADO_GOOGLE_CLIENT_ID: ""
+        SWIFT_EMIT_LOC_STRINGS: YES
+        LOCALIZATION_PREFERS_STRING_CATALOGS: YES

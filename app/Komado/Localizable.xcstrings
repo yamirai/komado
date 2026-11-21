@@ -1,0 +1,1492 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "%@ %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@"
+          }
+        }
+      }
+    },
+    "%@ has already decided this question.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がすでにこの質問を決定しました。"
+          }
+        }
+      }
+    },
+    "%@ has already decided, so it can no longer be cancelled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ がすでに決定したため、取り下げられません。"
+          }
+        }
+      }
+    },
+    "%@ will no longer see it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ には表示されなくなります。"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "%lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld"
+          }
+        }
+      }
+    },
+    "%lld connection requests": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld connection request"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld connection requests"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながりの申請 %lld 件"
+          }
+        }
+      }
+    },
+    "%lld. %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld. %2$@"
+          }
+        }
+      }
+    },
+    "Accept": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "承認"
+          }
+        }
+      }
+    },
+    "Account…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウント…"
+          }
+        }
+      }
+    },
+    "Add someone": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手を追加"
+          }
+        }
+      }
+    },
+    "Added%@: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補足%1$@：%2$@"
+          }
+        }
+      }
+    },
+    "Agree and continue": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同意して続ける"
+          }
+        }
+      }
+    },
+    "Answer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答する"
+          }
+        }
+      }
+    },
+    "Asked for clarification%@: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き返し%1$@：%2$@"
+          }
+        }
+      }
+    },
+    "Away": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席"
+          }
+        }
+      }
+    },
+    "Away could not be changed. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "離席を切り替えられませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "Block": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロック"
+          }
+        }
+      }
+    },
+    "Blocked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロック中"
+          }
+        }
+      }
+    },
+    "Blocking": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業が止まっている"
+          }
+        }
+      }
+    },
+    "Cancel": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キャンセル"
+          }
+        }
+      }
+    },
+    "Cancel question": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り下げる"
+          }
+        }
+      }
+    },
+    "Cancel question…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り下げる…"
+          }
+        }
+      }
+    },
+    "Cancel this question?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問を取り下げますか？"
+          }
+        }
+      }
+    },
+    "Cancelled": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り下げ済み"
+          }
+        }
+      }
+    },
+    "Cancelled%@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り下げ%@"
+          }
+        }
+      }
+    },
+    "Choose an option": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "選択肢を選んでください"
+          }
+        }
+      }
+    },
+    "Choose your ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID を決める"
+          }
+        }
+      }
+    },
+    "Choose your ID first.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "先に ID を決めてください。"
+          }
+        }
+      }
+    },
+    "Clarification requested": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き返しあり"
+          }
+        }
+      }
+    },
+    "Close": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "閉じる"
+          }
+        }
+      }
+    },
+    "Connect": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながる"
+          }
+        }
+      }
+    },
+    "Connect with the person who made this invite?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この招待を作った人とつながりますか？"
+          }
+        }
+      }
+    },
+    "Connections": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながり"
+          }
+        }
+      }
+    },
+    "Connections…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながり…"
+          }
+        }
+      }
+    },
+    "Constraints": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "制約"
+          }
+        }
+      }
+    },
+    "Copy link": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクをコピー"
+          }
+        }
+      }
+    },
+    "Create an invite": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待を作る"
+          }
+        }
+      }
+    },
+    "Decide on %@: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ に決める：%2$@"
+          }
+        }
+      }
+    },
+    "Decided": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決定済み"
+          }
+        }
+      }
+    },
+    "Decided so far (%lld)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "これまでの決定（%lld）"
+          }
+        }
+      }
+    },
+    "Decided%@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決定%@"
+          }
+        }
+      }
+    },
+    "Decisions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決定"
+          }
+        }
+      }
+    },
+    "Decline": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拒否"
+          }
+        }
+      }
+    },
+    "Delete account": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントを削除"
+          }
+        }
+      }
+    },
+    "Delete account…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントを削除…"
+          }
+        }
+      }
+    },
+    "Deleting your account removes your connections and the questions you sent. Questions sent to you stay with their askers. %@ can never be used again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントを削除すると、つながりと送った質問が消えます。あなた宛ての質問は質問者の手元に残ります。%@ は二度と使えません。"
+          }
+        }
+      }
+    },
+    "Delivered": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業に届いた"
+          }
+        }
+      }
+    },
+    "Delivered to the session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションに届いた"
+          }
+        }
+      }
+    },
+    "Display name": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示名"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
+          }
+        }
+      }
+    },
+    "Enter a display name of up to 50 characters.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示名を 50 文字以内で入力してください。"
+          }
+        }
+      }
+    },
+    "Favorite": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お気に入り"
+          }
+        }
+      }
+    },
+    "From you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたから"
+          }
+        }
+      }
+    },
+    "ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID"
+          }
+        }
+      }
+    },
+    "Inbox": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信箱"
+          }
+        }
+      }
+    },
+    "Inbox…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "受信箱…"
+          }
+        }
+      }
+    },
+    "Invite link": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待リンク"
+          }
+        }
+      }
+    },
+    "It has already been decided, so it can no longer be cancelled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すでに決定したため、取り下げられません。"
+          }
+        }
+      }
+    },
+    "Its network limits could not be set up.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部通信の制限を設定できませんでした。"
+          }
+        }
+      }
+    },
+    "Key %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キー %lld"
+          }
+        }
+      }
+    },
+    "Links": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンク"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他"
+          }
+        }
+      }
+    },
+    "Network: allowed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部通信：許可"
+          }
+        }
+      }
+    },
+    "Network: blocked": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部通信：遮断"
+          }
+        }
+      }
+    },
+    "Network: only %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部通信：%@ のみ"
+          }
+        }
+      }
+    },
+    "No QR code was found in the image.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像に QR コードが見つかりませんでした。"
+          }
+        }
+      }
+    },
+    "No camera was found. Read the code from an image instead.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラが見つかりません。画像からコードを読み取ってください。"
+          }
+        }
+      }
+    },
+    "No question selected": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問が選ばれていません"
+          }
+        }
+      }
+    },
+    "No user with this ID can be found.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この ID の利用者は見つかりません。"
+          }
+        }
+      }
+    },
+    "Note (optional)": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモ（任意）"
+          }
+        }
+      }
+    },
+    "Nothing for you to decide": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたが決めることはありません"
+          }
+        }
+      }
+    },
+    "OK": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        }
+      }
+    },
+    "Open %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ を開く"
+          }
+        }
+      }
+    },
+    "Open the question": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問を開く"
+          }
+        }
+      }
+    },
+    "Open this link in your browser?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このリンクをブラウザで開きますか？"
+          }
+        }
+      }
+    },
+    "Others find you and send you questions by this ID. It cannot be changed later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかの人はこの ID であなたを探し、質問を送ります。後から変えられません。"
+          }
+        }
+      }
+    },
+    "Quit komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado を終了"
+          }
+        }
+      }
+    },
+    "Read from an image…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像から読み取る…"
+          }
+        }
+      }
+    },
+    "Read the terms of use": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "利用規約を読む"
+          }
+        }
+      }
+    },
+    "Recommended": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "推奨"
+          }
+        }
+      }
+    },
+    "Remove": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながりを外す"
+          }
+        }
+      }
+    },
+    "Requested": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "申請中"
+          }
+        }
+      }
+    },
+    "Save": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存"
+          }
+        }
+      }
+    },
+    "Scan with the camera": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラで読み取る"
+          }
+        }
+      }
+    },
+    "Section": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区分"
+          }
+        }
+      }
+    },
+    "Select a question": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問を選んでください"
+          }
+        }
+      }
+    },
+    "Send request": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "申請を送る"
+          }
+        }
+      }
+    },
+    "Sent%@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送信%@"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン"
+          }
+        }
+      }
+    },
+    "Sign in with Google": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Google でログイン"
+          }
+        }
+      }
+    },
+    "Sign-in did not complete. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインできませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "Something went wrong. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "問題が起きました。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "Synced %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ に同期"
+          }
+        }
+      }
+    },
+    "The ID could not be saved. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID を保存できませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The account could not be deleted. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アカウントを削除できませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The asker cancelled this question.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問者がこの質問を取り下げました。"
+          }
+        }
+      }
+    },
+    "The image could not be shown.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "画像を表示できませんでした。"
+          }
+        }
+      }
+    },
+    "The invite is invalid, expired or already used.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待が無効か、期限切れか、使用済みです。"
+          }
+        }
+      }
+    },
+    "The komado server cannot be reached": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado のサーバに接続できません"
+          }
+        }
+      }
+    },
+    "The page could not be shown": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページを表示できませんでした"
+          }
+        }
+      }
+    },
+    "The page was not opened": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページを開きませんでした"
+          }
+        }
+      }
+    },
+    "The question changed while you were deciding. Check it and decide again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決めている間に質問が変わりました。確かめてから、もう一度決めてください。"
+          }
+        }
+      }
+    },
+    "The question changed. Check it and try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問が変わりました。確かめてから、もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The question could not be cancelled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問を取り下げられませんでした。"
+          }
+        }
+      }
+    },
+    "The question could not be cancelled. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問を取り下げられませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The server could not be reached. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サーバに接続できませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "This ID is already in use.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この ID はすでに使われています。"
+          }
+        }
+      }
+    },
+    "This answer could not be saved on this Mac. Keep komado open until it is sent.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この回答をこの Mac に保存できませんでした。送信が終わるまで komado を開いたままにしてください。"
+          }
+        }
+      }
+    },
+    "This build has no Google sign-in configured.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このビルドには Google ログインが設定されていません。"
+          }
+        }
+      }
+    },
+    "This connection no longer exists.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このつながりはもうありません。"
+          }
+        }
+      }
+    },
+    "This invite is for another komado server (%@).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この招待は別の komado のサーバ（%@）のものです。"
+          }
+        }
+      }
+    },
+    "This is not a komado invite.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado の招待ではありません。"
+          }
+        }
+      }
+    },
+    "This is your own invite.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた自身の招待です。"
+          }
+        }
+      }
+    },
+    "This link cannot be opened.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このリンクは開けません。"
+          }
+        }
+      }
+    },
+    "This page was made by the asker's Claude.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このページは質問者の Claude が作りました。"
+          }
+        }
+      }
+    },
+    "This question has already been decided.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問はすでに決定しています。"
+          }
+        }
+      }
+    },
+    "This question is already cancelled.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問はすでに取り下げられています。"
+          }
+        }
+      }
+    },
+    "This question is no longer there.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問はもうありません。"
+          }
+        }
+      }
+    },
+    "This question was forwarded to someone else.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問は他の人に回されました。"
+          }
+        }
+      }
+    },
+    "This question was forwarded, so it can no longer be cancelled here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問は他の人に回されたため、ここでは取り下げられません。"
+          }
+        }
+      }
+    },
+    "This request is no longer waiting for an answer.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この申請はもう承認を待っていません。"
+          }
+        }
+      }
+    },
+    "Title or thread": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "件名または作業"
+          }
+        }
+      }
+    },
+    "To you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたに"
+          }
+        }
+      }
+    },
+    "Try again": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "もう一度試す"
+          }
+        }
+      }
+    },
+    "Try it out": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "試してみる"
+          }
+        }
+      }
+    },
+    "Type %@ to confirm": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認のため %@ と入力"
+          }
+        }
+      }
+    },
+    "Unblock": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロックを解除"
+          }
+        }
+      }
+    },
+    "Undo": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取り消す"
+          }
+        }
+      }
+    },
+    "Use @ and 3 to 30 lowercase letters, digits or _.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "@ に続けて、英小文字・数字・_ を 3〜30 文字で入力してください。"
+          }
+        }
+      }
+    },
+    "Valid until %@. It can be used once.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ まで有効で、1 回だけ使えます。"
+          }
+        }
+      }
+    },
+    "Waiting": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答待ち"
+          }
+        }
+      }
+    },
+    "Welcome to komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado へようこそ"
+          }
+        }
+      }
+    },
+    "Withdraw": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "申請を取り消す"
+          }
+        }
+      }
+    },
+    "You are signed in.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインしています。"
+          }
+        }
+      }
+    },
+    "You cannot connect with this user.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この利用者とはつながれません。"
+          }
+        }
+      }
+    },
+    "Your answer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答"
+          }
+        }
+      }
+    },
+    "Your answer was not accepted.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答は受け付けられませんでした。"
+          }
+        }
+      }
+    },
+    "Your invite": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなたの招待"
+          }
+        }
+      }
+    },
+    "komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado"
+          }
+        }
+      }
+    },
+    "komado cannot use the camera. Allow it in System Settings > Privacy & Security > Camera, or read the code from an image.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado はカメラを使えません。システム設定 > プライバシーとセキュリティ > カメラ で許可するか、画像からコードを読み取ってください。"
+          }
+        }
+      }
+    },
+    "komado, %lld questions waiting": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "komado, %lld question waiting"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "komado, %lld questions waiting"
+                }
+              }
+            }
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado、回答待ちの質問 %lld 件"
+          }
+        }
+      }
+    },
+    "komado.dev is a free sample service. Posts are deleted within 90 days.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado.dev は無料の動作サンプルです。投稿は 90 日以内に削除されます。"
+          }
+        }
+      }
+    },
+    "~/.komado/config.toml could not be read (%@). komado uses %@ with HTML network access off until it is fixed.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.komado/config.toml を読めませんでした（%1$@）。直すまでは、接続先を %2$@ にし、HTML の外部通信を止めて動きます。"
+          }
+        }
+      }
+    },
+    "• %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "• %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}
