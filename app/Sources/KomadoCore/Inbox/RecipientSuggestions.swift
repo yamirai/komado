@@ -19,10 +19,11 @@ public enum RecipientSuggestions {
         now: Date
     ) -> [Components.Schemas.UserSummary] {
         let byID = Dictionary(connections.map { ($0.userId, $0) }, uniquingKeysWith: { first, _ in first })
-        let byHandle = Dictionary(connections.map { ($0.handle, $0) }, uniquingKeysWith: { first, _ in first })
+        let byHandle = Dictionary(connections.map { (normalized($0.handle), $0) }, uniquingKeysWith: { first, _ in first })
         var ranked: [Components.Schemas.UserSummary] = []
+        var seen = Set<String>()
         func add(_ person: Components.Schemas.UserSummary?) {
-            guard let person, !ranked.contains(where: { $0.userId == person.userId }) else { return }
+            guard let person, seen.insert(person.userId).inserted else { return }
             ranked.append(person)
         }
 
@@ -30,11 +31,12 @@ public enum RecipientSuggestions {
         if let threadID, let previous = newestFirst.first(where: { $0.threadId == threadID })?.recipient {
             add(byID[previous.userId])
         }
-        if let topic, let handle = audience[topic] { add(byHandle[handle]) }
-        if let handle = audience["default"] { add(byHandle[handle]) }
+        if let topic, let handle = audience[topic] { add(byHandle[normalized(handle)]) }
+        if let handle = audience["default"] { add(byHandle[normalized(handle)]) }
 
         var weight: [String: Double] = [:]
-        for question in sent {
+        // A cancelled question is one the user moved away from, so it does not count.
+        for question in sent where question.state != .cancelled {
             guard let recipient = question.recipient?.userId else { continue }
             let age = max(0, now.timeIntervalSince(question.createdAt))
             weight[recipient, default: 0] += pow(0.5, age / halfLife)
@@ -45,9 +47,16 @@ public enum RecipientSuggestions {
         for id in favorites.sorted() { add(byID[id]) }
         return ranked
     }
+
+    /// An ID as written in .komado.toml, with or without "@", in any case.
+    static func normalized(_ handle: String) -> String {
+        let lower = handle.trimmingCharacters(in: .whitespaces).lowercased()
+        return lower.hasPrefix("@") ? lower : "@" + lower
+    }
 }
 
-/// The `[audience]` table of a repository's `.komado.toml` (spec 8.2): topic → recipient ID.
+/// The `[audience]` table of a repository's `.komado.toml` (spec 8.2): topic → the recipient's ID
+/// as people write it, such as "@sato".
 public enum ProjectAudience {
     public static func parse(_ text: String) -> [String: String] {
         guard let audience = (try? TOMLTable(string: text))?["audience"]?.table else { return [:] }

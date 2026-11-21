@@ -54,7 +54,9 @@ final class InboxModel {
     /// Shown when an answer could not be saved on this Mac.
     private(set) var saveWarning: String?
     var submitted: Submitted? { undoable.last }
-    var decisionSearch = ""
+    var decisionSearch = "" {
+        didSet { refreshDecisions() }
+    }
     private(set) var toYou: [Question] = []
     private(set) var fromYou: [Question] = []
     /// Newest first; only the search filters it between syncs.
@@ -73,25 +75,34 @@ final class InboxModel {
     var assets: AssetLoader { account.assets }
     var htmlNetwork: HTMLNetwork { account.htmlNetwork }
 
-    /// Decisions found on the server for the current search, beyond what this Mac has synced.
-    private(set) var foundOnServer: [Decision] = []
+    /// Decisions found on the server for the current search, beyond what this Mac has synced; kept
+    /// apart from the synced ones.
+    private(set) var foundOnServer: [Decision] = [] {
+        didSet { refreshDecisions() }
+    }
+    /// The Decisions list: synced matches and server matches, each once, newest first.
+    private(set) var decisions: [Decision] = []
 
-    var decisions: [Decision] {
-        Inbox.merged(Inbox.search(allDecisions, matching: decisionSearch), foundOnServer)
+    private func refreshDecisions() {
+        decisions = Inbox.merged(Inbox.search(allDecisions, matching: decisionSearch), foundOnServer)
     }
 
     /// Looks the search up on the server too, so decisions older than the synced history are found.
     func searchServer() async {
+        // Results for the earlier text go at once, so they never mix with the new search.
+        foundOnServer = []
         let text = decisionSearch.trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else {
-            foundOnServer = []
-            return
+        guard !text.isEmpty else { return }
+        // Typing goes on while this waits; a newer search cancels this one.
+        do { try await Task.sleep(for: .milliseconds(300)) } catch { return }
+        do {
+            let found = try await questions.searchDecisions(text)
+            if !Task.isCancelled { foundOnServer = found }
+        } catch where KomadoSession.requiresSignIn(error) {
+            await account.sessionExpired()
+        } catch {
+            // The synced matches still show; the server's are only extra.
         }
-        // Typing goes on while this waits; only the last search's answer is kept.
-        try? await Task.sleep(for: .milliseconds(300))
-        guard !Task.isCancelled, let found = try? await questions.searchDecisions(text) else { return }
-        foundOnServer = found
-        for decision in found { decisionsByID[decision.id] = decision }
     }
 
     var openCard: OpenCard? {
@@ -107,7 +118,7 @@ final class InboxModel {
                 state: question.state
             )
         }
-        if let decision = decisionsByID[selection] {
+        if let decision = decisionsByID[selection] ?? foundOnServer.first(where: { $0.id == selection }) {
             return OpenCard(
                 questionID: decision.questionId,
                 card: decision.card,
@@ -123,6 +134,7 @@ final class InboxModel {
             // Signed out: nothing from the previous sign-in stays on screen.
             (toYou, fromYou, allDecisions, incomingRequests) = ([], [], [], 0)
             (questionsByID, decisionsByID, selection) = ([:], [:], nil)
+            foundOnServer = []
             return
         }
         let questions = await account.store.questions()
@@ -132,6 +144,7 @@ final class InboxModel {
         questionsByID = Dictionary((toYou + fromYou).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         allDecisions = Inbox.decisions(await account.store.decisions())
         decisionsByID = Dictionary(allDecisions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        refreshDecisions()
         incomingRequests = await account.store.connections().count { $0.state == .incoming }
     }
 
@@ -227,79 +240,77 @@ final class InboxModel {
     /// Sends a clarification request (as the recipient) or a supplement (as the asker); nil when it
     /// went through, otherwise why not.
     func reply(to questionID: String, body: String) async -> String? {
-        guard let question = questionsByID[questionID] else { return String(localized: "This question is no longer there.") }
-        do {
-            _ = try await questions.reply(to: question, body: body)
-            account.syncSoon()
-            return nil
-        } catch QuestionsService.Failure.refused(let refusal) {
-            return refusal.message
-        } catch QuestionsService.Failure.gone {
-            return String(localized: "This question is no longer there.")
-        } catch where KomadoSession.requiresSignIn(error) {
-            await account.sessionExpired()
-            return nil
-        } catch {
-            return String(localized: "It could not be sent. Try again.")
+        guard let question = questionsByID[questionID] else { return Self.gone }
+        return await failureMessage {
+            _ = try await self.questions.reply(to: question, body: body)
+            self.account.syncSoon()
         }
     }
 
     /// Connections a received question can be forwarded to: connected, and not its asker (spec 6.3).
     func forwardTargets(for questionID: String) async -> [Components.Schemas.UserSummary] {
         let asker = questionsByID[questionID]?.asker.userId
-        return await account.store.connections()
-            .filter { $0.state == .connected && $0.user.userId != asker }
-            .map(\.user)
-            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        return Inbox.connectedPeople(await account.store.connections(), excluding: Set([asker].compactMap { $0 }))
     }
 
     /// Forwards the question; nil when it went through, otherwise why not.
     func forward(_ questionID: String, to handle: String) async -> String? {
-        guard let question = questionsByID[questionID] else { return String(localized: "This question is no longer there.") }
-        do {
-            try await questions.forward(question, to: handle)
-            selection = nil
-            account.syncSoon()
-            return nil
-        } catch QuestionsService.Failure.refused(let refusal) {
-            return refusal.message
-        } catch QuestionsService.Failure.cannotForward {
-            return String(localized: "This person cannot take the question.")
-        } catch QuestionsService.Failure.gone {
-            return String(localized: "This question is no longer there.")
-        } catch where KomadoSession.requiresSignIn(error) {
-            await account.sessionExpired()
-            return nil
-        } catch {
-            return String(localized: "It could not be sent. Try again.")
+        guard let question = questionsByID[questionID] else { return Self.gone }
+        return await failureMessage {
+            try await self.questions.forward(question, to: handle)
+            self.selection = nil
+            self.account.syncSoon()
         }
     }
 
-    /// Connections a question of the user's can be resent to: connected, other than its recipient.
+    /// Connections a question of the user's can be resent to, most likely first (spec 8.2).
     func resendTargets(for question: Question) async -> [Components.Schemas.UserSummary] {
-        await account.store.connections()
-            .filter { $0.state == .connected && $0.user.userId != question.recipient?.userId }
-            .map(\.user)
-            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+        let people = Inbox.connectedPeople(
+            await account.store.connections(),
+            excluding: Set([question.recipient?.userId].compactMap { $0 })
+        )
+        guard let me = account.me?.userId else { return people }
+        let sent = await account.store.questions().filter { $0.asker.userId == me }
+        let ranked = RecipientSuggestions.rank(
+            threadID: question.threadId, topic: nil, audience: [:], sent: sent,
+            favorites: Favorites().userIDs, connections: people, now: Date()
+        )
+        return ranked + people.filter { person in !ranked.contains { $0.userId == person.userId } }
     }
 
     /// Sends the question again to someone else (D-078); nil when it went through.
     func resend(_ question: Question, to handle: String) async -> String? {
+        let decision = await account.store.decision(for: question.id)
+        return await failureMessage(refusal: \.cancelMessage) {
+            let sent = try await self.questions.resend(question, decision: decision, to: handle)
+            await self.account.store.remember(sent)
+            self.account.syncSoon()
+            self.section = .fromYou
+            self.selection = sent.id
+        }
+    }
+
+    private static let gone = String(localized: "This question is no longer there.")
+
+    /// Runs an action and says why it failed, in the user's words; nil when it went through or when
+    /// the session expired, which sends the user to sign in.
+    private func failureMessage(
+        refusal wording: KeyPath<AnswerRefusal, String> = \.message,
+        _ action: () async throws -> Void
+    ) async -> String? {
         do {
-            if QuestionHistory.canCancel(question) {
-                try await questions.cancel(question)
-            }
-            let decision = await account.store.decision(for: question.id)
-            let sent = try await questions.ask(Resend.card(from: question, decision: decision, to: handle))
-            await account.store.remember(sent)
-            account.syncSoon()
-            section = .fromYou
-            selection = sent.id
+            try await action()
             return nil
         } catch QuestionsService.Failure.refused(let refusal) {
-            return refusal.cancelMessage
-        } catch QuestionsService.Failure.cannotForward {
+            return refusal[keyPath: wording]
+        } catch QuestionsService.Failure.recipientRefused {
             return String(localized: "This person cannot take the question.")
+        } catch QuestionsService.Failure.invalidCard(let reason) {
+            return String(localized: "The question was not accepted: \(reason)")
+        } catch QuestionsService.Failure.cancelledNotResent {
+            return String(localized: "The original was cancelled, but the new question could not be sent. Try again.")
+        } catch QuestionsService.Failure.gone {
+            return Self.gone
         } catch where KomadoSession.requiresSignIn(error) {
             await account.sessionExpired()
             return nil

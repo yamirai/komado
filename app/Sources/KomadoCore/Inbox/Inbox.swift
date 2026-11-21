@@ -33,6 +33,14 @@ public enum Inbox {
         decisions.sorted { $0.decidedAt > $1.decidedAt }
     }
 
+    /// Connected users other than those excluded, by name; whom a question can be handed to.
+    public static func connectedPeople(_ connections: [Connection], excluding: Set<String>) -> [Components.Schemas.UserSummary] {
+        connections
+            .filter { $0.state == .connected && !excluding.contains($0.user.userId) }
+            .map(\.user)
+            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
     /// Local and server results together, each decision once, newest first.
     public static func merged(_ local: [Decision], _ remote: [Decision]) -> [Decision] {
         var seen = Set<String>()

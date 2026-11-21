@@ -39,7 +39,9 @@ struct DecisionBar: View {
                 if open.state == .open {
                     Button("Ask for clarification…") { askingForClarification = true }
                 }
-                Button("Forward…") { forwarding = true }
+                // Forwarding is for a question still waiting for this user (spec 4).
+                if open.state == .open || open.state == .clarifying {
+                    Button("Forward…") { forwarding = true }
                     .popover(isPresented: $forwarding) {
                         PersonPicker(
                             title: "Forward to",
@@ -48,6 +50,7 @@ struct DecisionBar: View {
                             done: { forwarding = false }
                         )
                     }
+                }
                 Spacer()
                 Button(AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)) {
                     Task { await model.decide(open) }

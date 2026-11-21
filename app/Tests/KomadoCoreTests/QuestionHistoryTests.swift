@@ -87,7 +87,7 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     #expect(body["to"] as? String == "@colleague")
 
     let refused = MockTransport { _, _ in (422, problem(422, "recipient_not_connected")) }
-    await #expect(throws: QuestionsService.Failure.cannotForward) {
+    await #expect(throws: QuestionsService.Failure.recipientRefused) {
         try await QuestionsService(client: signedInSession(refused).client).forward(received, to: "@stranger")
     }
 }
@@ -103,4 +103,30 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     #expect(card.thread.id == "thr_1")
     #expect(card.priorDecisions == ["Save button → B Bottom"])
     #expect(Resend.card(from: original, decision: nil, to: "@suzuki").priorDecisions == nil)
+}
+
+@Test func resendCancelsAWaitingOriginalAndSaysSoIfSendingFails() async throws {
+    let waiting = question("q", from: "me", to: "sato", state: .open, version: 2, at: 0)
+    let calls = Locked<[String]>([])
+    let transport = MockTransport { operation, _ in
+        calls.withLock { $0.append(operation) }
+        return operation == "Questions_cancel"
+            ? (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"cancelled","version":3,"asker":{"userId":"me","handle":"@me","displayName":"Me","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#)
+            : (500, "")
+    }
+    await #expect(throws: QuestionsService.Failure.cancelledNotResent) {
+        _ = try await QuestionsService(client: signedInSession(transport).client).resend(waiting, decision: nil, to: "@suzuki")
+    }
+    #expect(calls.value == ["Questions_cancel", "Questions_create"])
+}
+
+@Test func listsConnectedPeopleOtherThanThoseExcluded() {
+    func connection(_ id: String, _ state: Components.Schemas.ConnectionState) -> Connection {
+        .init(id: "con_\(id)", user: person(id), state: state, createdAt: Date())
+    }
+    let people = Inbox.connectedPeople(
+        [connection("sato", .connected), connection("asker", .connected), connection("ito", .incoming), connection("abe", .connected)],
+        excluding: ["asker"]
+    )
+    #expect(people.map(\.userId) == ["abe", "sato"])
 }

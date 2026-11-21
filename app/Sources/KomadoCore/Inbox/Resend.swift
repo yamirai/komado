@@ -11,8 +11,7 @@ public enum Resend {
         card.to = handle
         card.thread.id = question.threadId
         if let decision {
-            let line = StatusReport.answerText(decision).split(separator: "\n").first.map(String.init) ?? card.title
-            card.priorDecisions = (card.priorDecisions ?? []) + [line]
+            card.priorDecisions = (card.priorDecisions ?? []) + [StatusReport.summaryLine(decision)]
         }
         return card
     }

@@ -1299,6 +1299,16 @@
         }
       }
     },
+    "The original was cancelled, but the new question could not be sent. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元の質問は取り下げましたが、新しい質問を送れませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
     "The page could not be shown": {
       "localizations": {
         "ja": {
@@ -1355,6 +1365,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問を取り下げられませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The question was not accepted: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問は受け付けられませんでした：%@"
           }
         }
       }

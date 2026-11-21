@@ -151,7 +151,6 @@ private struct QuestionRow: View {
     }
 }
 
-
 /// Who decided a past question, when, and their note; the card below is as it was then.
 private struct DecisionSummary: View {
     let decision: Decision

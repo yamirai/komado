@@ -30,8 +30,13 @@ public enum StatusReport {
         return limit.map { Array(own.prefix($0)) } ?? own
     }
 
+    /// The decision in one line, "Title → B Label", for a prior decision on a resent card.
+    public static func summaryLine(_ decision: Decision) -> String {
+        answerText(decision).components(separatedBy: "\n")[0]
+    }
+
     /// "Title → B Label" for a choice, "Title → Done" for a task, then the note on its own line.
-    public static func answerText(_ decision: Decision) -> String {
+    static func answerText(_ decision: Decision) -> String {
         let card = decision.card
         var outcome: String?
         if let optionID = decision.optionId, let options = card.options,

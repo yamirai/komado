@@ -50,3 +50,13 @@ private func sentTo(_ recipient: String, daysAgo: Double, thread: String = "thr_
     #expect(ProjectAudience.load(from: nested) == ["default": "@sato", "design": "@suzuki"])
     #expect(ProjectAudience.parse("not toml [") == [:])
 }
+
+@Test func matchesAudienceIDsLooselyAndIgnoresCancelledQuestions() {
+    var cancelled = sentTo("ito", daysAgo: 1)
+    cancelled.state = .cancelled
+    let ranked = RecipientSuggestions.rank(
+        threadID: nil, topic: nil, audience: ["default": "SATO"], sent: [cancelled],
+        favorites: [], connections: [person("sato"), person("ito")], now: now
+    )
+    #expect(ranked.map(\.userId) == ["sato"])
+}

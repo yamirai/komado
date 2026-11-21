@@ -53,8 +53,12 @@ public struct QuestionsService: Sendable {
         case refused(AnswerRefusal)
         /// The question is no longer there for this user.
         case gone
-        /// The person chosen cannot take it: not a connection, the asker, or blocked.
-        case cannotForward
+        /// The person chosen cannot be asked: not a connection, the asker, or blocked.
+        case recipientRefused
+        /// The card was not accepted; the server's reason.
+        case invalidCard(String)
+        /// A resend cancelled the original but could not send the new question.
+        case cancelledNotResent
         case failed
     }
 
@@ -92,7 +96,7 @@ public struct QuestionsService: Sendable {
         switch try await client.questionsForward(path: .init(id: question.id), body: .json(.init(version: question.version, to: handle))) {
         case .ok: return
         case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
-        case .unprocessableContent, .forbidden: throw Failure.cannotForward
+        case .unprocessableContent, .forbidden: throw Failure.recipientRefused
         case .notFound: throw Failure.gone
         case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Failure.failed
@@ -112,9 +116,31 @@ public struct QuestionsService: Sendable {
     public func ask(_ card: Components.Schemas.QuestionCard) async throws -> Question {
         switch try await client.questionsCreate(body: .json(.init(card: card))) {
         case .created(let created): return try created.body.json
-        case .unprocessableContent, .forbidden: throw Failure.cannotForward
+        case .forbidden: throw Failure.recipientRefused
+        case .unprocessableContent(let invalid):
+            let problem = try? invalid.body.applicationProblemJson
+            if problem?.code == "recipient_not_connected" { throw Failure.recipientRefused }
+            throw Failure.invalidCard(problem?.detail ?? problem?.title ?? "")
         case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Failure.failed
+        }
+    }
+
+    /// Sends a question again to someone else (D-078): an original still waiting is cancelled
+    /// first, so only one person is asked at a time.
+    public func resend(_ question: Question, decision: Decision?, to handle: String) async throws -> Question {
+        let cancelled = QuestionHistory.canCancel(question)
+        if cancelled {
+            do {
+                try await cancel(question)
+            } catch Failure.refused(.cancelled) {
+                // Cancelled by an earlier attempt whose send failed; this one sends it.
+            }
+        }
+        do {
+            return try await ask(Resend.card(from: question, decision: decision, to: handle))
+        } catch where cancelled && !KomadoSession.requiresSignIn(error) {
+            throw Failure.cancelledNotResent
         }
     }
 
