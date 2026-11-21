@@ -9,6 +9,9 @@ options:
 packages:
   Komado:
     path: .
+  SwiftTerm:
+    url: https://github.com/migueldeicaza/SwiftTerm
+    from: 1.99.3
 targets:
   Komado:
     type: application
@@ -19,6 +22,8 @@ targets:
         product: KomadoCore
       - package: Komado
         product: KomadoAPI
+      - package: SwiftTerm
+        product: SwiftTerm
       # Claude Code runs it from inside the app bundle (spec 8.1).
       - target: komado-mcp
         embed: true

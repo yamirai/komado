@@ -45,6 +45,12 @@ struct KomadoApp: App {
             SideWindowView(model: delegate.sideWindow)
         }
         .windowResizability(.contentSize)
+
+        WindowGroup("Claude Code session", id: "session", for: String.self) { $sessionID in
+            if let sessionID {
+                SessionTerminalView(sessionID: sessionID)
+            }
+        }
     }
 }
 

@@ -14,6 +14,8 @@ final class SideWindowModel {
     private(set) var state: SideWindowWatch.State = .notOpened
     /// Asks the menu bar to open the side window's window; changed by a notification.
     private(set) var revealRequest = 0
+    /// Asks the side window's window to show the session in a terminal; changed once it is open.
+    private(set) var attachRequest = 0
     var notify: (@MainActor (SideWindowWatch.Notice) -> Void)?
     /// Files in ~/.komado the user edited whose default changed since (spec 7.8).
     private(set) var updates: [SideWindowFiles.Update] = []
@@ -77,8 +79,9 @@ final class SideWindowModel {
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(SideWindowLauncher.loopCommand, forType: .string)
             message = String(
-                localized: "The side window started. Open it in Terminal with \(SideWindowLauncher.attachCommand), then paste \(SideWindowLauncher.loopCommand), which is on the clipboard."
+                localized: "The side window is open. Paste \(SideWindowLauncher.loopCommand), which is on the clipboard, into it to start watching."
             )
+            attachRequest += 1
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
         } catch {

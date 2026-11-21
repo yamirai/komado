@@ -519,6 +519,16 @@
         }
       }
     },
+    "Claude Code session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code のセッション"
+          }
+        }
+      }
+    },
     "Claude Code was not found.": {
       "localizations": {
         "ja": {
@@ -1479,6 +1489,16 @@
         }
       }
     },
+    "Show the session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションを表示"
+          }
+        }
+      }
+    },
     "Side window": {
       "localizations": {
         "ja": {
@@ -1839,12 +1859,12 @@
         }
       }
     },
-    "The side window started. Open it in Terminal with %@, then paste %@, which is on the clipboard.": {
+    "The side window is open. Paste %@, which is on the clipboard, into it to start watching.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "小窓を起動しました。ターミナルで %@ を実行して開き、クリップボードにある %@ を貼り付けてください。"
+            "value": "小窓を開きました。クリップボードにある %@ を貼り付けると、見守りが始まります。"
           }
         }
       }

@@ -5,6 +5,7 @@ import SwiftUI
 /// Starts the side window: a Claude Code session that watches questions for the user (spec 8.5).
 struct SideWindowView: View {
     let model: SideWindowModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -19,8 +20,13 @@ struct SideWindowView: View {
             case .stopped:
                 Label("The side window has stopped.", systemImage: "eye.slash").foregroundStyle(.orange)
             }
-            Button(model.state == .notOpened ? String(localized: "Open the side window") : String(localized: "Reopen the side window")) {
-                Task { await model.open() }
+            HStack {
+                Button(model.state == .notOpened ? String(localized: "Open the side window") : String(localized: "Reopen the side window")) {
+                    Task { await model.open() }
+                }
+                if case .running = model.state {
+                    Button("Show the session") { openWindow(id: "session", value: SideWindowLauncher.sessionName) }
+                }
             }
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.isOpening)
@@ -42,5 +48,6 @@ struct SideWindowView: View {
         .padding(24)
         .frame(width: 480)
         .onAppear { model.refreshFiles() }
+        .onChange(of: model.attachRequest) { openWindow(id: "session", value: SideWindowLauncher.sessionName) }
     }
 }
