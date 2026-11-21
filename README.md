@@ -1,0 +1,94 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+# komado
+
+komado lets an engineer's Claude Code session ask a PdM or a designer for a decision, records the
+decision, and brings it back to the work. It is a Mac menu bar app and a server.
+
+- The asking Claude prepares a question card; the person decides in the komado app.
+- Answers come back to the session that asked, wrapped as a record of a decision.
+- Neither the app nor the server calls an AI API.
+
+komado.dev is a free sample server: posts are deleted within 90 days, with no guarantee of
+availability. For a team, run your own server.
+
+## Running your own server
+
+The server is a Node.js container that keeps its data in PostgreSQL or SQLite. People sign in with
+your organization's OpenID Connect provider.
+
+### 1. Register komado with your sign-in provider
+
+Create a public native client (no client secret) that allows PKCE and this redirect URI:
+
+```text
+dev.komado.app:/oauth2redirect
+```
+
+Note the issuer URL and the client ID. komado asks for the `openid` and `email` scopes. The server
+checks the verified address only when `SIGN_IN_DOMAINS` is set, and never stores it.
+
+### 2. Start the server with Docker Compose
+
+From `server/`, create a `.env` file next to `docker-compose.yml` (never commit it):
+
+```sh
+POSTGRES_PASSWORD=<a long random value>
+OIDC_ISSUER=https://id.example.com
+OIDC_CLIENT_ID=<the client ID>
+ASSET_SIGNING_KEY=<a long random value>
+PUBLIC_ORIGIN=https://komado.example.com
+# Optional
+SIGN_IN_DOMAINS=example.com
+RETENTION_DAYS=90
+```
+
+Then build and start it:
+
+```sh
+docker compose up -d
+```
+
+The server applies its database migrations at start. It listens on `127.0.0.1:8787` with plain
+HTTP, so put an HTTPS reverse proxy for `PUBLIC_ORIGIN` in front of it. The app connects only over
+HTTPS.
+
+A published image is `ghcr.io/<owner>/komado-server:<version>`; set `KOMADO_IMAGE` to use it
+instead of building.
+
+### Settings
+
+| Variable | Meaning |
+| --- | --- |
+| `OIDC_ISSUER` | Your provider's issuer URL. Defaults to Google |
+| `OIDC_CLIENT_ID` | The client ID from step 1 (required) |
+| `ASSET_SIGNING_KEY` | Signs the short-lived URLs for images and HTML (required) |
+| `PUBLIC_ORIGIN` | The HTTPS address the app uses, when the server runs behind a proxy |
+| `DATABASE_URL` | PostgreSQL connection string. Without it, the server uses SQLite at `SQLITE_PATH` |
+| `SQLITE_PATH` | SQLite file. Defaults to `/data/komado.db` in the image |
+| `ASSET_DIR` | Where uploaded images and HTML are kept. Defaults to `/data/assets` in the image |
+| `SIGN_IN_DOMAINS` | Comma-separated email domains allowed to sign in. Empty allows every account of the provider |
+| `RETENTION_DAYS` | Days a question is kept after its last change. Defaults to 90 |
+| `LIMIT_<NAME>` | Send-rate limits, such as `LIMIT_QUESTIONS_PER_HOUR` |
+
+Keep `/data` and the PostgreSQL data on encrypted storage, and back them up.
+
+### 3. Point the app at your server
+
+In the komado window, choose **Change…** next to the server, enter `https://komado.example.com`,
+and reopen komado. The app checks `https://komado.example.com/.well-known/komado` first. The same
+setting is `server` in `~/.komado/config.toml`. To set it for everyone, use an MDM profile (below).
+
+### MDM configuration profile
+
+Set these managed preferences in the `dev.komado.app` domain:
+
+| Key | Type | Meaning |
+| --- | --- | --- |
+| `Server` | String | Your server's HTTPS URL. It replaces the user's setting, and the app hides **Change…** |
+| `HTMLNetwork` | String | `any`, `allowlist` or `none`: what one-page HTML samples may load. The stricter of this and the user's setting applies |
+| `HTMLAllowlist` | Array of strings | Domains for `allowlist` |
+| `ClaudeIntegration` | Array of strings | Parts turned on when a user connects Claude Code: `mcp`, `skill`, `guidance`, `hooks` |
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
