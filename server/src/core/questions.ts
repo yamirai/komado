@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
+import { type Kysely, type Selectable, sql } from "kysely";
 import { attachToQuestion } from "./assets/lifecycle";
 import { hashToken } from "./auth/tokens";
 import { connectedUserId } from "./connections";
@@ -11,7 +11,7 @@ import { ProblemError, questionNotFound } from "./problem";
 import { isoBefore } from "./time";
 import { IN_LIST_SIZE } from "./db-limits";
 import { rejectSecrets } from "./secrets";
-import type { Database } from "./schema";
+import type { Database, DecisionTable } from "./schema";
 import { decisionsFor, questionsFor } from "./scope";
 import { loadSummaries } from "./users";
 import { loadReplies } from "./replies";
@@ -288,10 +288,15 @@ export async function loadDecision(
     .where("d.question_id", "=", questionId)
     .executeTakeFirst();
   if (!row) return undefined;
-  const decidedBy =
-    row.decided_by === null
-      ? undefined
-      : (await loadSummaries(db, [row.decided_by])).get(row.decided_by);
+  const summaries = await loadSummaries(db, row.decided_by === null ? [] : [row.decided_by]);
+  return toDecision(row, summaries);
+}
+
+function toDecision(
+  row: Selectable<DecisionTable>,
+  summaries: Map<string, Schemas["UserSummary"]>,
+): Schemas["Decision"] {
+  const decidedBy = row.decided_by === null ? undefined : summaries.get(row.decided_by);
   return {
     id: row.id,
     questionId: row.question_id,
@@ -303,6 +308,46 @@ export async function loadDecision(
     ...(decidedBy ? { decidedBy } : {}),
     decidedAt: row.decided_at,
   };
+}
+
+/** How many of the viewer's most recent decisions a search reads at most. */
+const SEARCH_SCAN = 1000;
+
+/**
+ * The viewer's decisions whose title or thread name contains `query`, newest first (spec 6.4).
+ * The stored card is JSON text, so SQL narrows it with LIKE and the match is then checked on the
+ * two fields; JSON functions differ between SQLite and PostgreSQL.
+ */
+export async function searchDecisions(
+  db: Kysely<Database>,
+  viewerId: string,
+  query: string,
+  limit: number,
+): Promise<Schemas["Decision"][]> {
+  const needle = query.trim().toLowerCase();
+  let rows = decisionsFor(db, viewerId).selectAll();
+  // Text with quotes or backslashes is escaped inside JSON, so it is matched after reading.
+  if (needle && !/["\\]/.test(needle)) {
+    const pattern = `%${needle.replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
+    rows = rows.where(sql<boolean>`lower(d.card) like ${pattern} escape '\\'`);
+  }
+  const found = (
+    await rows.orderBy("d.decided_at", "desc").orderBy("d.id", "desc").limit(SEARCH_SCAN).execute()
+  )
+    .filter((row) => {
+      if (!needle) return true;
+      const card = JSON.parse(row.card) as QuestionCard;
+      return (
+        card.title.toLowerCase().includes(needle) ||
+        card.thread.title.toLowerCase().includes(needle)
+      );
+    })
+    .slice(0, limit);
+  const deciders = [
+    ...new Set(found.flatMap((row) => (row.decided_by === null ? [] : [row.decided_by]))),
+  ];
+  const summaries = await loadSummaries(db, deciders);
+  return found.map((row) => toDecision(row, summaries));
 }
 
 /** The question with its thread and decision, for a party only. */

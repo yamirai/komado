@@ -11,6 +11,7 @@ import { meRoutes } from "./routes/me";
 import { questionRoutes } from "./routes/questions";
 import { syncRoutes } from "./routes/sync";
 import { userRoutes } from "./routes/users";
+import { decisionRoutes } from "./routes/decisions";
 
 export function createApp(
   options: Omit<AppDeps, "clock" | "limits"> & Partial<AppDeps>,
@@ -32,6 +33,7 @@ export function createApp(
   app.route("/v1/connections", connectionRoutes(deps));
   app.route("/v1/users", userRoutes(deps));
   app.route("/v1/questions", questionRoutes(deps));
+  app.route("/v1/decisions", decisionRoutes(deps));
   app.route("/v1/sync", syncRoutes(deps));
   app.route("/v1/assets", assetRoutes(deps));
 
