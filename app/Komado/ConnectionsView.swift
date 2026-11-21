@@ -17,6 +17,14 @@ struct ConnectionsView: View {
             invite
             Divider()
             add
+            if model.pendingInvite != nil {
+                HStack {
+                    Text("Connect with the person who made this invite?")
+                    Button("Connect") { Task { await model.confirmPendingInvite() } }
+                        .keyboardShortcut(.defaultAction)
+                    Button("Cancel") { model.dismissPendingInvite() }
+                }
+            }
             Divider()
             list
             if let message = model.message {
@@ -30,7 +38,7 @@ struct ConnectionsView: View {
             VStack {
                 QRCameraView { text in
                     scanning = false
-                    Task { await model.connect(inviteText: text) }
+                    model.review(inviteText: text)
                 }
                 .frame(width: 400, height: 300)
                 Button("Cancel") { scanning = false }
@@ -71,7 +79,7 @@ struct ConnectionsView: View {
             Text("Add someone").font(.headline)
             HStack {
                 TextField("Invite link", text: $inviteText)
-                Button("Connect") { Task { await model.connect(inviteText: inviteText) } }
+                Button("Connect") { model.review(inviteText: inviteText) }
             }
             HStack {
                 Button("Scan with the camera") { scanning = true }
@@ -135,6 +143,6 @@ struct ConnectionsView: View {
             model.message = String(localized: "No QR code was found in the image.")
             return
         }
-        Task { await model.connect(inviteText: text) }
+        model.review(inviteText: text)
     }
 }

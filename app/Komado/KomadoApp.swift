@@ -37,7 +37,7 @@ struct KomadoApp: App {
         Window("Connections", id: "connections") {
             ConnectionsView(model: connections)
                 // komado://invite links from a browser or a message (D-061).
-                .onOpenURL { url in Task { await connections.connect(inviteText: url.absoluteString) } }
+                .onOpenURL { url in connections.review(inviteText: url.absoluteString) }
         }
         .windowResizability(.contentSize)
         .handlesExternalEvents(matching: ["invite"])
