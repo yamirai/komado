@@ -5,6 +5,7 @@ import Foundation
 public enum JSONValue: Codable, Equatable, Sendable {
     case null
     case bool(Bool)
+    case int(Int64)
     case number(Double)
     case string(String)
     case array([JSONValue])
@@ -14,6 +15,7 @@ public enum JSONValue: Codable, Equatable, Sendable {
         let container = try decoder.singleValueContainer()
         if container.decodeNil() { self = .null }
         else if let value = try? container.decode(Bool.self) { self = .bool(value) }
+        else if let value = try? container.decode(Int64.self) { self = .int(value) }
         else if let value = try? container.decode(Double.self) { self = .number(value) }
         else if let value = try? container.decode(String.self) { self = .string(value) }
         else if let value = try? container.decode([JSONValue].self) { self = .array(value) }
@@ -25,13 +27,23 @@ public enum JSONValue: Codable, Equatable, Sendable {
         switch self {
         case .null: try container.encodeNil()
         case .bool(let value): try container.encode(value)
-        case .number(let value):
-            // Whole numbers stay integers, so types with integer fields can read them back.
-            if value.rounded() == value, abs(value) < 1e15 { try container.encode(Int64(value)) } else { try container.encode(value) }
+        case .int(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
         case .string(let value): try container.encode(value)
         case .array(let value): try container.encode(value)
         case .object(let value): try container.encode(value)
         }
+    }
+}
+
+extension JSONValue {
+    public var stringValue: String? {
+        if case .string(let value) = self { value } else { nil }
+    }
+
+    /// A field of an object; nil for anything else.
+    public subscript(key: String) -> JSONValue? {
+        if case .object(let fields) = self { fields[key] } else { nil }
     }
 }
 
@@ -59,6 +71,7 @@ public struct BridgeError: Codable, Equatable, Error, Sendable {
 
     public static let unknownMethod = BridgeError(code: "unknown_method", message: "The app does not know this method")
     public static let badRequest = BridgeError(code: "bad_request", message: "The request is not valid JSON")
+    public static let invalidParams = BridgeError(code: "invalid_params", message: "The request is missing a parameter or has one of the wrong type")
 }
 
 public struct BridgeResponse: Codable, Equatable, Sendable {

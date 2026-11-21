@@ -82,6 +82,9 @@ enum UnixSocket {
 struct LineReader {
     let fd: Int32
     private var buffer = Data()
+    /// Bytes at the start of `buffer` already searched for a newline.
+    private var scanned = 0
+    private var chunk = [UInt8](repeating: 0, count: 64 << 10)
     /// A line longer than this ends the connection rather than growing without bound.
     static let maxLine = 4 << 20
 
@@ -92,13 +95,14 @@ struct LineReader {
     /// The next line, or nil at the end of the stream.
     mutating func next() throws -> Data? {
         while true {
-            if let newline = buffer.firstIndex(of: UInt8(ascii: "\n")) {
-                let line = buffer[buffer.startIndex..<newline]
-                buffer.removeSubrange(buffer.startIndex...newline)
-                return Data(line)
+            if let newline = buffer[(buffer.startIndex + scanned)...].firstIndex(of: UInt8(ascii: "\n")) {
+                let line = Data(buffer[buffer.startIndex..<newline])
+                buffer = Data(buffer[(newline + 1)...])
+                scanned = 0
+                return line
             }
+            scanned = buffer.count
             guard buffer.count <= Self.maxLine else { throw UnixSocket.Failure(call: "read", code: EMSGSIZE) }
-            var chunk = [UInt8](repeating: 0, count: 64 << 10)
             let count = read(fd, &chunk, chunk.count)
             if count == 0 { return nil }
             guard count > 0 else { throw UnixSocket.Failure(call: "read", code: errno) }

@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import CryptoKit
 import Foundation
 import KomadoAPI
 
@@ -53,9 +52,8 @@ public actor AssetLoader {
             let url = URL(string: try ok.body.json.downloadUrl), url.scheme?.lowercased() == "https"
         else { throw Failure.unavailable }
         let data = try await download(url)
-        let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         // The card names the content; anything else is not shown.
-        guard data.count == asset.size, hash == asset.sha256.lowercased() else { throw Failure.mismatch }
+        guard data.count == asset.size, data.sha256Hex == asset.sha256.lowercased() else { throw Failure.mismatch }
         return data
     }
 

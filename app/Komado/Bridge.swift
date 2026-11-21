@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import KomadoAPI
 import KomadoCore
 
 /// What komado-mcp and komado-hook can ask the app (D-071). Each tool adds its method here.
@@ -35,13 +36,12 @@ struct BridgeMethods {
             return .object(["version": .string(Self.version)])
         case "ask":
             guard account.me?.handle != nil else { throw Self.signInFirst }
-            guard case .object(let params)? = request.params, let card = params["card"] else { throw BridgeError.badRequest }
-            guard case .string(let directory)? = params["directory"], directory.hasPrefix("/") else { throw BridgeError.badRequest }
-            var sessionID: String?
-            if case .string(let id)? = params["sessionId"] { sessionID = id }
+            guard let card = request.params?["card"], let directory = request.params?["directory"]?.stringValue,
+                directory.hasPrefix("/")
+            else { throw BridgeError.invalidParams }
             let id = try await QuestionSender(client: account.session.client).send(
                 card: card,
-                sessionID: sessionID,
+                sessionID: request.params?["sessionId"]?.stringValue,
                 directory: URL(fileURLWithPath: directory, isDirectory: true)
             )
             // The new question shows under "From you" after the next sync.
@@ -57,33 +57,24 @@ struct BridgeMethods {
     /// The user's own questions: one by ID, or this session's most recent (spec 8.1 komado_status).
     private func status(_ params: JSONValue?) async throws -> String {
         guard let me = account.me?.userId else { throw Self.signInFirst }
-        var fields: [String: JSONValue] = [:]
-        if case .object(let object)? = params { fields = object }
         let questions = QuestionsService(client: account.session.client)
-        if case .string(let id)? = fields["questionId"] {
+        if let id = params?["questionId"]?.stringValue {
             let detail = try await questions.detail(id)
             guard detail.question.asker.userId == me else { throw Self.notYours }
             return StatusReport.render(detail.question, decision: detail.decision, replies: detail.replies)
         }
-        var session: String?
-        if case .string(let id)? = fields["sessionId"] { session = id }
-        let own = await account.store.questions()
-            .filter { $0.asker.userId == me && (session == nil || $0.sessionId == session) }
-            .sorted { $0.createdAt > $1.createdAt }
-            .prefix(Self.statusLimit)
+        let own = StatusReport.ownQuestions(await account.store.questions(), me: me, session: params?["sessionId"]?.stringValue)
         guard !own.isEmpty else { return "No questions have been sent from this session." }
         var reports: [String] = []
         for question in own {
+            var (current, decision, replies) = (question, await account.store.decision(for: question.id), [Components.Schemas.Reply]())
             // The local store keeps no reply text, so a question with a clarification request is read in full.
             if question.state == .clarifying, let detail = try? await questions.detail(question.id) {
-                reports.append(StatusReport.render(detail.question, decision: detail.decision, replies: detail.replies))
-            } else {
-                reports.append(StatusReport.render(question, decision: await account.store.decision(for: question.id), replies: []))
+                (current, decision, replies) = (detail.question, detail.decision, detail.replies)
             }
+            reports.append(StatusReport.render(current, decision: decision, replies: replies))
         }
         return reports.joined(separator: "\n\n")
     }
-
-    static let statusLimit = 20
     static let notYours = BridgeError(code: "not_found", message: "No question of yours has this ID.")
 }

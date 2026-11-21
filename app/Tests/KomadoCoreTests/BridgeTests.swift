@@ -30,7 +30,7 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     defer { server.stop() }
 
     let client = try BridgeClient(socket: url)
-    #expect(try client.call("echo", params: .object(["n": .number(1)])) == .object(["n": .number(1)]))
+    #expect(try client.call("echo", params: .object(["n": .int(1)])) == .object(["n": .int(1)]))
     #expect(try client.call("echo", params: .string("second")) == .string("second"))
     #expect(throws: BridgeError.unknownMethod) { try client.call("missing") }
 }
@@ -57,7 +57,10 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
 @Test func encodesAndDecodesTheWireFormat() throws {
     let line = #"{"id":7,"method":"ask","params":{"title":"Q","options":[1,true,null]}}"#
     let request = try JSONDecoder().decode(BridgeRequest.self, from: Data(line.utf8))
-    #expect(request.params == .object(["title": .string("Q"), "options": .array([.number(1), .bool(true), .null])]))
+    #expect(request.params == .object(["title": .string("Q"), "options": .array([.int(1), .bool(true), .null])]))
+    #expect(request.params?["title"]?.stringValue == "Q")
+    let half = try JSONDecoder().decode(JSONValue.self, from: Data("[0.5, 12]".utf8))
+    #expect(String(decoding: try JSONEncoder().encode(half), as: UTF8.self) == "[0.5,12]")
     let response = try JSONEncoder().encode(BridgeResponse(id: 7, error: .badRequest))
     #expect(String(decoding: response, as: UTF8.self).contains(#""code":"bad_request""#))
 }

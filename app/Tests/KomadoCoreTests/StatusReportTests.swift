@@ -37,3 +37,16 @@ private let saveButton = Components.Schemas.QuestionCard(
     #expect(report.contains(#"<komado-message kind="reply" from="@sato""#))
     #expect(report.components(separatedBy: "</komado-message>").count == 2)
 }
+
+@Test func reportsTheUsersOwnQuestionsFromThisSessionNewestFirst() {
+    var fromSession = question("q1", from: "me", to: "b", at: 1)
+    fromSession.sessionId = "s1"
+    var newer = question("q2", from: "me", to: "b", at: 2)
+    newer.sessionId = "s1"
+    var otherSession = question("q3", from: "me", to: "b", at: 3)
+    otherSession.sessionId = "s2"
+    let notMine = question("q4", from: "b", to: "me", at: 4)
+    let all = [fromSession, newer, otherSession, notMine]
+    #expect(StatusReport.ownQuestions(all, me: "me", session: "s1").map(\.id) == ["q2", "q1"])
+    #expect(StatusReport.ownQuestions(all, me: "me", session: nil).map(\.id) == ["q3", "q2", "q1"])
+}

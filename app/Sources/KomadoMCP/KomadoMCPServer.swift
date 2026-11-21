@@ -19,6 +19,7 @@ public enum KomadoMCPServer {
             self.workingDirectory = workingDirectory
         }
 
+        /// The session and directory komado-mcp was started in by Claude Code.
         public static var current: Context {
             Context(
                 sessionID: ProcessInfo.processInfo.environment["CLAUDE_CODE_SESSION_ID"],
@@ -27,7 +28,7 @@ public enum KomadoMCPServer {
         }
     }
 
-    public static func make(connection: AppConnection, version: String, context: Context = .current) async -> Server {
+    public static func make(connection: AppConnection, version: String, context: Context) async -> Server {
         let server = Server(name: name, version: version, capabilities: .init(tools: .init(listChanged: false)))
         await server.withMethodHandler(ListTools.self) { _ in
             .init(tools: tools)
@@ -81,11 +82,12 @@ public enum KomadoMCPServer {
             switch name {
             case ask.name:
                 guard let card = arguments["card"] else { return failure("The card is missing.") }
-                var params: [String: JSONValue] = ["card": JSONValue(card).resolvingPaths(against: context.workingDirectory)]
+                // Paths in the card stay as Claude wrote them; the app resolves them against this directory.
+                var params: [String: JSONValue] = ["card": JSONValue(card)]
                 if let session = context.sessionID { params["sessionId"] = .string(session) }
                 params["directory"] = .string(context.workingDirectory.standardizedFileURL.path)
                 let result = try connection.call("ask", params: .object(params))
-                guard case .object(let fields) = result, case .string(let id)? = fields["questionId"] else {
+                guard let id = result["questionId"]?.stringValue else {
                     return failure("komado did not return a question ID.")
                 }
                 return .init(content: [text("Sent. Question ID: \(id). It waits for an answer; check it with komado_status.")], isError: false)
@@ -93,7 +95,7 @@ public enum KomadoMCPServer {
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
                 if let session = context.sessionID { params["sessionId"] = .string(session) }
-                guard case .string(let report) = try connection.call("status", params: .object(params)) else {
+                guard let report = try connection.call("status", params: .object(params)).stringValue else {
                     return failure("komado returned no status.")
                 }
                 return .init(content: [text(report)], isError: false)

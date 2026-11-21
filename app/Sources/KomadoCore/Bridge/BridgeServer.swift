@@ -51,10 +51,10 @@ public final class BridgeServer: @unchecked Sendable {
         defer { close(fd) }
         guard let peer = BridgePeer.of(socket: fd), verifier.allows(peer) else { return }
         var reader = LineReader(fd: fd)
-        let encoder = JSONEncoder()
+        let (encoder, decoder) = (JSONEncoder(), JSONDecoder())
         while let line = try? reader.next() {
             let response: BridgeResponse
-            if let request = try? JSONDecoder().decode(BridgeRequest.self, from: line) {
+            if let request = try? decoder.decode(BridgeRequest.self, from: line) {
                 response = Self.wait { await self.handler(request) }
             } else {
                 response = BridgeResponse(id: 0, error: .badRequest)
@@ -65,7 +65,8 @@ public final class BridgeServer: @unchecked Sendable {
         }
     }
 
-    /// Runs async work from this connection's own thread, which has nothing else to do meanwhile.
+    /// Runs async work from this connection's own thread, which has nothing else to do meanwhile;
+    /// reads block, so connections are served on threads rather than in the task pool.
     private static func wait(_ work: @escaping @Sendable () async -> BridgeResponse) -> BridgeResponse {
         let done = DispatchSemaphore(value: 0)
         let result = Box()

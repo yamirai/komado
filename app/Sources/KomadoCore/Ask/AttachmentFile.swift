@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-import CryptoKit
 import Foundation
 import KomadoAPI
 
@@ -22,7 +21,9 @@ public struct AttachmentFile: Equatable, Sendable {
     /// Reads the file only if, with links resolved, it is a regular file inside `directory` (the
     /// Claude Code session's working directory) and no larger than an attachment may be.
     public init(path: String, within directory: URL) throws {
-        let url = URL(fileURLWithPath: path).resolvingSymlinksInPath()
+        // A relative path is as Claude wrote it, from the session's working directory.
+        let base = URL(fileURLWithPath: directory.path, isDirectory: true)
+        let url = URL(fileURLWithPath: path, relativeTo: base).standardizedFileURL.resolvingSymlinksInPath()
         let root = directory.resolvingSymlinksInPath().path
         guard url.path.hasPrefix(root.hasSuffix("/") ? root : root + "/") else {
             throw Failure(message: "\(path) is outside the project directory; only files there can be attached")
@@ -34,7 +35,6 @@ public struct AttachmentFile: Equatable, Sendable {
             let data = try? handle.read(upToCount: Self.maxImage + 1), data.count <= Self.maxImage
         else { throw Failure(message: "Cannot read \(path)") }
         if let mediaType = Self.imageType(of: data) {
-            guard data.count <= Self.maxImage else { throw Failure(message: "\(path) is larger than 5 MB") }
             (kind, self.mediaType) = (.image, mediaType)
         } else if ["html", "htm"].contains(url.pathExtension.lowercased()), String(data: data, encoding: .utf8) != nil {
             guard data.count <= Self.maxHTML else { throw Failure(message: "\(path) is larger than 2 MB") }
@@ -56,7 +56,5 @@ public struct AttachmentFile: Equatable, Sendable {
         return nil
     }
 
-    var sha256: String {
-        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-    }
+    var sha256: String { data.sha256Hex }
 }

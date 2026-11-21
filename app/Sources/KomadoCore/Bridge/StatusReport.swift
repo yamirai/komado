@@ -19,8 +19,21 @@ public enum StatusReport {
         return lines.joined(separator: "\n")
     }
 
+    /// How many of a session's questions komado_status reports at once.
+    public static let limit = 20
+
+    /// The user's own questions to report: from this session if it is known, newest first.
+    public static func ownQuestions(_ questions: [Question], me: String, session: String?) -> [Question] {
+        Array(
+            questions
+                .filter { $0.asker.userId == me && (session == nil || $0.sessionId == session) }
+                .sorted { $0.createdAt > $1.createdAt }
+                .prefix(limit)
+        )
+    }
+
     /// "Title → B Label" for a choice, "Title → Done" for a task, then the note on its own line.
-    public static func answerText(_ decision: Decision) -> String {
+    static func answerText(_ decision: Decision) -> String {
         let card = decision.card
         var outcome: String?
         if let optionID = decision.optionId, let options = card.options,

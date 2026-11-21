@@ -96,3 +96,16 @@ private func card(_ extra: [String: JSONValue]) -> JSONValue {
         }
     }
 }
+
+@Test func readsRelativePathsFromTheProject() async throws {
+    let page = try temporaryFile("page.html", Array("<p>hi</p>".utf8))
+    let transport = MockTransport { operation, _ in
+        operation == "Assets_create"
+            ? (201, #"{"asset":{"id":"ast_1","kind":"html","mediaType":"text/html","size":9,"sha256":"x"},"uploadUrl":"https://komado.example.com/u","expiresAt":"2026-11-21T00:15:00Z"}"#)
+            : (201, question)
+    }
+    let sender = QuestionSender(client: signedInSession(transport).client) { _, _, _ in }
+    let relative = URL(fileURLWithPath: page).lastPathComponent
+    _ = try await sender.send(card: card(["explainer": .object(["path": .string(relative)])]), sessionID: nil, directory: project)
+    #expect(transport.sent.count == 2)
+}

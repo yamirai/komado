@@ -11,21 +11,22 @@ public final class AppConnection: @unchecked Sendable {
 
     let connect: () throws -> BridgeClient
     let launch: () throws -> Void
-    let pause: (Duration) -> Void
-    let attempts: Int
+    let pause: (TimeInterval) -> Void
+    /// How long to wait for the app's socket after starting it.
+    let patience: TimeInterval
     private let lock = NSLock()
     private var client: BridgeClient?
 
     public init(
         connect: @escaping () throws -> BridgeClient,
         launch: @escaping () throws -> Void,
-        pause: @escaping (Duration) -> Void = { Thread.sleep(forTimeInterval: Double($0.components.seconds) + Double($0.components.attoseconds) / 1e18) },
-        attempts: Int = 40
+        pause: @escaping (TimeInterval) -> Void = Thread.sleep(forTimeInterval:),
+        patience: TimeInterval = 10
     ) {
         self.connect = connect
         self.launch = launch
         self.pause = pause
-        self.attempts = attempts
+        self.patience = patience
     }
 
     /// The installed connection: the app's socket in ~/.komado, and the app bundle this executable
@@ -68,19 +69,23 @@ public final class AppConnection: @unchecked Sendable {
 
     private func current() throws -> BridgeClient {
         if let client { return client }
-        if let client = try? connect() {
-            self.client = client
-            return client
-        }
-        try launch()
-        // The app opens its socket shortly after launch; wait up to attempts × 250 ms.
-        for _ in 0..<attempts {
-            pause(.milliseconds(250))
+        var launched = false
+        var waited: TimeInterval = 0
+        // Checks soon after starting the app, then less often: 25 ms doubling up to 250 ms.
+        var delay: TimeInterval = 0.025
+        while true {
             if let client = try? connect() {
                 self.client = client
                 return client
             }
+            if !launched {
+                try launch()
+                launched = true
+            }
+            guard waited < patience else { throw NotRunning() }
+            pause(delay)
+            waited += delay
+            delay = min(delay * 2, 0.25)
         }
-        throw NotRunning()
     }
 }
