@@ -49,6 +49,8 @@ struct BridgeMethods {
             return .string(try await cancel(request.params))
         case "inbox":
             return .string(try await inbox(request.params))
+        case "search":
+            return .string(try await search(request.params))
         case "reply":
             return .string(try await reply(request.params))
         case "undelivered":
@@ -119,6 +121,25 @@ struct BridgeMethods {
             throw BridgeError(code: "not_found", message: "No question waiting for you has this ID.")
         }
         return InboxReport.detail(question)
+    }
+
+    /// Past decisions and recipient suggestions for Claude (spec 8.1 komado_search, 8.2).
+    private func search(_ params: JSONValue?) async throws -> String {
+        guard let me = account.me?.userId else { throw Self.signInFirst }
+        let text = params?["query"]?.stringValue ?? ""
+        let decisions = text.isEmpty ? [] : try await QuestionsService(client: account.session.client).searchDecisions(text, limit: 10)
+        let audience = params?["directory"]?.stringValue.map { ProjectAudience.load(from: URL(fileURLWithPath: $0, isDirectory: true)) } ?? [:]
+        let questions = await account.store.questions()
+        let suggestions = RecipientSuggestions.rank(
+            threadID: params?["threadId"]?.stringValue,
+            topic: params?["topic"]?.stringValue,
+            audience: audience,
+            sent: questions.filter { $0.asker.userId == me },
+            favorites: Favorites().userIDs,
+            connections: Inbox.connectedPeople(await account.store.connections(), excluding: [me]),
+            now: Date()
+        )
+        return SearchReport.render(decisions: decisions, suggestions: Array(suggestions.prefix(5)))
     }
 
     /// A clarification request on a question waiting for the user, or a supplement on one of the
