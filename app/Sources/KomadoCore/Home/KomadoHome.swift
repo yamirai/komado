@@ -49,7 +49,7 @@ public struct KomadoConfig: Equatable, Sendable {
             case "any": config.htmlNetwork = .any
             case "none": config.htmlNetwork = .none
             case "allowlist":
-                let domains = html["allowlist"]?.array?.compactMap { $0.string } ?? []
+                let domains = html["allowlist"]?.array?.compactMap { $0.string?.lowercased() } ?? []
                 if let invalid = domains.first(where: { !HTMLNetworkRules.isValidDomain($0) }) {
                     throw Failure.invalidAllowlistDomain(invalid)
                 }

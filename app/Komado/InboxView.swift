@@ -95,6 +95,8 @@ struct InboxView: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(24)
+                // A new card is a new view, so it takes the number keys as soon as it opens.
+                .id(open.questionID)
             }
         } else {
             ContentUnavailableView("Select a question", systemImage: "tray")

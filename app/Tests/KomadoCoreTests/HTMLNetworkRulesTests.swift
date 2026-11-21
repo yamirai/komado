@@ -27,15 +27,22 @@ private func rules(_ network: HTMLNetwork) throws -> [[String: [String: String]]
 
     let allow = try rules(.allowlist(["cdn.example.com"]))
     #expect(allow.map { $0["action"]?["type"] } == ["block", "block", "ignore-previous-rules", "ignore-previous-rules"])
-    #expect(allow[2]["trigger"]?["url-filter"] == #"^https?://cdn\.example\.com[:/]"#)
+    let filter = try #require(allow[2]["trigger"]?["url-filter"])
+    #expect(filter == #"^https?://cdn\.example\.com(:[0-9]+)?/"#)
+    let matches = { (url: String) in url.firstMatch(of: try! Regex(filter)) != nil }
+    #expect(matches("https://cdn.example.com/lib.js"))
+    #expect(matches("https://cdn.example.com:8443/lib.js"))
+    #expect(!matches("https://cdn.example.com:80@evil.example/"))
+    #expect(!matches("https://cdn.example.com.evil.example/"))
 }
 
-@Test func acceptsOnlyPlainDomainsInTheAllowlist() {
+@Test func acceptsOnlyPlainDomainsInTheAllowlist() throws {
     #expect(HTMLNetworkRules.isValidDomain("cdn.example.com"))
     #expect(HTMLNetworkRules.isValidDomain("a-b.example.co.jp"))
     for invalid in ["example", "*.example.com", "https://example.com", "example.com; script-src *", "Example.com", "-a.example.com"] {
         #expect(!HTMLNetworkRules.isValidDomain(invalid), "\(invalid)")
     }
+    #expect(try KomadoConfig.parse("[html]\nnetwork = \"allowlist\"\nallowlist = [\"CDN.Example.com\"]").htmlNetwork == .allowlist(["cdn.example.com"]))
     #expect(throws: KomadoConfig.Failure.invalidAllowlistDomain("example.com; script-src *")) {
         try KomadoConfig.parse("[html]\nnetwork = \"allowlist\"\nallowlist = [\"example.com; script-src *\"]")
     }

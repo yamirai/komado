@@ -31,7 +31,8 @@ public enum HTMLNetworkRules {
         if case .allowlist(let domains) = network {
             for domain in domains {
                 let host = domain.replacingOccurrences(of: ".", with: "\\.")
-                rules += [allow("^https?://\(host)[:/]"), allow("^wss?://\(host)[:/]")]
+                // The host must end at a port or the path, so `host:x@other.example` does not match.
+                rules += [allow("^https?://\(host)(:[0-9]+)?/"), allow("^wss?://\(host)(:[0-9]+)?/")]
             }
         }
         let data = try! JSONSerialization.data(withJSONObject: rules, options: [.sortedKeys])

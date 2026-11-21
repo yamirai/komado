@@ -10,6 +10,7 @@ struct HTMLPageView: View {
     let html: Data
     let network: HTMLNetwork
     @State private var pendingLink: LinkDestination?
+    @State private var blocked = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -22,7 +23,15 @@ struct HTMLPageView: View {
             .font(.caption)
             .padding(6)
             .background(.bar)
-            WebPage(page: page, html: html, network: network) { pendingLink = $0 }
+            if blocked {
+                ContentUnavailableView(
+                    "The page was not opened",
+                    systemImage: "exclamationmark.shield",
+                    description: Text("Its network limits could not be set up.")
+                )
+            } else {
+                WebPage(page: page, html: html, network: network, onLink: { pendingLink = $0 }, onBlocked: { blocked = true })
+            }
         }
         .confirmsOpening($pendingLink)
     }
@@ -58,6 +67,7 @@ private struct WebPage: NSViewRepresentable {
     let html: Data
     let network: HTMLNetwork
     let onLink: @MainActor (LinkDestination) -> Void
+    let onBlocked: @MainActor () -> Void
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -74,8 +84,9 @@ private struct WebPage: NSViewRepresentable {
         Task { @MainActor in
             // The second limit: if the rules cannot be compiled the page is not loaded at all.
             if let rules {
-                guard let list = try? await ContentRules.list(for: rules) else { return }
-                configuration.userContentController.add(list)
+                guard let list = try? await ContentRules.list(for: rules) else { return onBlocked() }
+                // The web view copied the configuration when it was made; the rules go on its copy.
+                view.configuration.userContentController.add(list)
             }
             view.load(URLRequest(url: page))
         }
@@ -133,7 +144,8 @@ private struct WebPage: NSViewRepresentable {
             }
         }
 
-        // target="_blank" and window.open: offered as a link, never a new web view.
+        // Never a new web view: a link the user clicks with target="_blank" is offered to open in the
+        // browser, and windows a script opens on its own are refused.
         func webView(
             _ webView: WKWebView,
             createWebViewWith configuration: WKWebViewConfiguration,

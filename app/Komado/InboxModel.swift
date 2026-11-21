@@ -76,9 +76,10 @@ final class InboxModel {
         let questions = await account.store.questions()
         toYou = Inbox.toYou(questions, me: me)
         fromYou = Inbox.fromYou(questions, me: me)
-        questionsByID = Dictionary(uniqueKeysWithValues: (toYou + fromYou).map { ($0.id, $0) })
+        // A question can be in both lists when its asker and recipient are the same user.
+        questionsByID = Dictionary((toYou + fromYou).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         allDecisions = Inbox.decisions(await account.store.decisions())
-        decisionsByID = Dictionary(uniqueKeysWithValues: allDecisions.map { ($0.id, $0) })
+        decisionsByID = Dictionary(allDecisions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         incomingRequests = await account.store.connections().count { $0.state == .incoming }
     }
 }

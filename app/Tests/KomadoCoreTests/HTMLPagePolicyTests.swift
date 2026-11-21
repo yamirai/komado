@@ -25,3 +25,9 @@ import Testing
     #expect(HTMLPagePolicy.navigation(to: URL(string: "file:///Users")!, page: page, isMainFrame: false) == .block)
     #expect(HTMLPagePolicy.navigation(to: URL(string: "komado-html://qst_2/index.html")!, page: page, isMainFrame: false) == .block)
 }
+
+@Test func followsAnchorsWithinThePage() {
+    let page = HTMLPagePolicy.pageURL(question: "qst_1")
+    let anchor = URL(string: "komado-html://qst_1/index.html#details")!
+    #expect(HTMLPagePolicy.navigation(to: anchor, page: page, isMainFrame: true) == .load)
+}

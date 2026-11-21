@@ -23,7 +23,8 @@ public enum HTMLPagePolicy {
 
     /// The decision for a navigation in the main frame or in a frame inside the page.
     public static func navigation(to url: URL, page: URL, isMainFrame: Bool) -> Navigation {
-        if url == page { return .load }
+        // Anchors within the page (#section) stay on the page.
+        if url.withoutFragment == page { return .load }
         if isMainFrame {
             // The page never moves; a web link is offered to the user instead.
             return LinkDestination(url: url).map(Navigation.askToOpen) ?? .block
@@ -34,5 +35,15 @@ public enum HTMLPagePolicy {
         case "https", "http", "about", "data": return .load
         default: return .block
         }
+    }
+}
+
+extension URL {
+    var withoutFragment: URL {
+        guard var components = URLComponents(url: self, resolvingAgainstBaseURL: false), components.fragment != nil else {
+            return self
+        }
+        components.fragment = nil
+        return components.url ?? self
     }
 }

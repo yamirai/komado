@@ -9,6 +9,7 @@ struct QuestionCardView: View {
     let card: Components.Schemas.QuestionCard
     @Binding var chosenOptionID: String?
     let tryOut: (Components.Schemas.QuestionOption) -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -31,6 +32,8 @@ struct QuestionCardView: View {
         }
         .focusable()
         .focusEffectDisabled()
+        .focused($focused)
+        .onAppear { focused = true }
         .onKeyPress(characters: .decimalDigits) { press in
             guard let key = press.characters.first, let option = OptionKeys.option(for: key, in: card.options ?? []) else {
                 return .ignored

@@ -29,7 +29,7 @@ public actor AssetLoader {
 
     public init(
         client: Client,
-        download: @escaping @Sendable (URL) async throws -> Data = { try await URLSession.shared.data(from: $0).0 }
+        download: @escaping @Sendable (URL) async throws -> Data = AssetLoader.fetch
     ) {
         self.client = client
         self.download = download
@@ -50,12 +50,22 @@ public actor AssetLoader {
 
     private func verifiedContent(of asset: (id: String, size: Int, sha256: String)) async throws -> Data {
         guard case .ok(let ok) = try await client.assetsGet(path: .init(id: asset.id)),
-            let url = URL(string: try ok.body.json.downloadUrl)
+            let url = URL(string: try ok.body.json.downloadUrl), url.scheme?.lowercased() == "https"
         else { throw Failure.unavailable }
         let data = try await download(url)
         let hash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
         // The card names the content; anything else is not shown.
         guard data.count == asset.size, hash == asset.sha256.lowercased() else { throw Failure.mismatch }
+        return data
+    }
+
+    /// A download that succeeded; an error page is unavailable rather than mismatched content.
+    @Sendable
+    public static func fetch(_ url: URL) async throws -> Data {
+        let (data, response) = try await URLSession.shared.data(from: url)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw Failure.unavailable
+        }
         return data
     }
 }

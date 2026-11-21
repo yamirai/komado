@@ -17,6 +17,8 @@ struct RightPanel: View {
                 LoadedHTML(page: HTMLPagePolicy.pageURL(question: open.questionID), asset: explainer, assets: assets, network: network)
                 links(open.card)
             }
+            // Another question gets fresh views, so nothing loaded or pending for the last one shows.
+            .id(open.questionID)
         } else if let open {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
@@ -28,6 +30,7 @@ struct RightPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding()
             }
+            .id(open.questionID)
         } else {
             ContentUnavailableView("No question selected", systemImage: "doc.text")
         }
