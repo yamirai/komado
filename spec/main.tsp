@@ -614,42 +614,55 @@ namespace V1 {
     } | ProblemResponse;
   }
 
-  /** One change visible to the user since the previous cursor. */
-  @discriminator("type")
-  model SyncEvent {
-    type: string;
-    at: utcDateTime;
-  }
-
-  model QuestionChanged extends SyncEvent {
+  model QuestionChanged {
     type: "question";
+    at: utcDateTime;
     question: Question;
   }
 
-  model ReplyAdded extends SyncEvent {
+  model ReplyAdded {
     type: "reply";
+    at: utcDateTime;
     reply: Reply;
   }
 
-  model DecisionRecorded extends SyncEvent {
+  model DecisionRecorded {
     type: "decision";
+    at: utcDateTime;
     decision: Decision;
   }
 
-  model ConnectionChanged extends SyncEvent {
+  model ConnectionChanged {
     type: "connection";
+    at: utcDateTime;
     connection: Connection;
   }
 
   /** The question, its replies and decision were deleted on the server. */
-  model QuestionDeleted extends SyncEvent {
+  model QuestionDeleted {
     type: "question_deleted";
+    at: utcDateTime;
     questionId: QuestionId;
   }
 
-  model ConnectionRemoved extends SyncEvent {
+  model ConnectionRemoved {
     type: "connection_removed";
+    at: utcDateTime;
     connectionId: ConnectionId;
+  }
+
+  /**
+   * One change visible to the user since the previous cursor. A union with the type as its
+   * discriminator, so generated clients decode each kind with its payload.
+   */
+  @discriminated(#{ discriminatorPropertyName: "type", envelope: "none" })
+  union SyncEvent {
+    question: QuestionChanged,
+    reply: ReplyAdded,
+    decision: DecisionRecorded,
+    connection: ConnectionChanged,
+    question_deleted: QuestionDeleted,
+    connection_removed: ConnectionRemoved,
   }
 
   @route("/sync")

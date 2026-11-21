@@ -2467,98 +2467,108 @@ components:
       type: object
       required:
         - type
+        - at
         - connection
       properties:
         type:
           type: string
           enum:
             - connection
+        at:
+          type: string
+          format: date-time
         connection:
           $ref: '#/components/schemas/Connection'
-      allOf:
-        - $ref: '#/components/schemas/V1.SyncEvent'
     V1.ConnectionRemoved:
       type: object
       required:
         - type
+        - at
         - connectionId
       properties:
         type:
           type: string
           enum:
             - connection_removed
+        at:
+          type: string
+          format: date-time
         connectionId:
           $ref: '#/components/schemas/ConnectionId'
-      allOf:
-        - $ref: '#/components/schemas/V1.SyncEvent'
     V1.DecisionRecorded:
       type: object
       required:
         - type
+        - at
         - decision
       properties:
         type:
           type: string
           enum:
             - decision
+        at:
+          type: string
+          format: date-time
         decision:
           $ref: '#/components/schemas/Decision'
-      allOf:
-        - $ref: '#/components/schemas/V1.SyncEvent'
     V1.QuestionChanged:
       type: object
       required:
         - type
+        - at
         - question
       properties:
         type:
           type: string
           enum:
             - question
+        at:
+          type: string
+          format: date-time
         question:
           $ref: '#/components/schemas/Question'
-      allOf:
-        - $ref: '#/components/schemas/V1.SyncEvent'
     V1.QuestionDeleted:
       type: object
       required:
         - type
+        - at
         - questionId
       properties:
         type:
           type: string
           enum:
             - question_deleted
+        at:
+          type: string
+          format: date-time
         questionId:
           $ref: '#/components/schemas/QuestionId'
-      allOf:
-        - $ref: '#/components/schemas/V1.SyncEvent'
       description: The question, its replies and decision were deleted on the server.
     V1.ReplyAdded:
       type: object
       required:
         - type
+        - at
         - reply
       properties:
         type:
           type: string
           enum:
             - reply
-        reply:
-          $ref: '#/components/schemas/Reply'
-      allOf:
-        - $ref: '#/components/schemas/V1.SyncEvent'
-    V1.SyncEvent:
-      type: object
-      required:
-        - type
-        - at
-      properties:
-        type:
-          type: string
         at:
           type: string
           format: date-time
+        reply:
+          $ref: '#/components/schemas/Reply'
+    V1.SyncEvent:
+      type: object
+      oneOf:
+        - $ref: '#/components/schemas/V1.QuestionChanged'
+        - $ref: '#/components/schemas/V1.ReplyAdded'
+        - $ref: '#/components/schemas/V1.DecisionRecorded'
+        - $ref: '#/components/schemas/V1.ConnectionChanged'
+        - $ref: '#/components/schemas/V1.QuestionDeleted'
+        - $ref: '#/components/schemas/V1.ConnectionRemoved'
       discriminator:
         propertyName: type
         mapping:
@@ -2568,7 +2578,9 @@ components:
           connection: '#/components/schemas/V1.ConnectionChanged'
           question_deleted: '#/components/schemas/V1.QuestionDeleted'
           connection_removed: '#/components/schemas/V1.ConnectionRemoved'
-      description: One change visible to the user since the previous cursor.
+      description: |-
+        One change visible to the user since the previous cursor. A union with the type as its
+        discriminator, so generated clients decode each kind with its payload.
     VersionCheck:
       type: object
       required:

@@ -656,78 +656,71 @@ export interface components {
             away: boolean;
         };
         "V1.ConnectionChanged": {
-            /** @enum {string} */
-            type: "connection";
-            connection: components["schemas"]["Connection"];
-        } & (Omit<WithRequired<components["schemas"]["V1.SyncEvent"], "type">, "type"> & {
             /**
              * @description discriminator enum property added by openapi-typescript
              * @enum {string}
              */
             type: "connection";
-        });
-        "V1.ConnectionRemoved": {
-            /** @enum {string} */
-            type: "connection_removed";
-            connectionId: components["schemas"]["ConnectionId"];
-        } & (Omit<WithRequired<components["schemas"]["V1.SyncEvent"], "type">, "type"> & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "connection_removed";
-        });
-        "V1.DecisionRecorded": {
-            /** @enum {string} */
-            type: "decision";
-            decision: components["schemas"]["Decision"];
-        } & (Omit<WithRequired<components["schemas"]["V1.SyncEvent"], "type">, "type"> & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "decision";
-        });
-        "V1.QuestionChanged": {
-            /** @enum {string} */
-            type: "question";
-            question: components["schemas"]["Question"];
-        } & (Omit<WithRequired<components["schemas"]["V1.SyncEvent"], "type">, "type"> & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "question";
-        });
-        /** @description The question, its replies and decision were deleted on the server. */
-        "V1.QuestionDeleted": {
-            /** @enum {string} */
-            type: "question_deleted";
-            questionId: components["schemas"]["QuestionId"];
-        } & (Omit<WithRequired<components["schemas"]["V1.SyncEvent"], "type">, "type"> & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "question_deleted";
-        });
-        "V1.ReplyAdded": {
-            /** @enum {string} */
-            type: "reply";
-            reply: components["schemas"]["Reply"];
-        } & (Omit<WithRequired<components["schemas"]["V1.SyncEvent"], "type">, "type"> & {
-            /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
-             */
-            type: "reply";
-        });
-        /** @description One change visible to the user since the previous cursor. */
-        "V1.SyncEvent": {
-            type: string;
             /** Format: date-time */
             at: string;
+            connection: components["schemas"]["Connection"];
         };
+        "V1.ConnectionRemoved": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "connection_removed";
+            /** Format: date-time */
+            at: string;
+            connectionId: components["schemas"]["ConnectionId"];
+        };
+        "V1.DecisionRecorded": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "decision";
+            /** Format: date-time */
+            at: string;
+            decision: components["schemas"]["Decision"];
+        };
+        "V1.QuestionChanged": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question";
+            /** Format: date-time */
+            at: string;
+            question: components["schemas"]["Question"];
+        };
+        /** @description The question, its replies and decision were deleted on the server. */
+        "V1.QuestionDeleted": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "question_deleted";
+            /** Format: date-time */
+            at: string;
+            questionId: components["schemas"]["QuestionId"];
+        };
+        "V1.ReplyAdded": {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            type: "reply";
+            /** Format: date-time */
+            at: string;
+            reply: components["schemas"]["Reply"];
+        };
+        /**
+         * @description One change visible to the user since the previous cursor. A union with the type as its
+         *     discriminator, so generated clients decode each kind with its payload.
+         */
+        "V1.SyncEvent": components["schemas"]["V1.QuestionChanged"] | components["schemas"]["V1.ReplyAdded"] | components["schemas"]["V1.DecisionRecorded"] | components["schemas"]["V1.ConnectionChanged"] | components["schemas"]["V1.QuestionDeleted"] | components["schemas"]["V1.ConnectionRemoved"];
         /** @description answer, reply, forward and cancel send back the question's version, and are rejected if it changed (D-030). */
         VersionCheck: {
             /** Format: int32 */
@@ -3172,6 +3165,3 @@ export interface operations {
         };
     };
 }
-type WithRequired<T, K extends keyof T> = T & {
-    [P in K]-?: T[P];
-};
