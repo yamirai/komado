@@ -14,6 +14,8 @@ final class InboxModel {
         let decidedOptionID: String?
         /// The version to answer, for a question waiting for this user; nil when there is nothing to decide.
         let answerableVersion: Int?
+        /// The user's own question, with its state, history and cancel.
+        let ownQuestion: Question?
     }
 
     /// The answer just made, which can be undone until it is sent.
@@ -75,7 +77,8 @@ final class InboxModel {
                 questionID: question.id,
                 card: question.card,
                 decidedOptionID: nil,
-                answerableVersion: waitingForMe ? Int(question.version) : nil
+                answerableVersion: waitingForMe ? Int(question.version) : nil,
+                ownQuestion: question.asker.userId == account.me?.userId ? question : nil
             )
         }
         if let decision = decisionsByID[selection] {
@@ -83,7 +86,8 @@ final class InboxModel {
                 questionID: decision.questionId,
                 card: decision.card,
                 decidedOptionID: decision.optionId,
-                answerableVersion: nil
+                answerableVersion: nil,
+                ownQuestion: nil
             )
         }
         return nil
@@ -147,5 +151,13 @@ final class InboxModel {
         selection = submitted.draft.questionID
         chosenOptionID = submitted.draft.optionID
         note = submitted.draft.note ?? ""
+    }
+
+    var questions: QuestionsService { QuestionsService(client: account.session.client) }
+
+    /// Cancels the user's own question; the list follows at the next sync.
+    func cancel(_ question: Question) async throws {
+        try await questions.cancel(question)
+        try? await account.sync?.syncNow()
     }
 }

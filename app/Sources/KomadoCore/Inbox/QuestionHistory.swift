@@ -1,0 +1,81 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoAPI
+
+/// What happened to one of the user's own questions, in order: sent → clarification → decided →
+/// delivered (spec 7.2).
+public enum QuestionHistory {
+    public enum Step: Equatable, Sendable {
+        case sent
+        case clarification(String)
+        case supplement(String)
+        case decided
+        case delivered
+        case cancelled
+    }
+
+    public struct Entry: Equatable, Sendable {
+        public let step: Step
+        public let at: Date
+        public let by: String?
+    }
+
+    public static func entries(of detail: Components.Schemas.QuestionDetail) -> [Entry] {
+        let question = detail.question
+        var entries = [Entry(step: .sent, at: question.createdAt, by: question.asker.displayName)]
+        for reply in detail.replies {
+            let step: Step = reply.kind == .clarification ? .clarification(reply.body) : .supplement(reply.body)
+            entries.append(Entry(step: step, at: reply.createdAt, by: reply.author.displayName))
+        }
+        if let decision = detail.decision {
+            entries.append(Entry(step: .decided, at: decision.decidedAt, by: decision.decidedBy?.displayName))
+        }
+        // The question's last change is when it reached the session or was cancelled.
+        switch question.state {
+        case .delivered: entries.append(Entry(step: .delivered, at: question.updatedAt, by: nil))
+        case .cancelled: entries.append(Entry(step: .cancelled, at: question.updatedAt, by: question.asker.displayName))
+        default: break
+        }
+        return entries.sorted { $0.at < $1.at }
+    }
+
+    /// Only a question nobody has decided yet can be cancelled.
+    public static func canCancel(_ question: Question) -> Bool {
+        [.open, .clarifying].contains(question.state)
+    }
+}
+
+/// Reading one question in full and cancelling the user's own question.
+public struct QuestionsService: Sendable {
+    public enum Failure: Error, Equatable {
+        case notFound
+        /// Already decided, cancelled or changed; the refusal says which.
+        case refused(AnswerRefusal)
+        case rejected
+    }
+
+    let client: Client
+
+    public init(client: Client) {
+        self.client = client
+    }
+
+    public func detail(_ questionID: String) async throws -> Components.Schemas.QuestionDetail {
+        switch try await client.questionsGet(path: .init(id: questionID)) {
+        case .ok(let ok): return try ok.body.json
+        case .notFound: throw Failure.notFound
+        default: throw Failure.rejected
+        }
+    }
+
+    public func cancel(_ question: Question) async throws {
+        switch try await client.questionsCancel(path: .init(id: question.id), body: .json(.init(version: question.version))) {
+        case .ok: return
+        case .conflict(let conflict):
+            let problem = try? conflict.body.applicationProblemJson
+            throw Failure.refused(AnswerRefusal(code: problem?.code, detail: problem?.detail))
+        case .notFound: throw Failure.notFound
+        default: throw Failure.rejected
+        }
+    }
+}

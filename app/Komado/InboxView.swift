@@ -102,6 +102,9 @@ struct InboxView: View {
                 if open.answerableVersion != nil {
                     DecisionBar(model: model, open: open)
                 }
+                if let own = open.ownQuestion {
+                    OwnQuestionPanel(model: model, question: own).id(own.id)
+                }
                 UndoBanner(model: model)
             }
         } else {
@@ -125,6 +128,10 @@ private struct QuestionRow: View {
                         .accessibilityLabel("Blocking")
                 }
                 Text(question.card.title).lineLimit(1)
+                if !showsAsker {
+                    Spacer()
+                    StateBadge(state: question.state)
+                }
             }
             Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
         }
