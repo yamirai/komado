@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import { validateCreateQuestionRequest } from "@komado/spec/validators";
+import { validateAnswerRequest, validateCreateQuestionRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
+import { answerQuestion } from "../answers";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
-import { createQuestion, loadQuestion, loadQuestionDetail } from "../questions";
+import { createQuestion, loadDecision, loadQuestion, loadQuestionDetail } from "../questions";
 import { readBody } from "../validate";
 
 export function questionRoutes(deps: AppDeps) {
@@ -21,5 +22,11 @@ export function questionRoutes(deps: AppDeps) {
     })
     .get("/:id", async (c) =>
       c.json(await loadQuestionDetail(db, c.req.param("id"), c.var.user.id)),
-    );
+    )
+    .post("/:id/answer", async (c) => {
+      const body = await readBody(c, validateAnswerRequest);
+      const id = c.req.param("id");
+      await answerQuestion(db, id, c.var.user.id, body, clock().toISOString());
+      return c.json(await loadDecision(db, id));
+    });
 }

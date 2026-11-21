@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe } from "vitest";
+import { answersContract } from "../answers-contract";
 import { authContract } from "../auth-contract";
 import { connectionsContract, publicOriginContract } from "../connections-contract";
 import { dbContract } from "../db-contract";
@@ -22,5 +23,6 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("removal", () => removalContract(openDb));
     describe("questions", () => questionsContract(openDb));
     describe("read question", () => readQuestionContract(openDb));
+    describe("answers", () => answersContract(openDb));
   });
 }
