@@ -89,8 +89,9 @@ public final class BridgeClient {
     private var reader: LineReader
     private var nextID = 1
 
-    public init(socket: URL) throws {
-        fd = try UnixSocket.connect(to: socket.path)
+    /// With a timeout, a call fails instead of waiting longer than that for the app.
+    public init(socket: URL, timeout: TimeInterval? = nil) throws {
+        fd = try UnixSocket.connect(to: socket.path, timeout: timeout)
         reader = LineReader(fd: fd)
     }
 

@@ -9,7 +9,9 @@ let package = Package(
         .library(name: "KomadoAPI", targets: ["KomadoAPI"]),
         .library(name: "KomadoCore", targets: ["KomadoCore"]),
         .library(name: "KomadoMCP", targets: ["KomadoMCP"]),
+        .library(name: "KomadoHook", targets: ["KomadoHook"]),
         .executable(name: "komado-mcp", targets: ["komado-mcp"]),
+        .executable(name: "komado-hook", targets: ["komado-hook"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.14.4"),
@@ -44,8 +46,12 @@ let package = Package(
             dependencies: ["KomadoCore", .product(name: "MCP", package: "swift-sdk")]
         ),
         .executableTarget(name: "komado-mcp", dependencies: ["KomadoMCP"], path: "Tools/komado-mcp"),
+        // The Stop and UserPromptSubmit hooks that hand answers to the asking session (spec 8.4, D-029).
+        .target(name: "KomadoHook", dependencies: ["KomadoCore"]),
+        .executableTarget(name: "komado-hook", dependencies: ["KomadoHook"], path: "Tools/komado-hook"),
         .testTarget(name: "KomadoAPITests", dependencies: ["KomadoAPI"]),
         .testTarget(name: "KomadoMCPTests", dependencies: ["KomadoMCP", "KomadoCore"]),
+        .testTarget(name: "KomadoHookTests", dependencies: ["KomadoHook", "KomadoCore"]),
         .testTarget(
             name: "KomadoCoreTests",
             dependencies: ["KomadoCore", .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")]

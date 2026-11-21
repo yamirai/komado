@@ -24,6 +24,10 @@ targets:
         embed: true
         copy:
           destination: executables
+      - target: komado-hook
+        embed: true
+        copy:
+          destination: executables
     info:
       path: Komado/Info.plist
       properties:
@@ -58,6 +62,23 @@ targets:
         # The identifier the app checks in the peer's code signature (D-072).
         PRODUCT_BUNDLE_IDENTIFIER: dev.komado.app.mcp
         PRODUCT_NAME: komado-mcp
+        SWIFT_VERSION: "6.0"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+  komado-hook:
+    type: tool
+    platform: macOS
+    sources: [Tools/komado-hook]
+    dependencies:
+      - package: Komado
+        product: KomadoHook
+    settings:
+      base:
+        # The identifier the app checks in the peer's code signature (D-072).
+        PRODUCT_BUNDLE_IDENTIFIER: dev.komado.app.hook
+        PRODUCT_NAME: komado-hook
         SWIFT_VERSION: "6.0"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"

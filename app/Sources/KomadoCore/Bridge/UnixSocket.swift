@@ -50,10 +50,16 @@ enum UnixSocket {
         return fd
     }
 
-    static func connect(to path: String) throws -> Int32 {
+    static func connect(to path: String, timeout: TimeInterval? = nil) throws -> Int32 {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw Failure(call: "socket", code: errno) }
         ignoreBrokenPipe(fd)
+        if let timeout {
+            // Reads and writes give up after this long instead of waiting for a stuck app.
+            var limit = timeval(tv_sec: Int(timeout), tv_usec: Int32((timeout - timeout.rounded(.down)) * 1_000_000))
+            setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+            setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &limit, socklen_t(MemoryLayout<timeval>.size))
+        }
         var address = try address(path)
         let connected = withUnsafePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) }
