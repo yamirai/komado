@@ -1,0 +1,27 @@
+# SPDX-License-Identifier: Apache-2.0
+name: app
+
+on:
+  push:
+    branches: [main]
+    paths: [app/**, spec/generated/openapi.yaml, .github/workflows/app.yml]
+  pull_request:
+    paths: [app/**, spec/generated/openapi.yaml, .github/workflows/app.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      # Builds the client generated from spec/generated/openapi.yaml, so a contract mismatch fails here.
+      - run: swift test

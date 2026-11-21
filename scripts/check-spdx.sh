@@ -11,6 +11,6 @@ while IFS= read -r -d '' file; do
     echo "missing SPDX header: $file"
     missing=1
   fi
-done < <(git ls-files -z -- '*.ts' '*.tsp' '*.swift' '*.sh' ':!:spec/generated/**')
+done < <(git ls-files -z -- '*.ts' '*.tsp' '*.swift' '*.sh' '.github/workflows/*.yml' ':!:spec/generated/**')
 
 exit "$missing"

@@ -6,5 +6,8 @@
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
     "check:spdx": "scripts/check-spdx.sh"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }
