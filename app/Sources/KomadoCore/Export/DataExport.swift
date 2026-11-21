@@ -23,7 +23,7 @@ public struct DataExport: Encodable, Sendable {
         var entries: [Entry] = []
         let mine = await store.questions()
             .filter { $0.asker.userId == me || $0.recipient?.userId == me }
-            .sorted { $0.createdAt < $1.createdAt }
+            .sorted { ($0.createdAt, $0.id) < ($1.createdAt, $1.id) }
         for question in mine {
             entries.append(Entry(
                 question: question,
@@ -37,7 +37,13 @@ public struct DataExport: Encodable, Sendable {
     public func encoded() throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        encoder.dateEncodingStrategy = .iso8601
+        // Milliseconds kept, as the API writes them.
+        let format = ISO8601DateFormatter()
+        format.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        encoder.dateEncodingStrategy = .custom { date, encoder in
+            var container = encoder.singleValueContainer()
+            try container.encode(format.string(from: date))
+        }
         return try encoder.encode(self)
     }
 

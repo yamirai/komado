@@ -2619,6 +2619,16 @@
         }
       }
     },
+    "komado is still fetching your data. Try again in a moment.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado はまだデータを取得しています。少し待ってからもう一度試してください。"
+          }
+        }
+      }
+    },
     "komado skill": {
       "localizations": {
         "ja": {
