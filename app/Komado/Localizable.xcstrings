@@ -149,6 +149,16 @@
         }
       }
     },
+    "An answer is waiting for its Claude Code session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答が Claude Code のセッションを待っています"
+          }
+        }
+      }
+    },
     "Answer": {
       "localizations": {
         "ja": {
@@ -1483,6 +1493,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "~/.komado/config.toml を読めませんでした（%1$@）。直すまでは、接続先を %2$@ にし、HTML の外部通信を止めて動きます。"
+          }
+        }
+      }
+    },
+    "“%@” was decided. Resume the session with claude --resume %@ to hand it over.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%1$@」が決定しました。claude --resume %2$@ でセッションに戻ると、回答が渡されます。"
           }
         }
       }

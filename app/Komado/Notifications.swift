@@ -33,6 +33,16 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Shown even while a komado window is in front, since the user may be looking at another question.
+    func postStranded(_ questions: [Question]) {
+        for question in questions {
+            let content = UNMutableNotificationContent()
+            content.title = String(localized: "An answer is waiting for its Claude Code session")
+            content.body = String(localized: "“\(question.card.title)” was decided. Resume the session with claude --resume \(question.sessionId ?? "") to hand it over.")
+            content.userInfo = ["questionID": question.id]
+            center.add(UNNotificationRequest(identifier: "stranded-\(question.id)", content: content, trigger: nil))
+        }
+    }
+
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification

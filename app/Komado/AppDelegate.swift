@@ -34,6 +34,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let inbox = inbox
         let notifications = Notifications { id in inbox.reveal(id) }
         account.notify = { notifications.post($0) }
+        account.notifyStranded = { notifications.postStranded($0) }
         account.requestNotificationPermission = { notifications.requestPermission() }
         self.notifications = notifications
     }

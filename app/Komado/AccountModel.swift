@@ -38,6 +38,9 @@ final class AccountModel {
     /// Questions waiting for the user, shown as a count in the menu bar (spec 7.1).
     private(set) var unansweredCount = 0
     private var arrivals = ArrivalTracker()
+    private var stranded = StrandedAnswers()
+    /// Tells the user an answer is waiting for a Claude Code session that seems closed (spec 8.4).
+    var notifyStranded: @MainActor ([Question]) -> Void = { _ in }
     /// Posts a notification for each question that has just arrived.
     var notify: @MainActor ([Question]) -> Void = { _ in }
     /// Asks macOS to allow notifications, once there is a signed-in user to notify.
@@ -163,6 +166,7 @@ final class AccountModel {
         me = nil
         unansweredCount = 0
         arrivals = ArrivalTracker()
+        stranded = StrandedAnswers()
         lastSyncedAt = nil
         syncRevision += 1
         try? await session.signOut()
@@ -206,9 +210,15 @@ final class AccountModel {
 
     private func countArrivals() async {
         guard let me else { return }
-        let toYou = Inbox.toYou(await store.questions(), me: me.userId)
+        let questions = await store.questions()
+        let toYou = Inbox.toYou(questions, me: me.userId)
         await updateUnansweredCount(toYou)
         notify(arrivals.arrivals(in: toYou, away: me.away))
+        var decidedAt: [String: Date] = [:]
+        for question in questions where question.asker.userId == me.userId && question.state == .decided {
+            decidedAt[question.id] = await store.decision(for: question.id)?.decidedAt
+        }
+        notifyStranded(stranded.due(questions, me: me.userId, decidedAt: { decidedAt[$0] }, now: Date()))
     }
 
     /// The menu bar count leaves out questions already answered here and waiting to be sent.
