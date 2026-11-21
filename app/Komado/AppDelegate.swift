@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let account: AccountModel
     let connections: ConnectionsModel
     let inbox: InboxModel
+    let integration = IntegrationModel()
     private var notifications: Notifications?
     private var bridge: BridgeServer?
 
@@ -35,6 +36,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let notifications = Notifications { id in inbox.reveal(id) }
         account.notify = { notifications.post($0) }
         account.notifyStranded = { notifications.postStranded($0) }
+        let integration = integration
+        account.onSignedIn = { integration.offerOnce() }
         account.requestNotificationPermission = { notifications.requestPermission() }
         self.notifications = notifications
     }

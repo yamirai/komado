@@ -99,6 +99,26 @@
         }
       }
     },
+    "1. Add this entry under the Stop and UserPromptSubmit hooks in %@ (the current file is kept as settings.json.komado-backup):": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1. %@ の Stop と UserPromptSubmit の hooks に、次の項目を足します（今のファイルは settings.json.komado-backup として残します）："
+          }
+        }
+      }
+    },
+    "2. Register the MCP server:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2. MCP サーバを登録します："
+          }
+        }
+      }
+    },
     "Accept": {
       "localizations": {
         "ja": {
@@ -329,6 +349,26 @@
         }
       }
     },
+    "Claude Code": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code"
+          }
+        }
+      }
+    },
+    "Claude Code is connected.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code と連携しています。"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "ja": {
@@ -345,6 +385,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "つながる"
+          }
+        }
+      }
+    },
+    "Connect Claude Code": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code と連携"
+          }
+        }
+      }
+    },
+    "Connect Claude Code…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code と連携…"
           }
         }
       }
@@ -1009,6 +1069,16 @@
         }
       }
     },
+    "The hooks are installed. Claude Code was not found, so run this in a terminal: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hooks を入れました。Claude Code が見つからなかったので、ターミナルで次を実行してください：%@"
+          }
+        }
+      }
+    },
     "The image could not be shown.": {
       "localizations": {
         "ja": {
@@ -1449,6 +1519,16 @@
         }
       }
     },
+    "komado will make these changes. Nothing else in your settings changes.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado は次の変更を行います。ほかの設定は変えません。"
+          }
+        }
+      }
+    },
     "komado, %lld questions waiting": {
       "localizations": {
         "en": {
@@ -1483,6 +1563,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado.dev は無料の動作サンプルです。投稿は 90 日以内に削除され、動作の保証はありません。チームで使うときは自分のサーバを立て、~/.komado/config.toml の `server` に設定してください。"
+          }
+        }
+      }
+    },
+    "~/.claude/settings.json could not be written.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.claude/settings.json に書き込めませんでした。"
           }
         }
       }

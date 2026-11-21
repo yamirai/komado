@@ -39,6 +39,8 @@ final class AccountModel {
     private(set) var unansweredCount = 0
     private var arrivals = ArrivalTracker()
     private var stranded = StrandedAnswers()
+    /// Runs once someone is signed in with an ID, for offers that need a signed-in user.
+    var onSignedIn: @MainActor () -> Void = {}
     /// Tells the user an answer is waiting for a Claude Code session that seems closed (spec 8.4).
     var notifyStranded: @MainActor ([Question]) -> Void = { _ in }
     /// Posts a notification for each question that has just arrived.
@@ -87,6 +89,7 @@ final class AccountModel {
                 step = me.handle == nil ? .setUp : .done
                 if step == .done {
                     startSync()
+                    onSignedIn()
                     if answers == nil {
                         let queue = makeAnswerQueue(for: me.userId)
                         answers = queue

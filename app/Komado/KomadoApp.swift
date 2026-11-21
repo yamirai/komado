@@ -12,7 +12,7 @@ struct KomadoApp: App {
         MenuBarExtra {
             MenuContent(account: delegate.account)
         } label: {
-            MenuLabel(account: delegate.account, connections: delegate.connections, inbox: delegate.inbox)
+            MenuLabel(account: delegate.account, connections: delegate.connections, inbox: delegate.inbox, integration: delegate.integration)
         }
 
         Window("Inbox", id: "inbox") {
@@ -22,6 +22,11 @@ struct KomadoApp: App {
 
         Window("komado", id: "welcome") {
             WelcomeView(account: delegate.account)
+        }
+        .windowResizability(.contentSize)
+
+        Window("Claude Code", id: "integration") {
+            IntegrationView(model: delegate.integration)
         }
         .windowResizability(.contentSize)
 
@@ -45,6 +50,7 @@ private struct MenuContent: View {
             }
         }
         Button("Connections…") { show("connections") }
+        Button("Connect Claude Code…") { show("integration") }
         Button("Account…") { show("welcome") }
         Divider()
         Button("Quit komado") { NSApplication.shared.terminate(nil) }
@@ -64,6 +70,7 @@ private struct MenuLabel: View {
     let account: AccountModel
     let connections: ConnectionsModel
     let inbox: InboxModel
+    let integration: IntegrationModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -79,6 +86,7 @@ private struct MenuLabel: View {
             show("connections")
         }
         .onChange(of: inbox.revealRequest) { show("inbox") }
+        .onChange(of: integration.offerRequest) { show("integration") }
     }
 
     private func show(_ id: String) {
