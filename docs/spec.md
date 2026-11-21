@@ -107,7 +107,7 @@ The app fetches new items periodically with `/sync` (every 30 seconds in the for
 | Asked | (event at creation) | Becomes "Awaiting answer" as soon as it is created |
 | Awaiting answer | `open` | Waiting for the recipient's answer |
 | Clarifying | `clarifying` | The answerer asked for clarification and is waiting for the asker's supplement |
-| Decided | `decided` | An answer has been recorded. The question never leaves this state |
+| Decided | `decided` | An answer has been recorded. The question never goes back to an earlier state |
 | Delivered | `delivered` | The decision has been passed to the asking session |
 | Cancelled | `cancelled` | The asker withdrew the question |
 
@@ -128,7 +128,7 @@ The app fetches new items periodically with `/sync` (every 30 seconds in the for
 - **Concurrent answers**: only the answer that arrives first becomes the decision. The answer API takes the question's version (`version`) and checks the state and the version before writing. Answers to a decided, cancelled or forwarded question are rejected, and the app shows a message such as "@sato has already decided".
 - **Changing a decision**: decisions are never rewritten. Resend a new question in the same thread. The earlier decision remains as `priorDecisions`.
 - **Neglect**: questions are never cancelled automatically. If a `blocking` question gets no answer for 4 hours, the asker's app asks "Change the recipient?".
-- **Invalid recipient**: when the recipient's account is suspended, the asker's "From you" shows "Invalid recipient".
+- **Invalid recipient**: when the recipient's account is deleted, the asker's "From you" shows "Invalid recipient".
 
 ---
 
@@ -171,6 +171,7 @@ type QuestionCard = {
 - Text is rendered as plain text.
 - `AssetRef` is `{ id: string; kind: 'image' | 'html'; mediaType: string; size: number; sha256: string }`. `id` is `ast_…`, `mediaType` is one of the formats above, and `sha256` is the hash of the content.
 - The reason for a recommendation goes on one line in `options[].recommendReason`.
+- Rules across fields, which the server rejects with 422 `invalid_card`: a `choice` question has 2 to 4 options with unique IDs, at most one of them `recommended`, and only that one has a `recommendReason`; other kinds have no options. Every image and HTML file is one the asker uploaded, matches its `AssetRef`, and fits its slot (an image slot takes an image, an HTML slot takes HTML).
 
 ### Answer
 
@@ -184,6 +185,8 @@ type Answer = {
   // decided in the app / sent directly from Claude / Claude's draft confirmed in the app
 };
 ```
+
+- What each kind needs, otherwise the server returns 422 `invalid_answer`: `choice` takes one of the question's `optionId`s, `task` takes `done: true`, and `open` takes a `note`.
 
 ### Wrapping for Claude
 
@@ -255,7 +258,7 @@ In the design document:
 | `POST` | `/questions/{id}/forward` | Forward a question to another user |
 | `POST` | `/questions/{id}/cancel` | Cancel a question |
 | `GET` | `/sync?cursor=` | Get all changes since the last call |
-| `GET` | `/decisions?q=` | Search past decisions (only those the user is a party to; partial match on title and thread name) |
+| `GET` | `/decisions?q=&limit=` | Search past decisions (only those the user is a party to; partial match on title and thread name; `limit` from 1 to 100, 50 by default) |
 | `POST` | `/assets` | Issue a signed URL for uploading an image or HTML |
 | `POST` | `/invites` | Issue an invite token |
 | `POST` | `/connections` | Connect with an invite token, or send a connection request by ID |
@@ -272,12 +275,13 @@ Added to make the design document work:
 | `GET` | `/users/{handle}` | Find a user by ID (users who turned off findability are not returned) | "Find by ID" |
 | `POST` | `/questions/{id}/delivered` | Record that the decision was passed to the asking session | "Record handed-off on the server too" |
 | `GET` | `/assets/{id}` | Return a signed URL to parties only | "Who can read" |
+| `PUT` / `GET` | `/assets/{id}/content` | Upload or download the content through a signed URL, authorized by the URL's signature rather than an access token | Signed URLs |
 
 - The connection list and incoming connection requests are delivered through `/sync`.
 - Signed URLs for images and HTML point to the komado server itself (`/v1/assets/{id}/content`) and are valid for 15 minutes. The server checks the format, size and hash of what it receives before storing it. HTML is served as an attachment that does not run.
 - Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.
-- Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code` (for example `not_connected`).
+- Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code` (for example `recipient_not_connected`).
 
 ### 6.5 Data model
 
@@ -286,12 +290,15 @@ Added to make the design document work:
 | `users` | Users (ID, display name, findable by ID) and away status |
 | `connections` | State of connections, connection requests and blocks |
 | `invites` | Invite tokens and their expiry |
-| `threads` | Threads and their progress |
+| `threads` | Threads (title and owner). The step is in each question card's `thread.step` |
 | `questions` | Question card contents, state, version, asker, recipient, asking session ID, forwarding history |
 | `replies` | Clarification requests and supplements |
 | `decisions` | The decision log. Append-only |
 | `events` | Change history for incremental sync. Serves as the `/sync` cursor |
 | `assets` | References to images and HTML |
+| `question_parties` | Who takes part in each question (the asker, the current recipient, and recipients who forwarded it) and the recipients' order. Reads are scoped through it |
+| `sessions` | Sign-in sessions. Only SHA-256 hashes of the access and refresh tokens are kept |
+| `retired_handles` | IDs of deleted accounts, which can never be set again |
 
 - **Who can read**: a question, its answers, clarification requests, decision and attachments can be read only by the question's parties (asker, recipient, people it was forwarded to). Queries are built only through functions that take the signed-in user as an argument, and tests confirm that non-parties cannot read.
 - **Decision log**: stores the chosen option, the note, who decided, the time, the answer route (`via`) and the question card as of the decision. Who decided is recorded as the user the server verified.
@@ -390,15 +397,14 @@ Under "Claude Code integration" in the settings screen, each of the following ca
 - Installing the komado skill
 - Adding the guidance to CLAUDE.md
 - Installing the hooks
-- The side window (creating `~/.komado` and starting it)
 
-Show where and what will be written before installing. Enclose what was written in markers so it can be undone. Check periodically that nothing is broken and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
+Show where and what will be written before installing. The hooks go into `~/.claude/settings.json`, and the file as it was is first copied to `settings.json.komado-backup`. komado tells its own entries apart so it can undo them: the guidance in CLAUDE.md is enclosed in markers, the hooks are those that run komado-hook, and the skill is the one whose front matter names komado. The side window is opened from its own window (8.5), not from this screen. Check periodically that nothing is broken and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
 
 ### 7.8 `~/.komado`
 
 ```text
 ~/.komado/
-├── config.toml           # Server URL, notifications, away, HTML network access, integration on/off
+├── config.toml           # Server URL and HTML network access
 ├── CLAUDE.md             # The side window's role (help decide, never answer on its own)
 ├── .claude/
 │   ├── loop.md           # What /loop repeats
@@ -438,7 +444,7 @@ Show where and what will be written before installing. Enclose what was written 
 - It talks to the app over a Unix socket with mode 0600. If the app is not running, it starts the app and then connects.
 - The app verifies by code signature that the connecting process is the bundled `komado-mcp` or the hooks.
 - `komado_ask` records `CLAUDE_CODE_SESSION_ID` on the question.
-- The results of tools that return text written by others (`komado_status`, `komado_inbox`) are wrapped in `<komado-message>`.
+- The results of tools that return text written by others (`komado_status`, `komado_inbox`, `komado_search`) are wrapped in `<komado-message>`.
 
 ### 8.2 Recipient suggestions
 
@@ -487,7 +493,7 @@ When a design or spec decision is needed, do not decide on your own; use the kom
 | UserPromptSubmit hook | When an answer arrived while Claude was idle and the engineer types next | Main route |
 | `komado_status` | When Claude checks on its own | Supplementary |
 
-- The hooks take the undelivered answers and clarification requests tied to the session ID from the app and pass them in. They are marked handed off at the moment they are taken.
+- The hooks take the undelivered answers and clarification requests tied to the session ID from the app and pass them in. What they take is lent for 30 seconds and marked handed off once komado-hook confirms it; anything not confirmed is passed in again by the next hook.
 - The Stop hook stops the finish only once per turn end. It does not stop it when `stop_hook_active` is true.
 - When the app is not running, the hook does nothing and finishes within 1 second.
 - If the session is closed, notify through the app; the answer arrives when the user returns with `claude --resume`.
@@ -497,7 +503,7 @@ When a design or spec decision is needed, do not decide on your own; use the kom
 
 - Start: `claude --bg --name komado` with `~/.komado` as the working directory. Open it inside the app.
 - Checking for new items: `/loop 10m`. The interval is fixed. The app passes it as the startup prompt (`claude --bg … -- "/loop 10m"`), also when continuing with `claude --resume`. When the side window still runs but `/loop` has ended, the app puts `/loop 10m` on the clipboard for the user to paste.
-- `settings.json`: limit the available tools to komado's MCP tools and reading. Deny editing, Bash, and reading `config.toml` and `cache.db`. Put an ask rule on `komado_answer`.
+- `settings.json`: limit the available tools to komado's MCP tools and reading. Deny editing, Bash, and reading `config.toml` and `cache.db`. Put an ask rule on `komado_answer` and `komado_reply`.
 
 loop.md:
 

@@ -99,10 +99,10 @@
 | Awaiting answer | The question is waiting for the recipient's answer. | `open` | - | - |
 | Cancelled | The asker has withdrawn the question. | `cancelled` | - | - |
 | Clarifying | The answerer has asked for clarification and is waiting for the asker's supplement. | `clarifying` | - | - |
-| Decided | An answer has been recorded, and the question never leaves this state. | `decided` | - | - |
+| Decided | An answer has been recorded, and the question never goes back to an earlier state. | `decided` | - | - |
 | Delivered | The decision has been passed to the asking session. | `delivered` | - | - |
 | Handed off | An answer or clarification request has been passed to the asking session. | - | - | - |
-| Invalid recipient | A label, not a state, shown when the recipient's account is suspended. | - | - | - |
+| Invalid recipient | A label, not a state, shown when the recipient's account is deleted. | - | - | - |
 
 ## Decisions
 
@@ -134,7 +134,7 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Ask rule | A setting that shows the confirmation screen every time a given tool runs, applied to `komado_answer`. | `permissions.ask` | - | - |
+| Ask rule | A setting that shows the confirmation screen every time a given tool runs, applied to `komado_answer` and `komado_reply`. | `permissions.ask` | - | - |
 | Asking session | The Claude Code session that sent a question, to which its answer is returned. | `session_id` | - | - |
 | Background session | A Claude Code session that keeps running after its terminal closes and is opened with `claude attach`. | `claude --bg` | - | - |
 | Confirmation screen | The screen where Claude Code asks for the user's permission before running a tool. | - | - | - |

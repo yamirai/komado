@@ -128,7 +128,7 @@ Claude Code ──hooks──> komado-hook ─┼─ Unix ソケット ─> koma
 - **同時の回答**：先に届いた回答だけを決定にする。回答 API は質問の版（`version`）を受け取り、状態と版を確かめてから書く。決定済み、取り下げ済み、回した後の回答は拒否し、アプリは「すでに @sato が決定しました」のように表示する。
 - **決定を変える**：決定は書き換えない。同じ作業（スレッド）で新しい質問を送り直す。前の決定は `priorDecisions` として残る。
 - **放置**：自動では取り下げない。`blocking` の質問に 4 時間答えがなければ、質問者のアプリが「宛先を変えますか」と知らせる。
-- **宛先が無効**：宛先のアカウントが止まったら、質問者の「あなたから」に「宛先が無効」と表示する。
+- **宛先が無効**：宛先のアカウントが削除されたら、質問者の「あなたから」に「宛先が無効」と表示する。
 
 ---
 
@@ -171,6 +171,7 @@ type QuestionCard = {
 - テキストはプレーンテキストとして描画する。
 - `AssetRef` は `{ id: string; kind: 'image' | 'html'; mediaType: string; size: number; sha256: string }`。`id` は `ast_…`、`mediaType` は上の形式のどれか、`sha256` は中身のハッシュ。
 - 推奨の理由は `options[].recommendReason` に一行で書く。
+- 項目をまたぐ決まり（守らないとサーバは 422 `invalid_card` を返す）：`choice` の選択肢は 2〜4 個で ID が重ならず、`recommended` は多くても 1 つで、`recommendReason` はその 1 つだけに付ける。ほかの種類は選択肢を持たない。画像と HTML は質問者が上げたもので、`AssetRef` と中身が一致し、欄の種類に合う（画像の欄には画像、HTML の欄には HTML）。
 
 ### 回答
 
@@ -184,6 +185,8 @@ type Answer = {
   // アプリで決定 / Claude から直接送信 / Claude の下書きをアプリで確定
 };
 ```
+
+- 種類ごとに要るもの（足りなければサーバは 422 `invalid_answer` を返す）：`choice` は質問の選択肢の `optionId`、`task` は `done: true`、`open` は `note`。
 
 ### Claude に渡すときの包み方
 
@@ -255,7 +258,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `POST` | `/questions/{id}/forward` | 質問を他の人に回す |
 | `POST` | `/questions/{id}/cancel` | 質問を取り下げる |
 | `GET` | `/sync?cursor=` | 前回以降の変更をまとめて取得する |
-| `GET` | `/decisions?q=` | 過去の決定を探す（自分が当事者のものだけ。件名と作業名の部分一致） |
+| `GET` | `/decisions?q=&limit=` | 過去の決定を探す（自分が当事者のものだけ。件名と作業名の部分一致。`limit` は 1〜100 で既定は 50） |
 | `POST` | `/assets` | 画像や HTML をアップロードするための署名付き URL を発行する |
 | `POST` | `/invites` | 招待トークンを発行する |
 | `POST` | `/connections` | 招待トークンでつながる、または ID で申請する |
@@ -272,12 +275,13 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `GET` | `/users/{handle}` | ID で相手を探す（見つからない設定の相手は返さない） | 「ID で探す」 |
 | `POST` | `/questions/{id}/delivered` | 決定を質問したセッションに渡したことを記録する | 「配送済みはサーバにも記録」 |
 | `GET` | `/assets/{id}` | 当事者にだけ署名付き URL を返す | 「読める範囲」 |
+| `PUT` / `GET` | `/assets/{id}/content` | 署名付き URL で中身を上げ下ろしする。アクセストークンではなく URL の署名で許可する | 署名付き URL |
 
 - つながりの一覧と届いた申請は `/sync` で配る。
 - 画像と HTML の署名付き URL は komado サーバ自身の `/v1/assets/{id}/content` を指し、15 分有効。サーバは受け取った中身の形式・大きさ・ハッシュを確かめてからストレージに置く。HTML は実行されない添付ファイルとして返す。
 - API にはバージョンを付け、一つ前のバージョンも使えるようにする。パスは `/v1` のようにメジャーバージョンから始める（`/.well-known/komado` を除く）。
 - リクエストと応答の細かい形は `spec/main.tsp` を正とする。
-- エラーは RFC 9457 の Problem Details（`application/problem+json`）で返し、機械が読む `code`（例：`not_connected`）を足す。
+- エラーは RFC 9457 の Problem Details（`application/problem+json`）で返し、機械が読む `code`（例：`recipient_not_connected`）を足す。
 
 ### 6.5 データモデル
 
@@ -286,12 +290,15 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `users` | 利用者（ID、表示名、ID で見つかるかどうか）と離席の状態 |
 | `connections` | つながり、申請、ブロックの状態 |
 | `invites` | 招待トークンと有効期限 |
-| `threads` | 作業のまとまりと進み具合 |
+| `threads` | 作業のまとまり（題名と持ち主）。進み具合は質問カードの `thread.step` にある |
 | `questions` | 質問カードの中身、状態、版、質問者、宛先、質問したセッション ID、回した履歴 |
 | `replies` | 聞き返しと補足 |
 | `decisions` | 決定ログ。追記のみ |
 | `events` | 差分同期のための変更履歴。`/sync` のカーソルになる |
 | `assets` | 画像と HTML の参照 |
+| `question_parties` | 質問ごとの当事者（質問者、今の宛先、転送した元の宛先）と宛先の順番。読める範囲はこれで絞る |
+| `sessions` | ログインのセッション。アクセストークンとリフレッシュトークンは SHA-256 のハッシュだけを持つ |
+| `retired_handles` | 削除したアカウントの ID。二度と設定できない |
 
 - **読める範囲**：質問、回答、聞き返し、決定、添付は、その質問の当事者（質問者、宛先、回された人）だけが読める。クエリはログイン中の利用者を引数に取る関数だけを通して組み立て、当事者以外が読めないことをテストで確かめる。
 - **決定ログ**：選んだ選択肢、メモ、決めた人、時刻、経路（`via`）、決定時点の質問カードを保存する。決めた人はサーバが確かめた利用者を記録する。
@@ -390,15 +397,14 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 - komado スキルの導入
 - CLAUDE.md への案内の追記
 - hooks の導入
-- 小窓セッション（`~/.komado` の作成と起動）
 
-書き込む場所と中身を導入前に表示する。書き込んだものは目印で囲み、元に戻せる。壊れていないかを定期的に点検し、問題があれば設定画面に表示する。起動時に `claude --version` で対応バージョンを確かめる。
+書き込む場所と中身を導入前に表示する。hooks は `~/.claude/settings.json` に書き、書く前の内容を `settings.json.komado-backup` に控える。元に戻せるよう、komado が書いたものを見分ける：CLAUDE.md の案内は目印で囲み、hooks は komado-hook を実行するもの、スキルは先頭の記述で komado と名乗るもの。小窓はこの画面ではなく、専用の窓から開く（8.5）。壊れていないかを定期的に点検し、問題があれば設定画面に表示する。起動時に `claude --version` で対応バージョンを確かめる。
 
 ### 7.8 `~/.komado`
 
 ```text
 ~/.komado/
-├── config.toml           # サーバの URL、通知、離席、HTML の通信、連携のオン・オフ
+├── config.toml           # サーバの URL と HTML の通信
 ├── CLAUDE.md             # 小窓セッションの役割（判断を手伝う、勝手に回答しない）
 ├── .claude/
 │   ├── loop.md           # /loop で繰り返す内容
@@ -438,7 +444,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 - アプリとは権限 0600 の Unix ソケットで通信する。アプリが起動していなければ起動してからつなぐ。
 - アプリは、接続してきたプロセスが同梱の `komado-mcp` か hooks であることをコード署名で確かめる。
 - `CLAUDE_CODE_SESSION_ID` を `komado_ask` が質問に記録する。
-- 他人が書いた文章を返すツール（`komado_status`、`komado_inbox`）の結果は `<komado-message>` で包む。
+- 他人が書いた文章を返すツール（`komado_status`、`komado_inbox`、`komado_search`）の結果は `<komado-message>` で包む。
 
 ### 8.2 宛先の候補
 
@@ -487,7 +493,7 @@ wording = "@tanaka"
 | UserPromptSubmit hook | Claude が待機中に回答が届き、エンジニアが次に入力したとき | 主経路 |
 | `komado_status` | Claude が自分から確認したとき | 補助 |
 
-- hooks は、セッション ID に紐づく未配送の回答と聞き返しをアプリから取り出して渡す。取り出した時点で配送済みにする。
+- hooks は、セッション ID に紐づく未配送の回答と聞き返しをアプリから取り出して渡す。取り出したものは 30 秒貸し出し、komado-hook が渡せたと伝えた時点で配送済みにする。伝えられなかったものは次の hook でもう一度渡す。
 - Stop hook が終了を止めるのは同じ区切りで 1 回だけ。`stop_hook_active` が true のときは止めない。
 - アプリが動いていないときは、何もせず 1 秒以内に終わる。
 - セッションが閉じていれば、アプリの通知で知らせ、`claude --resume` で戻ったときに届く。
@@ -497,7 +503,7 @@ wording = "@tanaka"
 
 - 起動：`~/.komado` を作業ディレクトリに `claude --bg --name komado`。アプリの中で開く。
 - 新着の確認：`/loop 10m`。間隔は固定にする。アプリは起動時のプロンプトとして渡す（`claude --bg … -- "/loop 10m"`）。`claude --resume` で続けるときも同じ。小窓が動いたまま `/loop` だけ切れたときは、`/loop 10m` をクリップボードに置き、利用者が貼り付ける。
-- `settings.json`：使えるツールを komado の MCP ツールと読み取りに絞る。編集と Bash、`config.toml` と `cache.db` の読み取りは拒否する。`komado_answer` には ask ルールを入れる。
+- `settings.json`：使えるツールを komado の MCP ツールと読み取りに絞る。編集と Bash、`config.toml` と `cache.db` の読み取りは拒否する。`komado_answer` と `komado_reply` には ask ルールを入れる。
 
 loop.md：
 
