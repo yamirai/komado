@@ -32,11 +32,14 @@ export function checkCard(card: QuestionCard): void {
 }
 
 /** Every asset the card points to. */
-export function cardAssets(card: QuestionCard): AssetRef[] {
-  const refs: (AssetRef | undefined)[] = [card.explainer];
-  for (const option of card.options ?? []) refs.push(option.image, option.html);
-  for (const item of card.evidence ?? []) refs.push(item.image);
-  return refs.filter((ref): ref is AssetRef => ref !== undefined);
+export function cardAssets(card: QuestionCard): { ref: AssetRef; slot: AssetRef["kind"] }[] {
+  const slots: [AssetRef | undefined, AssetRef["kind"]][] = [[card.explainer, "html"]];
+  for (const option of card.options ?? [])
+    slots.push([option.image, "image"], [option.html, "html"]);
+  for (const item of card.evidence ?? []) slots.push([item.image, "image"]);
+  return slots
+    .filter((entry): entry is [AssetRef, AssetRef["kind"]] => entry[0] !== undefined)
+    .map(([ref, slot]) => ({ ref, slot }));
 }
 
 /** Stable across key order, so identical cards hash alike (used to merge duplicates, spec 6.7). */
@@ -98,16 +101,30 @@ export async function createQuestion(
 
   const assets = cardAssets(card);
   if (assets.length > 0) {
-    const ids = [...new Set(assets.map((a) => a.id))];
-    const owned = await db
-      .selectFrom("assets")
-      .select("id")
-      .where("id", "in", ids)
-      .where("owner_id", "=", askerId)
-      .where("uploaded", "=", 1)
-      .execute();
-    if (owned.length !== ids.length) {
-      throw invalidCard("Every image and HTML file must be one you uploaded");
+    const stored = new Map(
+      (
+        await db
+          .selectFrom("assets")
+          .select(["id", "kind", "media_type", "size", "sha256"])
+          .where("id", "in", [...new Set(assets.map((a) => a.ref.id))])
+          .where("owner_id", "=", askerId)
+          .where("uploaded", "=", 1)
+          .execute()
+      ).map((row) => [row.id, row]),
+    );
+    // The card's description of each file must match what was uploaded, and the slot must take
+    // its kind, so HTML can never be shown as an image or the other way round.
+    for (const { ref, slot } of assets) {
+      const row = stored.get(ref.id);
+      if (!row) throw invalidCard("Every image and HTML file must be one you uploaded");
+      const matches =
+        row.kind === ref.kind &&
+        row.media_type === ref.mediaType &&
+        Number(row.size) === ref.size &&
+        row.sha256 === ref.sha256;
+      if (!matches) throw invalidCard(`Asset ${ref.id} does not match the uploaded file`);
+      if (ref.kind !== slot)
+        throw invalidCard(`Asset ${ref.id} is ${ref.kind}, but the slot takes ${slot}`);
     }
   }
 
@@ -158,7 +175,7 @@ export async function createQuestion(
       .where(
         "id",
         "in",
-        assets.map((a) => a.id),
+        assets.map((a) => a.ref.id),
       )
       .execute();
   }

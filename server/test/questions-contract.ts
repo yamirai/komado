@@ -171,10 +171,52 @@ export function questionsContract(openDb: OpenDb): void {
     });
     expect(unknown.status).toBe(422);
 
+    // The card must describe the stored file, and an HTML file cannot fill an image slot.
+    const imageId = newId("ast");
+    await h.db
+      .insertInto("assets")
+      .values({
+        id: imageId,
+        owner_id: asker.userId,
+        question_id: null,
+        kind: "image",
+        media_type: "image/png",
+        size: 2000,
+        sha256: "b".repeat(64),
+        uploaded: 1,
+        created_at: "2026-11-21T00:00:00.000Z",
+      })
+      .execute();
+    const image = {
+      id: imageId,
+      kind: "image" as const,
+      mediaType: "image/png" as const,
+      size: 2000,
+      sha256: "b".repeat(64),
+    };
+    const [a, b] = choiceCard(answerer.handle).options!;
+    for (const card of [
+      choiceCard(answerer.handle, { explainer: { ...explainer, size: 999 } }),
+      choiceCard(answerer.handle, { explainer: { ...explainer, sha256: "c".repeat(64) } }),
+      choiceCard(answerer.handle, {
+        explainer: { ...image, kind: "html", mediaType: "text/html" },
+      }),
+      choiceCard(answerer.handle, {
+        options: [{ ...a!, image: { ...explainer, kind: "image", mediaType: "image/png" } }, b!],
+      }),
+      choiceCard(answerer.handle, { options: [{ ...a!, html: image as never }, b!] }),
+    ]) {
+      const response = await h.call("POST", "/v1/questions", {
+        token: asker.token,
+        body: { card },
+      });
+      expect(response.status).toBe(422);
+    }
+
     const created = await json<Question>(
       await h.call("POST", "/v1/questions", {
         token: asker.token,
-        body: { card: choiceCard(answerer.handle, { explainer }) },
+        body: { card: choiceCard(answerer.handle, { explainer, options: [{ ...a!, image }, b!] }) },
       }),
     );
     const asset = await h.db
