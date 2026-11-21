@@ -68,6 +68,32 @@ export async function assertNotBlocked(db: Kysely<Database>, a: string, b: strin
   if ((await findPair(db, a, b))?.state === "blocked") throw blocked();
 }
 
+/**
+ * Throws 403 when either side of a question blocked the other, and 422 when they are not connected
+ * and the question was never forwarded: someone a question was forwarded to exchanges with its
+ * asker about it without being connected (spec 6.3, D-011).
+ */
+export async function assertMayExchange(
+  db: Kysely<Database>,
+  questionId: string,
+  a: string,
+  b: string,
+): Promise<void> {
+  const state = (await findPair(db, a, b))?.state;
+  if (state === "blocked")
+    throw new ProblemError(403, "blocked", "One of you has blocked the other");
+  if (state === "connected") return;
+  const forwarded = await db
+    .selectFrom("question_parties")
+    .select("user_id")
+    .where("question_id", "=", questionId)
+    .where("role", "=", "forwarder")
+    .executeTakeFirst();
+  if (!forwarded) {
+    throw new ProblemError(422, "not_connected", "You are no longer connected with this user");
+  }
+}
+
 /** True when a row links `users.id` with `viewerId` in this state. */
 function linkedWith(viewerId: string, state: "connected" | "blocked") {
   return ({ exists, selectFrom }: ExpressionBuilder<Database, "users">) =>

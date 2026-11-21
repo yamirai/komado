@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
+import { assertMayExchange } from "./connections";
 import type { Schemas } from "./contract";
 import { emitToParties } from "./events";
 import { newId } from "./ids";
@@ -49,13 +50,14 @@ export async function answerQuestion(
   const now = clock.toISOString();
   const current = await db
     .selectFrom("questions")
-    .select(["card", "state"])
+    .select(["card", "state", "asker_id"])
     .where("id", "=", questionId)
     .where("recipient_id", "=", userId)
     .executeTakeFirst();
   // Checked only while the question can still be answered, so a stale answer reports the conflict
   // (spec 4) and an invalid one leaves the question as it was.
   if (current && allows("answer", current.state)) {
+    if (current.asker_id) await assertMayExchange(db, questionId, current.asker_id, userId);
     checkAnswer(JSON.parse(current.card) as QuestionCard, answer);
     rejectSecrets(answer.note);
     await checkHourlyRate(db, "answers", limits.answersPerHour, userId, clock);

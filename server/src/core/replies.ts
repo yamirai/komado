@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
+import { assertMayExchange } from "./connections";
 import type { Schemas } from "./contract";
 import { emitToParties } from "./events";
 import { newId } from "./ids";
@@ -44,6 +45,8 @@ export async function replyToQuestion(
   // transition but its 404 or 403.
   const inRole = current?.asker_id === userId || current?.recipient_id === userId;
   if (current && inRole && allows(action, current.state)) {
+    const other = action === "supplement" ? current.recipient_id : current.asker_id;
+    if (other) await assertMayExchange(db, questionId, userId, other);
     rejectSecrets(request.body);
     await checkHourlyRate(db, "answers", limits.answersPerHour, userId, clock);
   }
