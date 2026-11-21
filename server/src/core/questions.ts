@@ -310,14 +310,16 @@ function toDecision(
   };
 }
 
-/** Decisions read per round of a search. */
+/** Decisions read per round of a search, and the most rounds one search makes. */
 const SEARCH_PAGE = 500;
+const SEARCH_PAGES = 20;
 
 /**
  * The viewer's decisions whose title or thread name contains `query`, ignoring case, newest first
  * (spec 6.4). The card is stored as JSON text and JSON functions differ between SQLite and
- * PostgreSQL, so the viewer's decisions are read newest first a page at a time and matched on the
- * two fields until `limit` are found.
+ * PostgreSQL, so the viewer's decisions are read newest first a page at a time, each page after the
+ * last one read, and matched on the two fields until `limit` are found or the most recent
+ * SEARCH_PAGE × SEARCH_PAGES have been looked at.
  */
 export async function searchDecisions(
   db: Kysely<Database>,
@@ -335,16 +337,26 @@ export async function searchDecisions(
     );
   };
   const found: Selectable<DecisionTable>[] = [];
-  for (let offset = 0; found.length < limit; offset += SEARCH_PAGE) {
-    const page = await decisionsFor(db, viewerId)
-      .selectAll()
+  let after: { decided_at: string; id: string } | undefined;
+  for (let round = 0; round < SEARCH_PAGES && found.length < limit; round++) {
+    let pageQuery = decisionsFor(db, viewerId).selectAll();
+    if (after) {
+      const last = after;
+      pageQuery = pageQuery.where((eb) =>
+        eb.or([
+          eb("d.decided_at", "<", last.decided_at),
+          eb.and([eb("d.decided_at", "=", last.decided_at), eb("d.id", "<", last.id)]),
+        ]),
+      );
+    }
+    const page = await pageQuery
       .orderBy("d.decided_at", "desc")
       .orderBy("d.id", "desc")
       .limit(SEARCH_PAGE)
-      .offset(offset)
       .execute();
     found.push(...page.filter(matches).slice(0, limit - found.length));
     if (page.length < SEARCH_PAGE) break;
+    after = page[page.length - 1];
   }
   const deciders = [
     ...new Set(found.flatMap((row) => (row.decided_by === null ? [] : [row.decided_by]))),
