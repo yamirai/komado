@@ -37,3 +37,18 @@ import Testing
     SideWindowWatch.recordInboxCall(from: "/tmp/home/.komado/", home: home, at: opened + 120, in: defaults)
     #expect(SideWindowWatch.load(from: defaults).lastInboxCall == opened + 120)
 }
+
+@Test func noticesComeADayBeforeTheExpiryAndWhenItStopsOnceEach() throws {
+    let defaults = try #require(UserDefaults(suiteName: "komado-notice-\(UUID().uuidString)"))
+    let opened = Date(timeIntervalSince1970: 1_000_000)
+    let expires = opened + 7 * 24 * 3600
+    SideWindowWatch.recordOpened(at: opened, in: defaults)
+    #expect(SideWindowWatch.takeNotice(for: .running(expires: expires), now: opened + 5 * 24 * 3600, in: defaults) == nil)
+    #expect(SideWindowWatch.takeNotice(for: .running(expires: expires), now: expires - 3600, in: defaults) == .expiresSoon)
+    #expect(SideWindowWatch.takeNotice(for: .running(expires: expires), now: expires - 60, in: defaults) == nil)
+    #expect(SideWindowWatch.takeNotice(for: .stopped, now: expires, in: defaults) == .stopped)
+    #expect(SideWindowWatch.takeNotice(for: .stopped, now: expires + 300, in: defaults) == nil)
+    // Opening it again starts over.
+    SideWindowWatch.recordOpened(at: expires, in: defaults)
+    #expect(SideWindowWatch.takeNotice(for: .stopped, now: expires + 3600, in: defaults) == .stopped)
+}

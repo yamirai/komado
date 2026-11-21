@@ -1199,6 +1199,16 @@
         }
       }
     },
+    "Questions sent to you are not being checked. Reopen it.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "届いた質問を確かめていません。開き直してください。"
+          }
+        }
+      }
+    },
     "Quit komado": {
       "localizations": {
         "ja": {
@@ -1255,6 +1265,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "つながりを外す"
+          }
+        }
+      }
+    },
+    "Reopen it to keep watching your questions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問の見守りを続けるには、開き直してください。"
+          }
+        }
+      }
+    },
+    "Reopen the side window": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓を開き直す"
           }
         }
       }
@@ -1375,6 +1405,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "小窓"
+          }
+        }
+      }
+    },
+    "Side window stopped: reopen…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓が止まっています：開き直す…"
+          }
+        }
+      }
+    },
+    "Side window stops within a day: reopen…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓が 1 日以内に止まります：開き直す…"
           }
         }
       }
@@ -1679,6 +1729,16 @@
         }
       }
     },
+    "The side window has stopped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓が止まりました"
+          }
+        }
+      }
+    },
     "The side window has stopped.": {
       "localizations": {
         "ja": {
@@ -1695,6 +1755,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "小窓を起動しました。ターミナルで %@ を実行して開き、クリップボードにある %@ を貼り付けてください。"
+          }
+        }
+      }
+    },
+    "The side window stops within a day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓が 1 日以内に止まります"
           }
         }
       }

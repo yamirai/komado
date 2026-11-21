@@ -21,4 +21,10 @@ import Testing
     #expect(!arguments.contains { $0.contains("/loop") })
     #expect(FileManager.default.fileExists(atPath: home.root.appending(path: ".claude/settings.json").path))
     #expect(throws: ClaudeIntegration.Failure.self) { try launcher.open { _, _ in (1, "no") } }
+    var resumed: [String] = []
+    _ = try launcher.open(resuming: true) { arguments, _ in
+        resumed = arguments
+        return (0, "")
+    }
+    #expect(Array(resumed.prefix(3)) == ["--bg", "--resume", "komado"])
 }

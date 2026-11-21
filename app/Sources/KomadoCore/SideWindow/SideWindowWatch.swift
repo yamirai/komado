@@ -9,6 +9,7 @@ public struct SideWindowWatch: Equatable, Sendable {
     public static let lifetime: TimeInterval = 7 * 24 * 3600
     static let openedAtKey = "sideWindowOpenedAt"
     static let lastInboxCallKey = "sideWindowLastInboxCall"
+    static let noticesKey = "sideWindowNotices"
 
     public var openedAt: Date?
     public var lastInboxCall: Date?
@@ -35,6 +36,31 @@ public struct SideWindowWatch: Equatable, Sendable {
     public static func recordOpened(at date: Date, in defaults: UserDefaults = .standard) {
         defaults.set(date, forKey: openedAtKey)
         defaults.removeObject(forKey: lastInboxCallKey)
+        defaults.removeObject(forKey: noticesKey)
+    }
+
+    /// What the user is told, once for each opening (spec 8.5).
+    public enum Notice: String, Sendable {
+        case expiresSoon, stopped
+    }
+
+    /// A day before the expiry, and when the side window stops.
+    public static func notice(for state: State, now: Date, given: Set<Notice>) -> Notice? {
+        switch state {
+        case .notOpened: nil
+        case .stopped: given.contains(.stopped) ? nil : .stopped
+        case .running(let expires):
+            now >= expires - 24 * 3600 && !given.contains(.expiresSoon) ? .expiresSoon : nil
+        }
+    }
+
+    /// The notice due now, recorded as given.
+    public static func takeNotice(for state: State, now: Date, in defaults: UserDefaults = .standard) -> Notice? {
+        var given = Set((defaults.stringArray(forKey: noticesKey) ?? []).compactMap(Notice.init(rawValue:)))
+        guard let notice = notice(for: state, now: now, given: given) else { return nil }
+        given.insert(notice)
+        defaults.set(given.map(\.rawValue).sorted(), forKey: noticesKey)
+        return notice
     }
 
     /// A komado_inbox call from a session in the side window's directory, its sign of life.

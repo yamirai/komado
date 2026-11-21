@@ -19,7 +19,9 @@ struct SideWindowView: View {
             case .stopped:
                 Label("The side window has stopped.", systemImage: "eye.slash").foregroundStyle(.orange)
             }
-            Button("Open the side window") { Task { await model.open() } }
+            Button(model.state == .notOpened ? String(localized: "Open the side window") : String(localized: "Reopen the side window")) {
+                Task { await model.open() }
+            }
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.isOpening)
             if let message = model.message {

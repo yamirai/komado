@@ -38,6 +38,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         account.notify = { notifications.post($0) }
         account.notifyStranded = { notifications.postStranded($0) }
         account.notifyNeglected = { notifications.postNeglected($0) }
+        let sideWindow = sideWindow
+        sideWindow.notify = { notifications.postSideWindow($0) }
+        notifications.openSideWindow = { sideWindow.reveal() }
         let integration = integration
         account.onSignedIn = { integration.offerOnce() }
         account.requestNotificationPermission = { notifications.requestPermission() }

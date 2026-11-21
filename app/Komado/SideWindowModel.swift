@@ -12,11 +12,24 @@ final class SideWindowModel {
     private(set) var message: String?
     /// Whether the side window is watching, as last checked.
     private(set) var state: SideWindowWatch.State = .notOpened
+    /// Asks the menu bar to open the side window's window; changed by a notification.
+    private(set) var revealRequest = 0
+    var notify: (@MainActor (SideWindowWatch.Notice) -> Void)?
 
     init(mcpPath: String) {
         launcher = SideWindowLauncher(mcpPath: mcpPath)
     }
 
+    func reveal() { revealRequest += 1 }
+
+    /// Whether the expiry is within a day, for the menu.
+    var expiresSoon: Bool {
+        if case .running(let expires) = state { return Date() >= expires - 24 * 3600 }
+        return false
+    }
+
+    /// Opens the side window, or reopens it: a stopped one is continued with its conversation, and
+    /// a running one only needs /loop again (spec 8.5).
     func open() async {
         message = nil
         guard let claude = ClaudeIntegration.claudeExecutable() else {
@@ -26,10 +39,16 @@ final class SideWindowModel {
         isOpening = true
         defer { isOpening = false }
         let launcher = launcher
+        let resuming = state == .stopped
+        let running = if case .running = state { true } else { false }
         do {
-            _ = try await Task.detached {
-                try launcher.open { arguments, directory in try ClaudeIntegration.run(claude, arguments, in: directory) }
-            }.value
+            if !running {
+                _ = try await Task.detached {
+                    try launcher.open(resuming: resuming) { arguments, directory in
+                        try ClaudeIntegration.run(claude, arguments, in: directory)
+                    }
+                }.value
+            }
             SideWindowWatch.recordOpened(at: Date())
             state = SideWindowWatch.load().state(now: Date(), listed: nil)
             // The user types /loop; the app only puts it on the clipboard.
@@ -71,5 +90,6 @@ final class SideWindowModel {
             }.value
         }
         state = watch.state(now: Date(), listed: listed)
+        if let notice = SideWindowWatch.takeNotice(for: state, now: Date()) { notify?(notice) }
     }
 }

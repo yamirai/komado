@@ -22,6 +22,11 @@ public struct SideWindowLauncher: Sendable {
         ["--bg", "--name", Self.sessionName, "--strict-mcp-config", "--mcp-config", mcpConfig]
     }
 
+    /// Arguments that continue the stopped side window in the background, keeping its conversation.
+    public var resumeArguments: [String] {
+        ["--bg", "--resume", Self.sessionName, "--strict-mcp-config", "--mcp-config", mcpConfig]
+    }
+
     var mcpConfig: String {
         let config: JSONValue = .object([
             "mcpServers": .object(["komado": .object(["type": .string("stdio"), "command": .string(mcpPath)])]),
@@ -31,10 +36,14 @@ public struct SideWindowLauncher: Sendable {
 
     /// Prepares ~/.komado and its files, then starts the session in it; returns what Claude Code
     /// printed, which names the session.
-    public func open(run: (_ arguments: [String], _ directory: URL) throws -> (status: Int32, output: String)) throws -> String {
+    /// `resuming` continues the earlier side window instead of starting a new one.
+    public func open(
+        resuming: Bool = false,
+        run: (_ arguments: [String], _ directory: URL) throws -> (status: Int32, output: String)
+    ) throws -> String {
         try home.prepare()
         try SideWindowFiles.write(into: home)
-        let result = try run(arguments, home.root)
+        let result = try run(resuming ? resumeArguments : arguments, home.root)
         guard result.status == 0 else {
             throw ClaudeIntegration.Failure(message: String(localized: "The side window did not start (\(result.output))."))
         }

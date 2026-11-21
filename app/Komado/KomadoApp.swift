@@ -10,9 +10,15 @@ struct KomadoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(account: delegate.account)
+            MenuContent(account: delegate.account, sideWindow: delegate.sideWindow)
         } label: {
-            MenuLabel(account: delegate.account, connections: delegate.connections, inbox: delegate.inbox, integration: delegate.integration)
+            MenuLabel(
+                account: delegate.account,
+                connections: delegate.connections,
+                inbox: delegate.inbox,
+                integration: delegate.integration,
+                sideWindow: delegate.sideWindow
+            )
         }
 
         Window("Inbox", id: "inbox") {
@@ -44,6 +50,7 @@ struct KomadoApp: App {
 
 private struct MenuContent: View {
     let account: AccountModel
+    let sideWindow: SideWindowModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -57,6 +64,12 @@ private struct MenuContent: View {
         Button("Connections…") { show("connections") }
         Button("Connect Claude Code…") { show("integration") }
         Button("Side window…") { show("side") }
+        // The side window's state, so a stopped one is noticed (spec 8.5).
+        if sideWindow.state == .stopped {
+            Button("Side window stopped: reopen…") { show("side") }
+        } else if sideWindow.expiresSoon {
+            Button("Side window stops within a day: reopen…") { show("side") }
+        }
         Button("Account…") { show("welcome") }
         Divider()
         Button("Quit komado") { NSApplication.shared.terminate(nil) }
@@ -77,6 +90,7 @@ private struct MenuLabel: View {
     let connections: ConnectionsModel
     let inbox: InboxModel
     let integration: IntegrationModel
+    let sideWindow: SideWindowModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -93,6 +107,7 @@ private struct MenuLabel: View {
         }
         .onChange(of: inbox.revealRequest) { show("inbox") }
         .onChange(of: integration.offerRequest) { show("integration") }
+        .onChange(of: sideWindow.revealRequest) { show("side") }
     }
 
     private func show(_ id: String) {

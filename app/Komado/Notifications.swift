@@ -49,6 +49,24 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// Posts at once; opening it shows the question in the inbox.
+    /// Opens the side window's window.
+    var openSideWindow: (@MainActor () -> Void)?
+
+    /// A day before the side window's /loop ends, and when it stops (spec 8.5).
+    func postSideWindow(_ notice: SideWindowWatch.Notice) {
+        let content = UNMutableNotificationContent()
+        switch notice {
+        case .expiresSoon:
+            content.title = String(localized: "The side window stops within a day")
+            content.body = String(localized: "Reopen it to keep watching your questions.")
+        case .stopped:
+            content.title = String(localized: "The side window has stopped")
+            content.body = String(localized: "Questions sent to you are not being checked. Reopen it.")
+        }
+        content.userInfo = ["sideWindow": true]
+        center.add(UNNotificationRequest(identifier: "side-window-\(notice.rawValue)", content: content, trigger: nil))
+    }
+
     private func add(_ content: UNMutableNotificationContent, id: String, opening questionID: String, in section: Inbox.Section) {
         content.userInfo = ["questionID": questionID, "fromYou": section == .fromYou]
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
@@ -67,6 +85,10 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse
     ) async {
         let info = response.notification.request.content.userInfo
+        if info["sideWindow"] as? Bool == true {
+            await openSideWindow?()
+            return
+        }
         guard let id = info["questionID"] as? String else { return }
         await open(id, info["fromYou"] as? Bool == true ? .fromYou : .toYou)
     }
