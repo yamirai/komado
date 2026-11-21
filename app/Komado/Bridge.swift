@@ -9,6 +9,7 @@ struct BridgeMethods {
     let account: AccountModel
 
     func handle(_ request: BridgeRequest) async -> BridgeResponse {
+        IntegrationSignals.recordCall(method: request.method, at: Date())
         do {
             return BridgeResponse(id: request.id, result: try await result(for: request))
         } catch let error as BridgeError {

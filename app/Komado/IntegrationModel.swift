@@ -59,7 +59,11 @@ final class IntegrationModel {
         states = integration.states(mcpRegistered: registered)
         isInstalled = states[.hooks] == true && registered
         problems = IntegrationHealth.problems(
-            wanted: Self.wanted, states: states, integration: integration, claudeVersionOutput: claudeVersionOutput
+            wanted: Self.wanted,
+            states: states,
+            integration: integration,
+            claudeVersionOutput: claudeVersionOutput,
+            hooksNotRunning: IntegrationSignals.hooksNotRunning()
         ).map(IntegrationHealth.describe)
     }
 
@@ -164,6 +168,7 @@ final class IntegrationModel {
 
     private func want(_ items: Set<IntegrationItem>, on: Bool) {
         var wanted = Self.wanted
+        if items.contains(.hooks), on != wanted.contains(.hooks) { IntegrationSignals.recordHooks(on: on, at: Date()) }
         if on { wanted.formUnion(items) } else { wanted.subtract(items) }
         UserDefaults.standard.set(wanted.map(\.rawValue).sorted(), forKey: Self.wantedKey)
     }

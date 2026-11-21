@@ -12,6 +12,8 @@ public enum IntegrationHealth {
         /// In place but written by an earlier komado.
         case outdated(IntegrationItem)
         case hooksPointElsewhere
+        /// In place, but Claude Code does not run them.
+        case hooksNotRunning
         case claudeNotFound
         case claudeTooOld(String)
     }
@@ -20,12 +22,14 @@ public enum IntegrationHealth {
         wanted: Set<IntegrationItem>,
         states: [IntegrationItem: Bool],
         integration: ClaudeIntegration,
-        claudeVersionOutput: String?
+        claudeVersionOutput: String?,
+        hooksNotRunning: Bool = false
     ) -> [Problem] {
         var problems: [Problem] = []
         for item in IntegrationItem.allCases where wanted.contains(item) {
             if states[item] == true {
                 if !integration.isCurrent(item) { problems.append(.outdated(item)) }
+                if item == .hooks, hooksNotRunning { problems.append(.hooksNotRunning) }
             } else if item == .hooks, integration.hasKomadoHooks(in: try? Data(contentsOf: integration.settingsFile)) {
                 // Hooks that are there but run another copy of komado need moving, not reinstalling.
                 problems.append(.hooksPointElsewhere)
@@ -55,6 +59,8 @@ public enum IntegrationHealth {
         case .missing(let item): String(localized: "\(item.title) was turned on but is no longer in place.")
         case .outdated(let item): String(localized: "\(item.title) is from an earlier komado. Turn it off and on again to update it.")
         case .hooksPointElsewhere: String(localized: "The hooks run komado from another location. Turn the hooks off and on again.")
+        case .hooksNotRunning:
+            String(localized: "Claude Code uses komado's tools but does not run its hooks, so answers do not reach sessions by themselves. Check whether Claude Code's managed settings turn hooks off.")
         case .claudeNotFound: String(localized: "Claude Code was not found.")
         case .claudeTooOld(let version): String(localized: "Claude Code \(version) is older than komado supports. Update Claude Code.")
         }

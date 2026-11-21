@@ -204,3 +204,19 @@ private func json(_ data: Data) throws -> [String: Any] {
     try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: silent.path)
     #expect(ClaudeIntegration.findClaude(shell: silent.path) == nil)
 }
+
+@Test func noticesHooksThatAreInPlaceButNeverRun() throws {
+    let defaults = try #require(UserDefaults(suiteName: "komado-signals-\(UUID().uuidString)"))
+    let installed = Date(timeIntervalSince1970: 1_000_000)
+    IntegrationSignals.recordHooks(on: true, at: installed, in: defaults)
+    #expect(!IntegrationSignals.hooksNotRunning(in: defaults))
+    // komado's tools are used a while later, but no hook has run.
+    IntegrationSignals.recordCall(method: "ask", at: installed + 3600, in: defaults)
+    #expect(IntegrationSignals.hooksNotRunning(in: defaults))
+    IntegrationSignals.recordCall(method: "undelivered", at: installed + 3700, in: defaults)
+    #expect(!IntegrationSignals.hooksNotRunning(in: defaults))
+    // Turned on again: the hooks have to show they run once more.
+    IntegrationSignals.recordHooks(on: true, at: installed + 7200, in: defaults)
+    IntegrationSignals.recordCall(method: "status", at: installed + 7200 + 60, in: defaults)
+    #expect(!IntegrationSignals.hooksNotRunning(in: defaults))
+}

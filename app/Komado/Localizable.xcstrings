@@ -589,6 +589,16 @@
         }
       }
     },
+    "Claude Code uses komado's tools but does not run its hooks, so answers do not reach sessions by themselves. Check whether Claude Code's managed settings turn hooks off.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code は komado のツールを使っていますが hooks を実行していないため、回答がセッションに自動で届きません。Claude Code の管理設定が hooks を止めていないか確かめてください。"
+          }
+        }
+      }
+    },
     "Claude Code was not found.": {
       "localizations": {
         "ja": {
