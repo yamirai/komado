@@ -87,12 +87,15 @@ export async function connect(
     throw new ProblemError(403, "blocked", "You cannot connect with this user");
   }
   if (existing) {
-    await db
+    // The condition is in the write, so a block placed since the read is never overwritten.
+    const result = await db
       .updateTable("connections")
       .set({ state: "connected", updated_at: now })
       .where("id", "=", existing.id)
-      .execute();
-    return existing.id;
+      .where("state", "!=", "blocked")
+      .executeTakeFirst();
+    if (Number(result.numUpdatedRows) === 1) return existing.id;
+    return connect(db, requesterId, addresseeId, now);
   }
   const id = newId("con");
   try {
@@ -190,6 +193,7 @@ export async function acceptConnection(
 /**
  * Removes a connection or request, or with `block` blocks the other user. Only the blocker can
  * remove a block, and a block by the other side stays; to anyone else the row does not exist.
+ * The permission is part of each write, so a block placed since any earlier read is never undone.
  */
 export async function removeConnection(
   db: Kysely<Database>,
@@ -198,23 +202,22 @@ export async function removeConnection(
   block: boolean,
   now: string,
 ): Promise<void> {
-  const row = await db
-    .selectFrom("connections")
-    .select(["state", "blocked_by", "requester_id", "addressee_id"])
-    .where("id", "=", id)
-    .executeTakeFirst();
-  const isParty = row && (row.requester_id === userId || row.addressee_id === userId);
-  const blockedByOther = row?.state === "blocked" && row.blocked_by !== userId;
-  if (!isParty || blockedByOther) {
+  const result = block
+    ? await db
+        .updateTable("connections")
+        .set({ state: "blocked", blocked_by: userId, updated_at: now })
+        .where("id", "=", id)
+        .where((eb) => eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]))
+        .where((eb) => eb.or([eb("state", "!=", "blocked"), eb("blocked_by", "=", userId)]))
+        .executeTakeFirst()
+    : await db
+        .deleteFrom("connections")
+        .where("id", "=", id)
+        .where((eb) => eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]))
+        .where((eb) => eb.or([eb("state", "!=", "blocked"), eb("blocked_by", "=", userId)]))
+        .executeTakeFirst();
+  const changed = "numUpdatedRows" in result ? result.numUpdatedRows : result.numDeletedRows;
+  if (Number(changed) === 0) {
     throw new ProblemError(404, "connection_not_found", "No such connection");
   }
-  if (block) {
-    await db
-      .updateTable("connections")
-      .set({ state: "blocked", blocked_by: userId, updated_at: now })
-      .where("id", "=", id)
-      .execute();
-    return;
-  }
-  await db.deleteFrom("connections").where("id", "=", id).execute();
 }
