@@ -25,6 +25,7 @@ public struct KomadoConfig: Equatable, Sendable {
         case unreadable(String)
         case serverNotHTTPS(String)
         case unknownHTMLNetwork(String)
+        case invalidAllowlistDomain(String)
     }
 
     /// Reads the file; settings it leaves out take their defaults.
@@ -49,6 +50,9 @@ public struct KomadoConfig: Equatable, Sendable {
             case "none": config.htmlNetwork = .none
             case "allowlist":
                 let domains = html["allowlist"]?.array?.compactMap { $0.string } ?? []
+                if let invalid = domains.first(where: { !HTMLNetworkRules.isValidDomain($0) }) {
+                    throw Failure.invalidAllowlistDomain(invalid)
+                }
                 config.htmlNetwork = .allowlist(domains)
             default: throw Failure.unknownHTMLNetwork(network)
             }

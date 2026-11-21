@@ -22,7 +22,7 @@ struct HTMLPageView: View {
             .font(.caption)
             .padding(6)
             .background(.bar)
-            WebPage(page: HTMLPagePolicy.pageURL(for: questionID), html: html) { pendingLink = $0 }
+            WebPage(page: HTMLPagePolicy.pageURL(for: questionID), html: html, network: network) { pendingLink = $0 }
         }
         .confirmationDialog(
             "Open this link in your browser?",
@@ -47,9 +47,10 @@ struct HTMLPageView: View {
 private struct WebPage: NSViewRepresentable {
     let page: URL
     let html: Data
+    let network: HTMLNetwork
     let onLink: @MainActor (LinkDestination) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(page: page, html: html, onLink: onLink) }
+    func makeCoordinator() -> Coordinator { Coordinator(page: page, html: html, network: network, onLink: onLink) }
 
     func makeNSView(context: Context) -> WKWebView {
         let configuration = WKWebViewConfiguration()
@@ -60,7 +61,20 @@ private struct WebPage: NSViewRepresentable {
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator
-        view.load(URLRequest(url: page))
+        let rules = HTMLNetworkRules.contentRules(network)
+        Task { @MainActor in
+            // The second limit: if the rules cannot be compiled the page is not loaded at all.
+            if let rules {
+                guard
+                    let list = try? await WKContentRuleListStore.default().compileContentRuleList(
+                        forIdentifier: "komado-html-network",
+                        encodedContentRuleList: rules
+                    )
+                else { return }
+                configuration.userContentController.add(list)
+            }
+            view.load(URLRequest(url: page))
+        }
         return view
     }
 
@@ -69,11 +83,13 @@ private struct WebPage: NSViewRepresentable {
     final class Coordinator: NSObject, WKNavigationDelegate, WKUIDelegate, WKURLSchemeHandler {
         let page: URL
         let html: Data
+        let network: HTMLNetwork
         let onLink: @MainActor (LinkDestination) -> Void
 
-        init(page: URL, html: Data, onLink: @escaping @MainActor (LinkDestination) -> Void) {
+        init(page: URL, html: Data, network: HTMLNetwork, onLink: @escaping @MainActor (LinkDestination) -> Void) {
             self.page = page
             self.html = html
+            self.network = network
             self.onLink = onLink
         }
 
@@ -87,7 +103,11 @@ private struct WebPage: NSViewRepresentable {
                 url: page,
                 statusCode: 200,
                 httpVersion: "HTTP/1.1",
-                headerFields: ["Content-Type": "text/html; charset=utf-8"]
+                headerFields: [
+                    "Content-Type": "text/html; charset=utf-8",
+                    // The first limit, enforced by WebKit for everything the page loads.
+                    "Content-Security-Policy": HTMLNetworkRules.contentSecurityPolicy(network),
+                ]
             )!
             task.didReceive(response)
             task.didReceive(html)
