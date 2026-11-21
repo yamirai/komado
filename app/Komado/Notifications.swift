@@ -40,6 +40,14 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
+    func postNeglected(_ questions: [Question]) {
+        for question in questions {
+            let content = UNMutableNotificationContent()
+            (content.title, content.body) = NeglectedQuestions.message(for: question)
+            add(content, id: "neglected-\(question.id)", opening: question.id, in: .fromYou)
+        }
+    }
+
     /// Posts at once; opening it shows the question in the inbox.
     private func add(_ content: UNMutableNotificationContent, id: String, opening questionID: String, in section: Inbox.Section) {
         content.userInfo = ["questionID": questionID, "fromYou": section == .fromYou]

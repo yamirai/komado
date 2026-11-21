@@ -15,6 +15,10 @@ struct OwnQuestionPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
+            if let me = model.myUserID, NeglectedQuestions.isNeglected(question, me: me, now: Date()) {
+                Label("No answer for four hours. Change the recipient?", systemImage: "clock.badge.exclamationmark")
+                    .foregroundStyle(.orange)
+            }
             HStack {
                 StateBadge(state: question.state)
                 Spacer()

@@ -72,6 +72,7 @@ final class InboxModel {
     var syncRevision: Int { account.syncRevision }
     var lastSyncedAt: Date? { account.lastSyncedAt }
     var isAway: Bool { account.me?.away ?? false }
+    var myUserID: String? { account.me?.userId }
     var assets: AssetLoader { account.assets }
     var htmlNetwork: HTMLNetwork { account.htmlNetwork }
 

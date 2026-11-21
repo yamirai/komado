@@ -889,6 +889,26 @@
         }
       }
     },
+    "No answer for four hours": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 時間答えがありません"
+          }
+        }
+      }
+    },
+    "No answer for four hours. Change the recipient?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "4 時間答えがありません。宛先を変えますか？"
+          }
+        }
+      }
+    },
     "No camera was found. Read the code from an image instead.": {
       "localizations": {
         "ja": {
@@ -1843,6 +1863,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "~/.komado/config.toml を読めませんでした（%1$@）。直すまでは、接続先を %2$@ にし、HTML の外部通信を止めて動きます。"
+          }
+        }
+      }
+    },
+    "“%@” is blocking your work. Change the recipient?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」で作業が止まっています。宛先を変えますか？"
           }
         }
       }

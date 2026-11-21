@@ -41,6 +41,9 @@ final class AccountModel {
     private(set) var unansweredCount = 0
     private var arrivals = ArrivalTracker()
     private var stranded: StrandedAnswers?
+    private var neglected: NeglectedQuestions?
+    /// Asks whether to change the recipient of blocking questions left unanswered (spec 4).
+    var notifyNeglected: @MainActor ([Question]) -> Void = { _ in }
     /// Runs once someone is signed in with an ID, for offers that need a signed-in user.
     var onSignedIn: @MainActor () -> Void = {}
     /// Tells the user an answer is waiting for a Claude Code session that seems closed (spec 8.4).
@@ -98,6 +101,7 @@ final class AccountModel {
                             delivered: DefaultsIDSet("deliveredReplies", server: serverURL, userID: me.userId)
                         )
                         stranded = StrandedAnswers(announced: DefaultsIDSet("strandedAnswers", server: serverURL, userID: me.userId))
+                        neglected = NeglectedQuestions(announced: DefaultsIDSet("neglectedQuestions", server: serverURL, userID: me.userId))
                     }
                     if answers == nil {
                         let queue = makeAnswerQueue(for: me.userId)
@@ -185,6 +189,7 @@ final class AccountModel {
         unansweredCount = 0
         arrivals = ArrivalTracker()
         stranded = nil
+        neglected = nil
         lastSyncedAt = nil
         syncRevision += 1
         try? await session.signOut()
@@ -232,6 +237,7 @@ final class AccountModel {
         let toYou = Inbox.toYou(questions, me: me.userId)
         await updateUnansweredCount(toYou)
         notify(arrivals.arrivals(in: toYou, away: me.away))
+        if let neglected { notifyNeglected(neglected.due(questions, me: me.userId, now: Date())) }
         guard let stranded else { return }
         var decidedAt: [String: Date] = [:]
         for question in stranded.candidates(questions, me: me.userId) {
