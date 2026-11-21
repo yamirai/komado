@@ -51,6 +51,8 @@ komado lets an engineer's Claude Code session ask a PdM or a designer for a deci
 ```text
 komado/
 ├── app/                  # Mac app (Swift / SwiftUI)
+│   ├── Package.swift     # SwiftPM package (shared libraries and executables)
+│   ├── Sources/          # Shared libraries (KomadoAPI and so on)
 │   ├── Komado/           # Main app: menu bar, inbox, connections, settings, session view
 │   ├── komado-mcp/       # stdio MCP server (an executable bundled with the app)
 │   ├── komado-hook/      # Executable called from hooks
@@ -61,7 +63,7 @@ komado/
 │   ├── src/entry/        # workers.ts and node.ts
 │   ├── migrations/
 │   └── docker-compose.yml
-├── spec/                 # TypeSpec API definition, with the emitted OpenAPI and JSON Schema (question card, answer)
+├── spec/                 # TypeSpec API definition, with the emitted OpenAPI, JSON Schema and TypeScript types
 ├── LICENSE
 └── NOTICE
 ```

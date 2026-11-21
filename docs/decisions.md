@@ -72,3 +72,4 @@
 - **D-053** (2026-11-21, Proposed) Resource IDs are a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`) followed by a ULID; a user's ID is `@` and 3 to 30 lowercase letters, digits or `_`
 - **D-054** (2026-11-21, Proposed) API paths start with the major version (`/v1`); `/.well-known/komado` stays unversioned and lists the supported versions
 - **D-055** (2026-11-21, Proposed) `spec/main.tsp` defines the detailed request and response shapes, including the `/sync` event types and the field length limits
+- **D-056** (2026-11-21, Proposed) Generate the TypeScript types in the spec package (`spec/generated/typescript`) with openapi-typescript on TypeScript 5.9, which still has the JavaScript compiler API that TypeScript 7 lacks, and import them in the server as `@komado/spec/api`; keep the Swift shared libraries in `app/Package.swift` under `app/Sources/<name>`

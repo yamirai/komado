@@ -51,6 +51,8 @@ komado は、エンジニアの Claude Code セッションから PdM やデザ�
 ```text
 komado/
 ├── app/                  # Mac アプリ（Swift / SwiftUI）
+│   ├── Package.swift     # SwiftPM のパッケージ（共有ライブラリと実行ファイル）
+│   ├── Sources/          # 共有ライブラリ（KomadoAPI など）
 │   ├── Komado/           # 本体：常駐、インボックス、つながり、設定、セッション表示
 │   ├── komado-mcp/       # stdio の MCP サーバ（アプリに同梱する実行ファイル）
 │   ├── komado-hook/      # hooks から呼ぶ実行ファイル
@@ -61,7 +63,7 @@ komado/
 │   ├── src/entry/        # workers.ts と node.ts
 │   ├── migrations/
 │   └── docker-compose.yml
-├── spec/                 # TypeSpec の API 定義と、出力した OpenAPI と JSON Schema（質問カード、回答）
+├── spec/                 # TypeSpec の API 定義と、出力した OpenAPI・JSON Schema・TypeScript の型
 ├── LICENSE
 └── NOTICE
 ```
