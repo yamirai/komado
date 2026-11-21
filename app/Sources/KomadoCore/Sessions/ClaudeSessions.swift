@@ -8,8 +8,9 @@ public struct ClaudeSession: Equatable, Sendable, Identifiable {
         case other(String)
     }
 
-    /// The conversation's ID, which questions sent from the session carry.
-    public let sessionID: String
+    /// The conversation's ID, which questions sent from the session carry; a session that has not
+    /// started one yet may have none.
+    public let sessionID: String?
     /// The background session's ID that `claude attach` takes; interactive sessions have none.
     public let attachID: String?
     public let name: String?
@@ -17,19 +18,27 @@ public struct ClaudeSession: Equatable, Sendable, Identifiable {
     public let isBackground: Bool
     public let activity: Activity
 
-    public var id: String { sessionID }
+    public var id: String { sessionID ?? attachID ?? "\(name ?? "")@\(directory ?? "")" }
     /// Only background sessions can be opened in the app.
     public var canOpen: Bool { isBackground && attachID != nil }
 
-    /// The sessions in the output, or nil when it is not the expected list. The fields were read
-    /// from Claude Code 2.1: kind, sessionId, id, name, cwd, and state or status.
+    /// Claude Code's sessions, or nil when `claude agents --json` failed or printed something else;
+    /// call it off the main thread.
+    public static func list(claude: URL) -> [ClaudeSession]? {
+        guard let result = try? ClaudeIntegration.run(claude, ["agents", "--json"], timeout: 15), result.status == 0 else {
+            return nil
+        }
+        return parse(Data(result.output.utf8))
+    }
+
+    /// The sessions in the output, or nil when it is not the expected list. Claude Code names the
+    /// fields kind, sessionId, id, name, cwd, and state or status.
     public static func parse(_ data: Data) -> [ClaudeSession]? {
         guard let entries = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return nil }
-        return entries.compactMap { entry in
-            guard let sessionID = entry["sessionId"] as? String else { return nil }
+        return entries.map { entry in
             let isBackground = entry["kind"] as? String == "background"
             return ClaudeSession(
-                sessionID: sessionID,
+                sessionID: entry["sessionId"] as? String,
                 attachID: isBackground ? entry["id"] as? String : nil,
                 name: entry["name"] as? String,
                 directory: entry["cwd"] as? String,

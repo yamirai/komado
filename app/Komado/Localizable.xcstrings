@@ -2219,6 +2219,16 @@
         }
       }
     },
+    "Unknown": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不明"
+          }
+        }
+      }
+    },
     "Use @ and 3 to 30 lowercase letters, digits or _.": {
       "localizations": {
         "ja": {

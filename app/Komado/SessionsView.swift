@@ -15,7 +15,7 @@ struct SessionsView: View {
             List(model.sessions) { session in
                 HStack {
                     VStack(alignment: .leading) {
-                        Text(session.name ?? session.sessionID).lineLimit(1)
+                        Text(session.name ?? session.sessionID ?? session.attachID ?? "").lineLimit(1)
                         Text(session.directory ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer()
@@ -41,7 +41,7 @@ struct SessionsView: View {
         case .working: String(localized: "Working")
         case .waitingForInput: String(localized: "Waiting for input")
         case .waitingForConfirmation: String(localized: "Waiting for confirmation")
-        case .other(let state): state
+        case .other(let state): state.isEmpty ? String(localized: "Unknown") : state
         }
     }
 }

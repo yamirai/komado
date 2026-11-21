@@ -175,6 +175,8 @@ final class IntegrationModel {
 
     /// Claude Code's version and whether it lists komado's MCP server, from its own commands.
     private func askClaudeCode() async {
+        // Looked up again each time, so a Claude Code installed or moved since is found.
+        await Task.detached { ClaudeIntegration.locateClaude() }.value
         guard let claude = ClaudeIntegration.claudeExecutable() else {
             (claudeVersionOutput, mcpListed) = (nil, nil)
             return

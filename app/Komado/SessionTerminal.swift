@@ -31,15 +31,13 @@ private struct SessionTerminal: NSViewRepresentable {
         let terminal = LocalProcessTerminalView(frame: .zero)
         terminal.processDelegate = context.coordinator
         // The user's own environment, so Claude Code finds its configuration, with a terminal type.
-        var environment = ProcessInfo.processInfo.environment
-        for variable in Terminal.getEnvironmentVariables(termName: "xterm-256color") {
-            let parts = variable.split(separator: "=", maxSplits: 1).map(String.init)
-            if parts.count == 2 { environment[parts[0]] = parts[1] }
-        }
+        let terminalVariables = Terminal.getEnvironmentVariables(termName: "xterm-256color")
+        let names = Set(terminalVariables.compactMap { $0.split(separator: "=", maxSplits: 1).first.map(String.init) })
+        let environment = ProcessInfo.processInfo.environment.filter { !names.contains($0.key) }.map { "\($0.key)=\($0.value)" }
         terminal.startProcess(
             executable: claude.path,
             args: ["attach", sessionID],
-            environment: environment.map { "\($0.key)=\($0.value)" },
+            environment: environment + terminalVariables,
             currentDirectory: FileManager.default.homeDirectoryForCurrentUser.path
         )
         return terminal
@@ -55,7 +53,9 @@ private struct SessionTerminal: NSViewRepresentable {
         func sizeChanged(source: LocalProcessTerminalView, newCols: Int, newRows: Int) {}
         func setTerminalTitle(source: LocalProcessTerminalView, title: String) {}
         func hostCurrentDirectoryUpdate(source: TerminalView, directory: String?) {}
-        /// The attach ended, for example when the user left with ←; the window stays for its last output.
-        func processTerminated(source: TerminalView, exitCode: Int32?) {}
+        /// The attach ended, so the window goes; opening the session again starts a new attach.
+        func processTerminated(source: TerminalView, exitCode: Int32?) {
+            DispatchQueue.main.async { source.window?.close() }
+        }
     }
 }

@@ -24,12 +24,12 @@ struct SideWindowView: View {
                 Button(model.state == .notOpened ? String(localized: "Open the side window") : String(localized: "Reopen the side window")) {
                     Task { await model.open() }
                 }
+                .keyboardShortcut(.defaultAction)
+                .disabled(model.isOpening)
                 if case .running = model.state {
                     Button("Show the session") { openWindow(id: "session", value: SideWindowLauncher.sessionName) }
                 }
             }
-                .keyboardShortcut(.defaultAction)
-                .disabled(model.isOpening)
             ForEach(model.updates, id: \.path) { update in
                 Divider()
                 Text("You edited ~/.komado/\(update.path), and komado's version has changed:")

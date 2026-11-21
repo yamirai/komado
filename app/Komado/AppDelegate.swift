@@ -55,14 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // Where the login shell finds claude, before anything runs it (spec 7.6).
-        let integration = integration
-        let sideWindow = sideWindow
-        Task {
-            await Task.detached { ClaudeIntegration.locateClaude() }.value
-            Task { await integration.watch() }
-            await sideWindow.watch()
-        }
+        Task { await integration.watch() }
+        Task { await sideWindow.watch() }
         let methods = BridgeMethods(account: account)
         let bridge = BridgeServer(socket: KomadoHome().socket, verifier: CodeSignaturePeerVerifier()) { request in
             await methods.handle(request)

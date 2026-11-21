@@ -78,7 +78,7 @@ struct OwnQuestionPanel: View {
         .padding(12)
         .background(.bar)
         .task(id: question.id) {
-            if question.sessionId != nil { await sessions.refresh() }
+            if question.sessionId != nil { await sessions.refreshIfStale() }
         }
         .task(id: question.version) {
             history = await model.history(of: question)

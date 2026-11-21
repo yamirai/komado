@@ -12,9 +12,9 @@ import Testing
          {"kind":"background"}]
         """#.utf8)
     let sessions = try #require(ClaudeSession.parse(output))
-    #expect(sessions.map(\.sessionID) == ["s1", "s2", "s3", "s4"])
-    #expect(sessions.map(\.activity) == [.waitingForConfirmation, .working, .waitingForInput, .other("compacting")])
-    #expect(sessions.map(\.canOpen) == [true, false, false, true])
+    #expect(sessions.map(\.sessionID) == ["s1", "s2", "s3", "s4", nil])
+    #expect(sessions.map(\.activity) == [.waitingForConfirmation, .working, .waitingForInput, .other("compacting"), .other("")])
+    #expect(sessions.map(\.canOpen) == [true, false, false, true, false])
     #expect(sessions[0].attachID == "bg_1")
     #expect(ClaudeSession.parse(Data("Usage: claude agents".utf8)) == nil)
     // A question from a background session can open it; one from an interactive session cannot.

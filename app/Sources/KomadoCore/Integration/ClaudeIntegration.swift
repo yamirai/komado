@@ -125,9 +125,10 @@ public struct ClaudeIntegration: Sendable {
         locatedLock.withLock { located = found }
     }
 
-    /// Where a login shell finds `claude`, if it does.
+    /// Where an interactive login shell finds `claude`, if it does; interactive, so PATH set in
+    /// .zshrc or .bashrc counts too.
     public static func findClaude(shell: String) -> URL? {
-        (try? run(URL(fileURLWithPath: shell), ["-l", "-c", "command -v claude"], timeout: 5))
+        (try? run(URL(fileURLWithPath: shell), ["-l", "-i", "-c", "command -v claude"], timeout: 5))
             .flatMap { $0.status == 0 ? executablePath(inShellOutput: $0.output) : nil }
     }
 
