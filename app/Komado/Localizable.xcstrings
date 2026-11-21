@@ -959,6 +959,16 @@
         }
       }
     },
+    "Export my data…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のデータを書き出す…"
+          }
+        }
+      }
+    },
     "Favorite": {
       "localizations": {
         "ja": {
@@ -1785,6 +1795,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "変更を書き込めませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The export could not be saved.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書き出したファイルを保存できませんでした。"
           }
         }
       }

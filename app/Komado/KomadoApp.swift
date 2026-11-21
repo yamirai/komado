@@ -82,6 +82,9 @@ private struct MenuContent: View {
             Button("Side window stops within a day: reopen…") { show("side") }
         }
         Button("Account…") { show("welcome") }
+        if account.me != nil {
+            Button("Export my data…") { Task { await DataExportPanel.run(account) } }
+        }
         Divider()
         Button("Quit komado") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
