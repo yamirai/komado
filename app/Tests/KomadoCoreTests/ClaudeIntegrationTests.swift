@@ -190,3 +190,17 @@ private func json(_ data: Data) throws -> [String: Any] {
     try claude.set(.skill, on: false)
     #expect(!FileManager.default.fileExists(atPath: claude.claudeDirectory.appending(path: "skills/komado").path))
 }
+
+@Test func findsClaudeThroughTheLoginShell() throws {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "komado-shell-\(UUID().uuidString)")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    // A login shell whose startup prints a greeting before the answer.
+    let shell = folder.appending(path: "shell")
+    try Data("#!/bin/sh\necho 'Welcome back'\necho /bin/ls\n".utf8).write(to: shell)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: shell.path)
+    #expect(ClaudeIntegration.findClaude(shell: shell.path)?.path == "/bin/ls")
+    let silent = folder.appending(path: "silent")
+    try Data("#!/bin/sh\necho 'claude not found'\nexit 1\n".utf8).write(to: silent)
+    try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: silent.path)
+    #expect(ClaudeIntegration.findClaude(shell: silent.path) == nil)
+}

@@ -114,8 +114,37 @@ public struct ClaudeIntegration: Sendable {
         try registerMCP(run: run)
     }
 
-    /// Claude Code's usual install locations; an app started from Finder does not get the shell's PATH.
+    /// Where the user's login shell finds `claude` (spec 7.6), once `locateClaude` has run; an app
+    /// started from Finder does not get the shell's PATH.
+    nonisolated(unsafe) private static var located: URL?
+    private static let locatedLock = NSLock()
+
+    /// Asks the user's login shell where `claude` is and remembers it; call it off the main thread.
+    public static func locateClaude() {
+        let found = findClaude(shell: ProcessInfo.processInfo.environment["SHELL"] ?? "/bin/zsh")
+        locatedLock.withLock { located = found }
+    }
+
+    /// Where a login shell finds `claude`, if it does.
+    public static func findClaude(shell: String) -> URL? {
+        (try? run(URL(fileURLWithPath: shell), ["-l", "-c", "command -v claude"], timeout: 5))
+            .flatMap { $0.status == 0 ? executablePath(inShellOutput: $0.output) : nil }
+    }
+
+    /// The last line a login shell printed, when it is an executable's absolute path; startup files
+    /// may print other lines first.
+    static func executablePath(inShellOutput output: String) -> URL? {
+        guard let line = output.split(whereSeparator: \.isNewline).last.map(String.init), line.hasPrefix("/"),
+            FileManager.default.isExecutableFile(atPath: line)
+        else { return nil }
+        return URL(fileURLWithPath: line)
+    }
+
+    /// `claude` as the login shell found it, or else in Claude Code's usual install locations.
     public static func claudeExecutable(home: URL = FileManager.default.homeDirectoryForCurrentUser) -> URL? {
+        if let located = locatedLock.withLock({ located }), FileManager.default.isExecutableFile(atPath: located.path) {
+            return located
+        }
         let candidates = [
             home.appending(path: ".local/bin/claude"), home.appending(path: ".claude/local/claude"),
             URL(fileURLWithPath: "/opt/homebrew/bin/claude"), URL(fileURLWithPath: "/usr/local/bin/claude"),
