@@ -84,3 +84,20 @@ private func json(_ data: Data) throws -> [String: Any] {
     try fresh.install { _ in 0 }
     #expect(try mode(fresh.settingsFile) == 0o600)
 }
+
+@Test func findsClaudeCodeInItsUsualPlaces() throws {
+    let home = FileManager.default.temporaryDirectory.appending(path: "komado-home-\(UUID().uuidString)")
+    let bin = home.appending(path: ".local/bin")
+    try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+    let claude = bin.appending(path: "claude")
+    FileManager.default.createFile(atPath: claude.path, contents: Data("#!/bin/sh\n".utf8), attributes: [.posixPermissions: 0o755])
+    #expect(ClaudeIntegration.claudeExecutable(home: home) == claude)
+}
+
+@Test func showsTheEntryAsItIsWritten() throws {
+    let claude = try integration()
+    let written = try JSONSerialization.jsonObject(with: claude.installing(into: nil)) as? [String: Any]
+    let stop = ((written?["hooks"] as? [String: Any])?["Stop"] as? [Any])?.first
+    let shown = try JSONSerialization.jsonObject(with: Data(claude.hookEntryText.utf8))
+    #expect(NSDictionary(dictionary: shown as? [String: Any] ?? [:]).isEqual(stop as? [String: Any] ?? [:]))
+}
