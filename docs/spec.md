@@ -374,6 +374,7 @@ Added to make the design document work:
 
 - Embed a terminal emulator (SwiftTerm) and run `claude attach <id>` on a PTY. Closing only detaches.
 - Read `claude agents --json` periodically and show the state (working, waiting for input, waiting for confirmation). If a `sessionId` matches a question's session ID, show "Open this session".
+  - The output is a JSON array with one object per session: `kind` (`background` or `interactive`), `sessionId`, `name`, `cwd` and `startedAt`. A background session also has `id`, which `claude attach` takes, and `state`; an interactive one has `pid` and `status`. The state is `busy` (working), `idle` (waiting for input) or `blocked` (waiting for confirmation). Show any other value as it is, and keep a session without `sessionId`.
 - Only background sessions can be opened.
 - The app only relays the user's keystrokes; komado never types text itself.
 - Find the location of `claude` through the login shell before running it.

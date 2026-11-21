@@ -374,6 +374,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 
 - 端末エミュレータ（SwiftTerm）を組み込み、PTY の上で `claude attach <id>` を実行する。閉じるときは切り離すだけ。
 - `claude agents --json` を定期的に読み、状態（作業中、入力待ち、確認待ち）を表示する。`sessionId` が質問のセッション ID と一致すれば「このセッションを開く」を出す。
+  - 出力はセッションごとのオブジェクトの JSON 配列で、`kind`（`background` か `interactive`）、`sessionId`、`name`、`cwd`、`startedAt` を持つ。バックグラウンドのセッションは `claude attach` に渡す `id` と `state` を、対話のセッションは `pid` と `status` を持つ。状態は `busy`（作業中）、`idle`（入力待ち）、`blocked`（確認待ち）。ほかの値はそのまま表示し、`sessionId` のないセッションも残す。
 - 開けるのはバックグラウンドのセッションだけ。
 - アプリは利用者のキー入力を中継するだけで、komado が文字を打ち込むことはしない。
 - ログインシェル経由で `claude` の場所を調べてから実行する。
