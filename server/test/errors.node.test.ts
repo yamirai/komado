@@ -2,11 +2,17 @@
 import { expect, it } from "vitest";
 import { createSqliteDb } from "../src/adapters/sqlite";
 import { createApp } from "../src/core/app";
+import { memoryStorage } from "../src/core/assets/storage";
 
 it("reports a database failure as a 500 problem without internal details", async () => {
   // No migrations: the users table does not exist.
   const db = createSqliteDb(":memory:");
-  const app = createApp({ db, verifyIdToken: async () => ({ issuer: "i", subject: "s" }) });
+  const app = createApp({
+    db,
+    verifyIdToken: async () => ({ issuer: "i", subject: "s" }),
+    storage: memoryStorage(),
+    assetSigningKey: "k",
+  });
   const response = await app.request("/v1/auth/token", {
     method: "POST",
     body: JSON.stringify({ idToken: "t" }),

@@ -6,5 +6,11 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [{ "binding": "DB", "database_name": "komado", "database_id": "local" }],
-  "vars": { "OIDC_ISSUER": "https://accounts.google.com", "OIDC_CLIENT_ID": "local-development" },
+  "r2_buckets": [{ "binding": "ASSETS", "bucket_name": "komado-assets" }],
+  "vars": {
+    "OIDC_ISSUER": "https://accounts.google.com",
+    "OIDC_CLIENT_ID": "local-development",
+    // Local runs only; komado-ops sets the real key as a secret.
+    "ASSET_SIGNING_KEY": "local-development-only",
+  },
 }

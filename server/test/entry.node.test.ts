@@ -2,6 +2,7 @@
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { createSqliteDb } from "../src/adapters/sqlite";
+import { memoryStorage } from "../src/core/assets/storage";
 import { startNodeServer } from "../src/entry/node";
 
 const db = createSqliteDb(":memory:");
@@ -12,6 +13,8 @@ beforeAll(async () => {
   server = await startNodeServer({
     db,
     verifyIdToken: () => Promise.reject(new Error("unused")),
+    storage: memoryStorage(),
+    assetSigningKey: "k",
     port: 0,
   });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;

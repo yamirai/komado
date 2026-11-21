@@ -3,6 +3,8 @@
 declare namespace Cloudflare {
   interface Env {
     DB: D1Database;
+    ASSETS: R2Bucket;
+    ASSET_SIGNING_KEY: string;
     OIDC_ISSUER: string;
     OIDC_CLIENT_ID: string;
     PUBLIC_ORIGIN?: string;

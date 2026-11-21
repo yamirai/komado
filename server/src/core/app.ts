@@ -2,6 +2,7 @@
 import { Hono } from "hono";
 import type { AppDeps, AppEnv } from "./env";
 import { ProblemError, problemResponse } from "./problem";
+import { assetRoutes } from "./routes/assets";
 import { authRoutes } from "./routes/auth";
 import { connectionRoutes } from "./routes/connections";
 import { inviteRoutes } from "./routes/invites";
@@ -29,6 +30,7 @@ export function createApp(options: Omit<AppDeps, "clock"> & Partial<AppDeps>): H
   app.route("/v1/users", userRoutes(deps));
   app.route("/v1/questions", questionRoutes(deps));
   app.route("/v1/sync", syncRoutes(deps));
+  app.route("/v1/assets", assetRoutes(deps));
 
   return app;
 }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { createMiddleware } from "hono/factory";
 import type { Kysely } from "kysely";
+import type { AssetStorage } from "./assets/storage";
 import type { IdTokenVerifier } from "./auth/oidc";
 import { userForAccessToken } from "./auth/sessions";
 import { ProblemError } from "./problem";
@@ -11,6 +12,9 @@ export interface AppDeps {
   db: Kysely<Database>;
   verifyIdToken: IdTokenVerifier;
   clock: () => Date;
+  storage: AssetStorage;
+  /** Signs asset upload and download URLs (D-065). */
+  assetSigningKey: string;
   /** The origin clients reach this server at, when it runs behind a proxy (PUBLIC_ORIGIN). */
   publicOrigin?: string;
 }

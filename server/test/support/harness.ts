@@ -2,6 +2,7 @@
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll } from "vitest";
 import { migrateToLatest } from "../../src/adapters/migrate";
+import { memoryStorage } from "../../src/core/assets/storage";
 import { createApp } from "../../src/core/app";
 import type { IdTokenVerifier } from "../../src/core/auth/oidc";
 import type { Schemas } from "../../src/core/contract";
@@ -19,8 +20,13 @@ export interface Harness {
     path: string,
     options?: { token?: string; body?: unknown },
   ): Promise<Response>;
-  /** Sends a request with exactly these headers. */
-  request(method: string, path: string, headers: Record<string, string>): Promise<Response>;
+  /** Sends a request with exactly these headers and an optional raw body. */
+  request(
+    method: string,
+    path: string,
+    headers: Record<string, string>,
+    body?: Uint8Array,
+  ): Promise<Response>;
   setNow(date: Date): void;
 }
 
@@ -47,14 +53,16 @@ export function useHarness(
       db,
       clock: () => now,
       verifyIdToken,
+      storage: memoryStorage(),
+      assetSigningKey: "test-signing-key",
       ...(publicOrigin ? { publicOrigin } : {}),
     });
   });
 
   afterAll(() => db.destroy());
 
-  const request: Harness["request"] = async (method, path, headers) =>
-    app.request(path, { method, headers });
+  const request: Harness["request"] = async (method, path, headers, body) =>
+    app.request(path, { method, headers, ...(body ? { body } : {}) });
 
   const call: Harness["call"] = async (method, path, { token, body } = {}) =>
     app.request(path, {

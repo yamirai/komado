@@ -591,6 +591,27 @@ namespace V1 {
       downloadUrl: url;
       expiresAt: utcDateTime;
     } | ProblemResponse;
+
+    /** Upload the file's bytes to the URL returned by create; the signature in the URL authorizes it (D-065). */
+    @route("/{id}/content")
+    @put
+    @useAuth(NoAuth)
+    upload(
+      @path id: AssetId,
+      @query expires: int64,
+      @query sig: string,
+      @header contentType: "image/png" | "image/jpeg" | "image/webp" | "text/html",
+      @body body: bytes,
+    ): NoContentResponse | ProblemResponse;
+
+    /** Download the file from the URL returned by get; HTML comes as a sandboxed attachment (D-065). */
+    @route("/{id}/content")
+    @get
+    @useAuth(NoAuth)
+    download(@path id: AssetId, @query expires: int64, @query sig: string): {
+      @header contentType: "image/png" | "image/jpeg" | "image/webp" | "text/html";
+      @body body: bytes;
+    } | ProblemResponse;
   }
 
   /** One change visible to the user since the previous cursor. */
