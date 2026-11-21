@@ -236,7 +236,7 @@ Note: keep the label "Save"
 - A question can be forwarded only to a user the forwarder is connected to. The person it was forwarded to can exchange with the asker only about that question.
 - On a self-hosted server, only users of that server can connect with each other.
 - Users can delete their account from the app. Deleting it also deletes their connections and the posts they sent.
-- An ID (`@tanaka`) is unique across the server and cannot be changed later.
+- An ID (`@tanaka`) is unique across the server and cannot be changed later. It is `@` followed by 3 to 30 lowercase letters, digits or `_`.
 
 ### 6.4 API
 
@@ -270,7 +270,8 @@ Added to make the design document work:
 | `GET` | `/assets/{id}` | Return a signed URL to parties only | "Who can read" |
 
 - The connection list and incoming connection requests are delivered through `/sync`.
-- Version the API and keep the previous version usable.
+- Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
+- `spec/main.tsp` is the source for the detailed shapes of requests and responses.
 - Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code` (for example `not_connected`).
 
 ### 6.5 Data model
@@ -290,6 +291,7 @@ Added to make the design document work:
 - **Who can read**: a question, its answers, clarification requests, decision and attachments can be read only by the question's parties (asker, recipient, people it was forwarded to). Queries are built only through functions that take the signed-in user as an argument, and tests confirm that non-parties cannot read.
 - **Decision log**: stores the chosen option, the note, who decided, the time, the answer route (`via`) and the question card as of the decision. Who decided is recorded as the user the server verified.
 - **`events`**: `/sync` returns only the events visible to each party.
+- **IDs**: a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`) followed by a ULID.
 
 ### 6.6 Retention (komado.dev)
 

@@ -69,3 +69,6 @@
 - **D-050** (2026-11-21, Accepted) Run CI on GitHub Actions, with macOS runners for the app
 - **D-051** (2026-11-21, Superseded by D-052) Connect Kysely to D1 with `kysely-d1` and to PGlite with `kysely-pglite-dialect`, and keep Vitest on 4.x, the range `@cloudflare/vitest-pool-workers` supports
 - **D-052** (2026-11-21, Proposed) Connect Kysely to D1 with `kysely-d1` and to PGlite with `kysely-pglite-dialect`, and test the Workers side with `@cloudflare/vitest-plugin` (the renamed `@cloudflare/vitest-pool-workers` of D-040) on Vitest 5
+- **D-053** (2026-11-21, Proposed) Resource IDs are a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`) followed by a ULID; a user's ID is `@` and 3 to 30 lowercase letters, digits or `_`
+- **D-054** (2026-11-21, Proposed) API paths start with the major version (`/v1`); `/.well-known/komado` stays unversioned and lists the supported versions
+- **D-055** (2026-11-21, Proposed) `spec/main.tsp` defines the detailed request and response shapes, including the `/sync` event types and the field length limits
