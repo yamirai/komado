@@ -1,15 +1,141 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
+import { type Kysely, PostgresAdapter, sql } from "kysely";
 import type { Migration } from "kysely/migration";
+
+// Portable types across D1, PostgreSQL and SQLite (D-006, D-057): text IDs and ISO 8601 text
+// timestamps, 0/1 integers for booleans, JSON stored as text.
+
+// The only dialect-specific column: events need a database-assigned sequence for the /sync cursor.
+function sequenceType(db: Kysely<any>) {
+  return db.getExecutor().adapter instanceof PostgresAdapter
+    ? sql`bigint generated always as identity primary key`
+    : sql`integer primary key autoincrement`;
+}
 
 // Bundled as code because Workers cannot read migration files from disk.
 export const migrations: Record<string, Migration> = {
-  "0001_probes": {
+  "0001_initial": {
     async up(db: Kysely<any>) {
       await db.schema
-        .createTable("probes")
+        .createTable("users")
         .addColumn("id", "text", (c) => c.primaryKey())
-        .addColumn("label", "text", (c) => c.notNull())
+        .addColumn("oidc_issuer", "text", (c) => c.notNull())
+        .addColumn("oidc_subject", "text", (c) => c.notNull())
+        .addColumn("handle", "text", (c) => c.unique())
+        .addColumn("display_name", "text")
+        .addColumn("discoverable", "integer", (c) => c.notNull().defaultTo(1))
+        .addColumn("away", "integer", (c) => c.notNull().defaultTo(0))
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .addColumn("updated_at", "text", (c) => c.notNull())
+        .addUniqueConstraint("users_oidc_unique", ["oidc_issuer", "oidc_subject"])
+        .execute();
+
+      await db.schema
+        .createTable("connections")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("requester_id", "text", (c) =>
+          c.notNull().references("users.id").onDelete("cascade"),
+        )
+        .addColumn("addressee_id", "text", (c) =>
+          c.notNull().references("users.id").onDelete("cascade"),
+        )
+        // The two user IDs in sorted order, so a pair has one row whichever side started it.
+        .addColumn("pair_key", "text", (c) => c.notNull().unique())
+        .addColumn("state", "text", (c) => c.notNull())
+        .addColumn("blocked_by", "text", (c) => c.references("users.id").onDelete("cascade"))
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .addColumn("updated_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("invites")
+        .addColumn("token_hash", "text", (c) => c.primaryKey())
+        .addColumn("user_id", "text", (c) => c.notNull().references("users.id").onDelete("cascade"))
+        .addColumn("expires_at", "text", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("threads")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("owner_id", "text", (c) =>
+          c.notNull().references("users.id").onDelete("cascade"),
+        )
+        .addColumn("title", "text", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .addColumn("updated_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("questions")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("thread_id", "text", (c) =>
+          c.notNull().references("threads.id").onDelete("cascade"),
+        )
+        .addColumn("asker_id", "text", (c) =>
+          c.notNull().references("users.id").onDelete("cascade"),
+        )
+        .addColumn("recipient_id", "text", (c) => c.notNull().references("users.id"))
+        .addColumn("card", "text", (c) => c.notNull())
+        .addColumn("card_hash", "text", (c) => c.notNull())
+        .addColumn("state", "text", (c) => c.notNull())
+        .addColumn("version", "integer", (c) => c.notNull().defaultTo(1))
+        .addColumn("session_id", "text")
+        // JSON array of user IDs the question was forwarded through, oldest first.
+        .addColumn("forwarded_from", "text", (c) => c.notNull().defaultTo("[]"))
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .addColumn("updated_at", "text", (c) => c.notNull())
+        .execute();
+      await db.schema
+        .createIndex("questions_recipient_state")
+        .on("questions")
+        .columns(["recipient_id", "state"])
+        .execute();
+      await db.schema.createIndex("questions_asker").on("questions").column("asker_id").execute();
+
+      await db.schema
+        .createTable("decisions")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("question_id", "text", (c) =>
+          c.notNull().unique().references("questions.id").onDelete("cascade"),
+        )
+        // The question card as of the decision (spec 6.5).
+        .addColumn("card", "text", (c) => c.notNull())
+        .addColumn("option_id", "text")
+        .addColumn("done", "integer")
+        .addColumn("note", "text")
+        .addColumn("via", "text", (c) => c.notNull())
+        .addColumn("decided_by", "text", (c) => c.notNull().references("users.id"))
+        .addColumn("decided_at", "text", (c) => c.notNull())
+        .execute();
+
+      await db.schema
+        .createTable("events")
+        .addColumn("seq", sequenceType(db))
+        // The user who may see this event; one row per party (spec 6.5).
+        .addColumn("user_id", "text", (c) => c.notNull().references("users.id").onDelete("cascade"))
+        .addColumn("type", "text", (c) => c.notNull())
+        .addColumn("entity_id", "text", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
+      await db.schema
+        .createIndex("events_user_seq")
+        .on("events")
+        .columns(["user_id", "seq"])
+        .execute();
+
+      await db.schema
+        .createTable("assets")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("owner_id", "text", (c) =>
+          c.notNull().references("users.id").onDelete("cascade"),
+        )
+        .addColumn("question_id", "text", (c) => c.references("questions.id").onDelete("cascade"))
+        .addColumn("kind", "text", (c) => c.notNull())
+        .addColumn("media_type", "text", (c) => c.notNull())
+        .addColumn("size", "integer", (c) => c.notNull())
+        .addColumn("sha256", "text", (c) => c.notNull())
+        .addColumn("uploaded", "integer", (c) => c.notNull().defaultTo(0))
         .addColumn("created_at", "text", (c) => c.notNull())
         .execute();
     },

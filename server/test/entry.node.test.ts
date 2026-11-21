@@ -19,12 +19,8 @@ afterAll(async () => {
 });
 
 it("applies migrations at start and serves over HTTP", async () => {
-  const created = await fetch(`${base}/probes`, {
-    method: "POST",
-    body: JSON.stringify({ id: "n1", label: "node" }),
-    headers: { "content-type": "application/json" },
-  });
-  expect(created.status).toBe(201);
+  const users = await db.selectFrom("users").select("id").execute();
+  expect(users).toEqual([]);
 
   const missing = await fetch(`${base}/unknown`);
   expect(missing.status).toBe(404);
