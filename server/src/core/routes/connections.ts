@@ -2,44 +2,65 @@
 import { validateCreateConnectionRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
 import { hashToken } from "../auth/tokens";
-import { assertNotBlocked, connect, loadConnection } from "../connections";
+import {
+  acceptConnection,
+  assertNotBlocked,
+  connect,
+  loadConnection,
+  requestConnection,
+} from "../connections";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { ProblemError } from "../problem";
 import { readBody } from "../validate";
+import { findableUser } from "./users";
 
 const inviteNotFound = () =>
   new ProblemError(404, "invite_not_found", "The invite is invalid, expired or already used");
 
 export function connectionRoutes(deps: AppDeps) {
   const { db, clock } = deps;
-  return new Hono<AppEnv>().use(...requireMember(deps)).post("/", async (c) => {
-    const me = c.var.user.id;
-    const body = await readBody(c, validateCreateConnectionRequest);
-    const now = clock().toISOString();
+  return new Hono<AppEnv>()
+    .use(...requireMember(deps))
+    .post("/", async (c) => {
+      const me = c.var.user.id;
+      const body = await readBody(c, validateCreateConnectionRequest);
+      const now = clock().toISOString();
 
-    if (!("inviteToken" in body)) {
-      throw new ProblemError(400, "unsupported", "Connection requests by ID are not available yet");
-    }
+      if ("handle" in body) {
+        // A request by ID reaches only users who can be found by ID (spec 6.3).
+        const target = await findableUser(db, body.handle, me);
+        if (target.id === me) {
+          throw new ProblemError(422, "self_connection", "You cannot connect with yourself");
+        }
+        const id = await requestConnection(db, me, target.id, now);
+        return c.json(await loadConnection(db, id, me), 201);
+      }
 
-    const tokenHash = await hashToken(body.inviteToken);
-    const invite = await db
-      .selectFrom("invites")
-      .select("user_id")
-      .where("token_hash", "=", tokenHash)
-      .where("expires_at", ">", now)
-      .where("user_id", "!=", me)
-      .executeTakeFirst();
-    if (!invite) throw inviteNotFound();
-    // Checked before the claim, so a refused reader does not use up the invite.
-    await assertNotBlocked(db, invite.user_id, me);
-    // Deleting the invite is the claim: of two readers, only the one whose delete succeeds connects.
-    const claimed = await db
-      .deleteFrom("invites")
-      .where("token_hash", "=", tokenHash)
-      .executeTakeFirst();
-    if (Number(claimed.numDeletedRows) === 0) throw inviteNotFound();
+      const tokenHash = await hashToken(body.inviteToken);
+      const invite = await db
+        .selectFrom("invites")
+        .select("user_id")
+        .where("token_hash", "=", tokenHash)
+        .where("expires_at", ">", now)
+        .where("user_id", "!=", me)
+        .executeTakeFirst();
+      if (!invite) throw inviteNotFound();
+      // Checked before the claim, so a refused reader does not use up the invite.
+      await assertNotBlocked(db, invite.user_id, me);
+      // Deleting the invite is the claim: of two readers, only the one whose delete succeeds connects.
+      const claimed = await db
+        .deleteFrom("invites")
+        .where("token_hash", "=", tokenHash)
+        .executeTakeFirst();
+      if (Number(claimed.numDeletedRows) === 0) throw inviteNotFound();
 
-    const id = await connect(db, invite.user_id, me, now);
-    return c.json(await loadConnection(db, id, me), 201);
-  });
+      const id = await connect(db, invite.user_id, me, now);
+      return c.json(await loadConnection(db, id, me), 201);
+    })
+    .post("/:id/accept", async (c) => {
+      const me = c.var.user.id;
+      const id = c.req.param("id");
+      await acceptConnection(db, id, me, clock().toISOString());
+      return c.json(await loadConnection(db, id, me));
+    });
 }

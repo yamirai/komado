@@ -116,3 +116,73 @@ export async function connect(
     return connect(db, requesterId, addresseeId, now);
   }
 }
+
+/**
+ * Sends a connection request; a request already waiting from the other side is accepted instead.
+ * Returns the connection ID.
+ */
+export async function requestConnection(
+  db: Kysely<Database>,
+  fromId: string,
+  toId: string,
+  now: string,
+): Promise<string> {
+  const existing = await db
+    .selectFrom("connections")
+    .select(["id", "state", "requester_id"])
+    .where("pair_key", "=", pairKey(fromId, toId))
+    .executeTakeFirst();
+  if (existing?.state === "blocked") {
+    throw new ProblemError(403, "blocked", "You cannot connect with this user");
+  }
+  if (existing?.state === "requested" && existing.requester_id === toId) {
+    return connect(db, toId, fromId, now);
+  }
+  if (existing) return existing.id;
+  const id = newId("con");
+  try {
+    await db
+      .insertInto("connections")
+      .values({
+        id,
+        requester_id: fromId,
+        addressee_id: toId,
+        pair_key: pairKey(fromId, toId),
+        state: "requested",
+        blocked_by: null,
+        created_at: now,
+        updated_at: now,
+      })
+      .execute();
+    return id;
+  } catch (error) {
+    if (!isUniqueViolation(error)) throw error;
+    return requestConnection(db, fromId, toId, now);
+  }
+}
+
+/** Accepts a request addressed to `userId`; 404 unless it is theirs, 409 unless it is pending. */
+export async function acceptConnection(
+  db: Kysely<Database>,
+  id: string,
+  userId: string,
+  now: string,
+): Promise<void> {
+  const result = await db
+    .updateTable("connections")
+    .set({ state: "connected", updated_at: now })
+    .where("id", "=", id)
+    .where("addressee_id", "=", userId)
+    .where("state", "=", "requested")
+    .executeTakeFirst();
+  if (Number(result.numUpdatedRows) === 1) return;
+  const row = await db
+    .selectFrom("connections")
+    .select("addressee_id")
+    .where("id", "=", id)
+    .executeTakeFirst();
+  if (row?.addressee_id !== userId) {
+    throw new ProblemError(404, "connection_not_found", "No such connection request");
+  }
+  throw new ProblemError(409, "not_pending", "The request is not waiting for an answer");
+}

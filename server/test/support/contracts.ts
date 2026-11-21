@@ -4,6 +4,7 @@ import { authContract } from "../auth-contract";
 import { connectionsContract, publicOriginContract } from "../connections-contract";
 import { dbContract } from "../db-contract";
 import { meContract } from "../me-contract";
+import { requestsContract } from "../requests-contract";
 import type { OpenDb } from "./harness";
 
 /** Every contract runs on every database the server supports (D-006). */
@@ -14,5 +15,6 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("me", () => meContract(openDb));
     describe("connections", () => connectionsContract(openDb));
     describe("public origin", () => publicOriginContract(openDb));
+    describe("requests", () => requestsContract(openDb));
   });
 }
