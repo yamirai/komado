@@ -12,7 +12,7 @@ import SwiftUI
 final class AccountModel {
     enum Step { case terms, signIn, setUp, done }
 
-    let serverURL = URL(string: "https://komado.dev")!
+    let serverURL: URL
     private(set) var step: Step = .terms
     var errorMessage: String?
     let session: KomadoSession
@@ -21,7 +21,8 @@ final class AccountModel {
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
     let googleClientID = Bundle.main.object(forInfoDictionaryKey: "KomadoGoogleClientID") as? String ?? ""
 
-    init() {
+    init(serverURL: URL) {
+        self.serverURL = serverURL
         session = KomadoSession(
             serverURL: serverURL,
             transport: URLSessionTransport(),
