@@ -13,6 +13,7 @@ public protocol LocalStore: Sendable {
     func apply(_ events: [Components.Schemas.V1_SyncEvent], cursor: String) async throws
     func questions() async -> [Question]
     func decision(for questionID: String) async -> Decision?
+    func decisions() async -> [Decision]
     func connections() async -> [Connection]
 }
 
@@ -52,5 +53,6 @@ public actor MemoryLocalStore: LocalStore {
 
     public func questions() -> [Question] { Array(questionsByID.values) }
     public func decision(for questionID: String) -> Decision? { decisionsByQuestion[questionID] }
+    public func decisions() -> [Decision] { Array(decisionsByQuestion.values) }
     public func connections() -> [Connection] { Array(connectionsByID.values) }
 }

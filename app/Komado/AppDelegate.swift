@@ -7,6 +7,7 @@ import KomadoCore
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let account: AccountModel
     let connections: ConnectionsModel
+    let inbox: InboxModel
 
     override init() {
         LaunchAtLogin().registerOnFirstLaunch()
@@ -26,6 +27,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         account = AccountModel(serverURL: config.server, configProblem: problem)
         connections = ConnectionsModel(account: account)
+        inbox = InboxModel(account: account)
     }
 
     /// Invite links (D-061) wait in the connections window for the user to confirm them.

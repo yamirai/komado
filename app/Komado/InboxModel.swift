@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoAPI
+import KomadoCore
+
+/// The inbox window's lists, reread from the store after each sync round (spec 7.2).
+@MainActor
+@Observable
+final class InboxModel {
+    private let account: AccountModel
+    var section: Inbox.Section = .toYou
+    var selection: String?
+    var decisionSearch = ""
+    private(set) var toYou: [Question] = []
+    private(set) var fromYou: [Question] = []
+    private(set) var allDecisions: [Decision] = []
+    private(set) var incomingRequests = 0
+
+    init(account: AccountModel) {
+        self.account = account
+    }
+
+    var syncRevision: Int { account.syncRevision }
+    var lastSyncedAt: Date? { account.lastSyncedAt }
+    var isAway: Bool { account.me?.away ?? false }
+
+    var decisions: [Decision] { Inbox.decisions(allDecisions, matching: decisionSearch) }
+
+    func showStored() async {
+        guard let me = account.me?.userId else { return }
+        let questions = await account.store.questions()
+        toYou = Inbox.toYou(questions, me: me)
+        fromYou = Inbox.fromYou(questions, me: me)
+        allDecisions = await account.store.decisions()
+        incomingRequests = await account.store.connections().count { $0.state == .incoming }
+    }
+
+    var selectedQuestion: Question? {
+        (toYou + fromYou).first { $0.id == selection }
+    }
+
+    var selectedDecision: Decision? {
+        allDecisions.first { $0.id == selection }
+    }
+}

@@ -23,6 +23,9 @@ final class AccountModel {
     private(set) var sync: SyncEngine?
     /// Counts successful sync rounds, so open windows reread the store after each.
     private(set) var syncRevision = 0
+    private(set) var lastSyncedAt: Date?
+    /// The signed-in user, as /me last returned it.
+    private(set) var me: Components.Schemas.Me?
     private let consent = TermsConsent()
 
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
@@ -46,6 +49,7 @@ final class AccountModel {
             switch try await session.client.meOpsGet() {
             case .ok(let ok):
                 let me = try ok.body.json
+                self.me = me
                 step = me.handle == nil ? .setUp : .done
                 if step == .done { startSync() }
             case .unauthorized:
@@ -112,6 +116,7 @@ final class AccountModel {
         await sync?.stop()
         sync = nil
         store = MemoryLocalStore()
+        me = nil
         try? await session.signOut()
         step = .signIn
     }
@@ -129,7 +134,11 @@ final class AccountModel {
     }
 
     private func finishedRound(_ error: (any Error)?) async {
-        guard let error else { syncRevision += 1; return }
+        guard let error else {
+            syncRevision += 1
+            lastSyncedAt = Date()
+            return
+        }
         if KomadoSession.requiresSignIn(error) { await signedOut() }
     }
 }

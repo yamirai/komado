@@ -15,6 +15,11 @@ struct KomadoApp: App {
             MenuLabel(connections: delegate.connections)
         }
 
+        Window("Inbox", id: "inbox") {
+            InboxView(model: delegate.inbox)
+        }
+        .defaultSize(width: 1100, height: 700)
+
         Window("komado", id: "welcome") {
             WelcomeView(account: delegate.account)
         }
@@ -31,6 +36,7 @@ private struct MenuContent: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        Button("Inbox…") { show("inbox") }
         Button("Connections…") { show("connections") }
         Button("Account…") { show("welcome") }
         Divider()
