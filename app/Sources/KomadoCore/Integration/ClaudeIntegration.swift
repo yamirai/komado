@@ -65,11 +65,19 @@ public struct ClaudeIntegration: Sendable {
 
     /// Writes the hooks, keeping the previous file as a backup, then registers the MCP server.
     public func install(run: (_ arguments: [String]) throws -> Int32) throws {
+        let files = FileManager.default
         let current = try? Data(contentsOf: settingsFile)
         let updated = try installing(into: current)
-        try FileManager.default.createDirectory(at: claudeDirectory, withIntermediateDirectories: true)
-        if let current { try current.write(to: backupFile, options: .atomic) }
+        try files.createDirectory(at: claudeDirectory, withIntermediateDirectories: true)
+        // settings.json can hold secrets such as API keys in "env": the new file keeps the old
+        // one's permissions, and a new file or the backup is readable by the user alone.
+        let mode = (try? files.attributesOfItem(atPath: settingsFile.path)[.posixPermissions] as? NSNumber)?.intValue ?? 0o600
+        if let current {
+            try current.write(to: backupFile, options: .atomic)
+            try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: backupFile.path)
+        }
         try updated.write(to: settingsFile, options: .atomic)
+        try files.setAttributes([.posixPermissions: mode], ofItemAtPath: settingsFile.path)
         guard try run(mcpArguments) == 0 else {
             throw Failure(message: "claude mcp add did not finish. Run: claude \(mcpArguments.joined(separator: " "))")
         }

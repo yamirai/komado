@@ -69,3 +69,18 @@ private func json(_ data: Data) throws -> [String: Any] {
     #expect(claude.isInstalled(in: try Data(contentsOf: claude.settingsFile)))
     #expect(throws: ClaudeIntegration.Failure.self) { try claude.install { _ in 1 } }
 }
+
+@Test func keepsTheSettingsPrivate() throws {
+    let claude = try integration()
+    try FileManager.default.createDirectory(at: claude.claudeDirectory, withIntermediateDirectories: true)
+    try Data(#"{"env":{"API_KEY":"x"}}"#.utf8).write(to: claude.settingsFile)
+    try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: claude.settingsFile.path)
+    try claude.install { _ in 0 }
+    let mode = { (url: URL) in (try FileManager.default.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue }
+    #expect(try mode(claude.settingsFile) == 0o600)
+    #expect(try mode(claude.backupFile) == 0o600)
+
+    let fresh = try integration()
+    try fresh.install { _ in 0 }
+    #expect(try mode(fresh.settingsFile) == 0o600)
+}
