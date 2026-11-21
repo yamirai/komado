@@ -75,7 +75,8 @@ export const migrations: Record<string, Migration> = {
         .addColumn("asker_id", "text", (c) =>
           c.notNull().references("users.id").onDelete("cascade"),
         )
-        .addColumn("recipient_id", "text", (c) => c.notNull().references("users.id"))
+        // Cleared when the recipient deletes the account; shown as an invalid recipient (D-060).
+        .addColumn("recipient_id", "text", (c) => c.references("users.id").onDelete("set null"))
         .addColumn("card", "text", (c) => c.notNull())
         .addColumn("card_hash", "text", (c) => c.notNull())
         .addColumn("state", "text", (c) => c.notNull())
@@ -105,7 +106,8 @@ export const migrations: Record<string, Migration> = {
         .addColumn("done", "integer")
         .addColumn("note", "text")
         .addColumn("via", "text", (c) => c.notNull())
-        .addColumn("decided_by", "text", (c) => c.notNull().references("users.id"))
+        // Cleared when the decider deletes the account; the decision stays for the asker (D-060).
+        .addColumn("decided_by", "text", (c) => c.references("users.id").onDelete("set null"))
         .addColumn("decided_at", "text", (c) => c.notNull())
         .execute();
 

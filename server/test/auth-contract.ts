@@ -2,7 +2,8 @@
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { migrateToLatest } from "../src/adapters/migrate";
-import { createApp, requireUser } from "../src/core/app";
+import { createApp } from "../src/core/app";
+import { requireUser } from "../src/core/env";
 import type { Schemas } from "../src/core/contract";
 import type { Database } from "../src/core/schema";
 

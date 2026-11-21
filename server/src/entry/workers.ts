@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Hono } from "hono";
 import { createD1Db } from "../adapters/d1";
-import { type AppEnv, createApp } from "../core/app";
+import { createApp } from "../core/app";
 import { createOidcVerifier } from "../core/auth/oidc";
+import type { AppEnv } from "../core/env";
 
 // Migrations are applied at deploy time by komado-ops, not per isolate: D1 has no migration lock.
 let app: Hono<AppEnv> | undefined;

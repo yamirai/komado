@@ -402,7 +402,8 @@ export interface components {
             done?: boolean;
             note?: string;
             via: components["schemas"]["AnswerRoute"];
-            decidedBy: components["schemas"]["UserSummary"];
+            /** @description Absent when the decider deleted the account (D-060). */
+            decidedBy?: components["schemas"]["UserSummary"];
             /** Format: date-time */
             decidedAt: string;
         };
@@ -516,7 +517,8 @@ export interface components {
              */
             version: number;
             asker: components["schemas"]["UserSummary"];
-            recipient: components["schemas"]["UserSummary"];
+            /** @description Absent when the recipient deleted the account; shown as an invalid recipient (D-060). */
+            recipient?: components["schemas"]["UserSummary"];
             /** @description People the question was forwarded through, oldest first. */
             forwardedFrom: components["schemas"]["UserSummary"][];
             /** @description The asking Claude Code session; visible to the asker only. */

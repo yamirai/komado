@@ -51,7 +51,7 @@ export interface QuestionTable {
   id: string;
   thread_id: string;
   asker_id: string;
-  recipient_id: string;
+  recipient_id: string | null;
   card: string;
   card_hash: string;
   state: QuestionState;
@@ -70,7 +70,7 @@ export interface DecisionTable {
   done: Flag | null;
   note: string | null;
   via: "app" | "claude_session" | "claude_draft";
-  decided_by: string;
+  decided_by: string | null;
   decided_at: string;
 }
 

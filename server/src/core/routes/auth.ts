@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { validateTokenRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
-import type { AppEnv } from "../app";
+import type { AppEnv } from "../env";
 import { refreshSession, startSession } from "../auth/sessions";
 import { newId } from "../ids";
 import { ProblemError } from "../problem";

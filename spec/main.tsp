@@ -258,7 +258,9 @@ model Question {
   version: int32;
 
   asker: UserSummary;
-  recipient: UserSummary;
+
+  /** Absent when the recipient deleted the account; shown as an invalid recipient (D-060). */
+  recipient?: UserSummary;
 
   /** People the question was forwarded through, oldest first. */
   forwardedFrom: UserSummary[];
@@ -293,7 +295,9 @@ model Decision {
   card: QuestionCard;
 
   ...AnswerFields;
-  decidedBy: UserSummary;
+
+  /** Absent when the decider deleted the account (D-060). */
+  decidedBy?: UserSummary;
   decidedAt: utcDateTime;
 }
 

@@ -1723,7 +1723,6 @@ components:
         - questionId
         - card
         - via
-        - decidedBy
         - decidedAt
       properties:
         id:
@@ -1747,6 +1746,7 @@ components:
           $ref: '#/components/schemas/AnswerRoute'
         decidedBy:
           $ref: '#/components/schemas/UserSummary'
+          description: Absent when the decider deleted the account (D-060).
         decidedAt:
           type: string
           format: date-time
@@ -1979,7 +1979,6 @@ components:
         - state
         - version
         - asker
-        - recipient
         - forwardedFrom
         - createdAt
         - updatedAt
@@ -2000,6 +1999,7 @@ components:
           $ref: '#/components/schemas/UserSummary'
         recipient:
           $ref: '#/components/schemas/UserSummary'
+          description: Absent when the recipient deleted the account; shown as an invalid recipient (D-060).
         forwardedFrom:
           type: array
           items:
