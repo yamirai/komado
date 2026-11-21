@@ -89,6 +89,35 @@ Set these managed preferences in the `dev.komado.app` domain:
 | `HTMLAllowlist` | Array of strings | Domains for `allowlist` |
 | `ClaudeIntegration` | Array of strings | Parts turned on when a user connects Claude Code: `mcp`, `skill`, `guidance`, `hooks` |
 
+## Organizations with zero data retention
+
+komado itself calls no AI API: question cards, answers and files go only to the komado server you
+choose. For an organization that uses Claude Code with zero data retention:
+
+- **Fix the server.** Set `Server` in the MDM profile so nobody signs in to komado.dev by mistake.
+- **Distribute the MCP server and hooks centrally**, through Claude Code's managed settings, instead
+  of letting each user connect them. komado's entries, for an app in `/Applications`, are:
+
+  ```json
+  {
+    "mcpServers": {
+      "komado": { "type": "stdio", "command": "/Applications/Komado.app/Contents/MacOS/komado-mcp" }
+    },
+    "hooks": {
+      "Stop": [{ "hooks": [{ "type": "command", "command": "'/Applications/Komado.app/Contents/MacOS/komado-hook'" }] }],
+      "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "'/Applications/Komado.app/Contents/MacOS/komado-hook'" }] }]
+    }
+  }
+  ```
+
+  Put `mcpServers` and `hooks` where your Claude Code version reads managed MCP servers and managed
+  settings. Set `ClaudeIntegration` in the MDM profile to the remaining parts, such as `skill` and
+  `guidance`, so connecting in the app does not add a second copy.
+- **When background sessions are turned off**, the side window cannot start. People decide in the
+  komado app, which needs no Claude session. A Claude session the user works in can still read the
+  inbox with `komado_inbox`, and an answer sent from it with `komado_answer` still waits 10 seconds
+  for an undo.
+
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
