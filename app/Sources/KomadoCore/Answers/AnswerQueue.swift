@@ -21,6 +21,8 @@ public actor AnswerQueue {
     private var unsent: [String: AnswerDraft] = [:]
     /// The undo windows still running; an answer can be undone while it has one.
     private var timers: [String: Task<Void, Never>] = [:]
+    /// Answers being sent, retried until the server takes or refuses them.
+    private var sends: [String: Task<Void, Never>] = [:]
 
     public init(
         session: KomadoSession,
@@ -38,21 +40,25 @@ public actor AnswerQueue {
     public func resume() {
         for draft in (try? store.load()) ?? [] where unsent[draft.questionID] == nil {
             unsent[draft.questionID] = draft
-            Task { await send(draft) }
+            startSending(draft)
         }
     }
 
-    /// Sends the answer once the undo window has passed, unless it is undone first.
-    public func submit(_ draft: AnswerDraft) {
+    /// Sends the answer once the undo window has passed, unless it is undone first. False when it
+    /// could not be saved, so it would be lost if the app quit before sending.
+    @discardableResult
+    public func submit(_ draft: AnswerDraft) -> Bool {
         timers[draft.questionID]?.cancel()
+        sends[draft.questionID]?.cancel()
         unsent[draft.questionID] = draft
-        persist()
+        let saved = persist()
         timers[draft.questionID] = Task {
             do { try await sleep(Self.undoWindow) } catch { return }
             // Once sending starts the answer can no longer be undone.
             guard timers.removeValue(forKey: draft.questionID) != nil else { return }
-            await send(draft)
+            startSending(draft)
         }
+        return saved
     }
 
     /// Takes the answer back if it has not been sent; true when it was still waiting.
@@ -68,25 +74,41 @@ public actor AnswerQueue {
     /// The questions with an answer not yet taken by the server.
     public var pendingIDs: Set<String> { Set(unsent.keys) }
 
-    /// Drops every answer not yet sent, for when the user who made them is signed out.
-    public func cancelAll() {
-        timers.values.forEach { $0.cancel() }
+    /// Stops every timer and send but keeps the saved answers, for when the session has expired:
+    /// they go out once the same user signs in again.
+    public func stop() {
+        (Array(timers.values) + Array(sends.values)).forEach { $0.cancel() }
         timers = [:]
+        sends = [:]
+    }
+
+    /// Drops every answer not yet sent, for when the account they belong to is gone.
+    public func cancelAll() {
+        stop()
         guard !unsent.isEmpty else { return }
         unsent = [:]
         persist()
     }
 
-    private func persist() {
-        try? store.save(unsent.values.sorted { $0.questionID < $1.questionID })
+    @discardableResult
+    private func persist() -> Bool {
+        (try? store.save(unsent.values.sorted { $0.questionID < $1.questionID })) != nil
+    }
+
+    private func startSending(_ draft: AnswerDraft) {
+        sends[draft.questionID] = Task { await send(draft) }
     }
 
     private func send(_ draft: AnswerDraft) async {
-        while unsent[draft.questionID] == draft {
+        while unsent[draft.questionID] == draft, !Task.isCancelled {
             do {
                 let outcome = try await deliver(draft)
-                unsent[draft.questionID] = nil
-                persist()
+                guard !Task.isCancelled else { return }
+                // A newer answer for the same question may have been queued meanwhile.
+                if unsent[draft.questionID] == draft {
+                    unsent[draft.questionID] = nil
+                    persist()
+                }
                 await onOutcome(draft, outcome)
                 return
             } catch where KomadoSession.requiresSignIn(error) {
@@ -107,6 +129,9 @@ public actor AnswerQueue {
         case .forbidden(let r): return .refused(AnswerRefusal(try? r.body.applicationProblemJson))
         case .notFound(let r): return .refused(AnswerRefusal(try? r.body.applicationProblemJson))
         case .unprocessableContent(let r): return .refused(AnswerRefusal(try? r.body.applicationProblemJson))
+        // Retrying the same request cannot fix these.
+        case .badRequest(let r): return .refused(AnswerRefusal(try? r.body.applicationProblemJson))
+        case .contentTooLarge(let r): return .refused(AnswerRefusal(try? r.body.applicationProblemJson))
         case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Retry()
         }

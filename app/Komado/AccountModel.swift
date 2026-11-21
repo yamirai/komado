@@ -40,6 +40,10 @@ final class AccountModel {
     private var arrivals = ArrivalTracker()
     /// Posts a notification for each question that has just arrived.
     var notify: @MainActor ([Question]) -> Void = { _ in }
+    /// Asks macOS to allow notifications, once there is a signed-in user to notify.
+    var requestNotificationPermission: @MainActor () -> Void = {}
+    /// Why the last Away change failed, shown in the menu.
+    private(set) var awayError: String?
 
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
     let googleClientID = Bundle.main.object(forInfoDictionaryKey: "KomadoGoogleClientID") as? String ?? ""
@@ -133,14 +137,20 @@ final class AccountModel {
         }
     }
 
-    /// The server no longer accepts the tokens. What was synced belonged to that sign-in, so it is
-    /// dropped before anyone signs in again, possibly as someone else.
-    private func signedOut() async {
+    /// The server no longer accepts the tokens.
+    func sessionExpired() async {
+        await signedOut()
+    }
+
+    /// What was synced belonged to that sign-in, so it is dropped before anyone signs in again,
+    /// possibly as someone else. Waiting answers stay saved for the same user, unless the account
+    /// itself is gone.
+    private func signedOut(accountDeleted: Bool = false) async {
         await sync?.stop()
         sync = nil
         store = MemoryLocalStore()
         assets = AssetLoader(client: session.client)
-        await answers?.cancelAll()
+        if accountDeleted { await answers?.cancelAll() } else { await answers?.stop() }
         answers = nil
         refusedAnswer = nil
         me = nil
@@ -166,6 +176,7 @@ final class AccountModel {
 
     private func startSync() {
         guard sync == nil else { return }
+        requestNotificationPermission()
         let engine = SyncEngine(
             session: session,
             store: store,
@@ -189,19 +200,29 @@ final class AccountModel {
     private func countArrivals() async {
         guard let me else { return }
         let toYou = Inbox.toYou(await store.questions(), me: me.userId)
-        unansweredCount = toYou.count
+        await updateUnansweredCount(toYou)
         notify(arrivals.arrivals(in: toYou, away: me.away))
+    }
+
+    /// The menu bar count leaves out questions already answered here and waiting to be sent.
+    func updateUnansweredCount(_ waiting: [Question]? = nil) async {
+        guard let me else { return }
+        let toYou: [Question]
+        if let waiting { toYou = waiting } else { toYou = Inbox.toYou(await store.questions(), me: me.userId) }
+        let pending = await answers?.pendingIDs ?? []
+        unansweredCount = toYou.count { !pending.contains($0.id) }
     }
 
     /// Away stops notifications here and tells askers the user is away (spec 7.1).
     func setAway(_ away: Bool) async {
+        awayError = nil
         do {
             switch try await session.client.meOpsUpdate(body: .json(.init(away: away))) {
             case .ok(let ok): me = try ok.body.json
-            default: errorMessage = String(localized: "Away could not be changed. Try again.")
+            default: awayError = String(localized: "Away could not be changed. Try again.")
             }
         } catch {
-            errorMessage = String(localized: "Away could not be changed. Try again.")
+            awayError = String(localized: "Away could not be changed. Try again.")
         }
     }
 
@@ -217,7 +238,7 @@ final class AccountModel {
             errorMessage = String(localized: "The account could not be deleted. Try again.")
             return false
         }
-        await signedOut()
+        await signedOut(accountDeleted: true)
         return true
     }
 }

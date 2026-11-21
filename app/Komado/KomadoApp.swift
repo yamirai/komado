@@ -40,6 +40,9 @@ private struct MenuContent: View {
         Button("Inbox…") { show("inbox") }
         if let me = account.me {
             Toggle("Away", isOn: Binding(get: { me.away }, set: { away in Task { await account.setAway(away) } }))
+            if let error = account.awayError {
+                Text(error)
+            }
         }
         Button("Connections…") { show("connections") }
         Button("Account…") { show("welcome") }
@@ -70,7 +73,7 @@ private struct MenuLabel: View {
                 Text("\(account.unansweredCount)")
             }
         }
-        .accessibilityLabel("komado, \(account.unansweredCount) questions waiting")
+        .accessibilityLabel(String(localized: "komado, \(account.unansweredCount) questions waiting"))
         .onChange(of: connections.pendingInvite) { _, invite in
             guard invite != nil else { return }
             show("connections")

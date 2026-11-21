@@ -21,13 +21,20 @@ struct OwnQuestionPanel: View {
                     Button("Cancel question…", role: .destructive) { confirmingCancel = true }
                 }
             }
-            ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
-                HStack(alignment: .top) {
-                    Text(entry.at.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 140, alignment: .leading)
-                    Text(describe(entry))
+            // Its own scroll, so a long history never squeezes the card above.
+            ScrollView {
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(Array(history.enumerated()), id: \.offset) { _, entry in
+                        HStack(alignment: .top) {
+                            Text(entry.at.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption.monospacedDigit()).foregroundStyle(.secondary).frame(width: 140, alignment: .leading)
+                            Text(describe(entry))
+                        }
+                    }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
+            .frame(maxHeight: 160)
             if let message {
                 Text(message).foregroundStyle(.red)
             }
@@ -43,7 +50,11 @@ struct OwnQuestionPanel: View {
                     do {
                         try await model.cancel(question)
                     } catch QuestionsService.Failure.refused(let refusal) {
-                        message = refusal.message
+                        message = refusal.cancelMessage
+                    } catch QuestionsService.Failure.gone {
+                        message = String(localized: "This question is no longer there.")
+                    } catch where KomadoSession.requiresSignIn(error) {
+                        message = nil
                     } catch {
                         message = String(localized: "The question could not be cancelled. Try again.")
                     }

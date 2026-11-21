@@ -143,3 +143,33 @@ private func draft() -> AnswerDraft {
     #expect(AnswerRefusal(code: "forwarded", detail: nil) == .forwarded)
     #expect(AnswerRefusal(code: nil, detail: nil) == .other)
 }
+
+@Test func keepsAnswersWhenStoppedAndDropsThemWhenCancelled() async throws {
+    let store = MemoryWaitingAnswerStore()
+    let transport = MockTransport { _, _ in (200, decision) }
+    let queue = AnswerQueue(session: signedInSession(transport), store: store, sleep: { try await Task.sleep(for: $0) }, onOutcome: { _, _ in })
+    #expect(await queue.submit(draft()))
+    await queue.stop()
+    #expect(try store.load() == [draft()])
+    await queue.cancelAll()
+    #expect(try store.load().isEmpty)
+}
+
+@Test func reportsARequestTheServerCannotAcceptInsteadOfRetrying() async throws {
+    let calls = Locked(0)
+    let transport = MockTransport { _, _ in
+        calls.withLock { $0 += 1 }
+        return (400, problem(400, "invalid_json"))
+    }
+    let outcomes = Locked<[AnswerQueue.Outcome]>([])
+    let queue = AnswerQueue(
+        session: signedInSession(transport),
+        store: MemoryWaitingAnswerStore(),
+        sleep: { _ in },
+        onOutcome: { _, outcome in outcomes.withLock { $0.append(outcome) } }
+    )
+    await queue.submit(draft())
+    try await waitFor { !outcomes.value.isEmpty }
+    #expect(calls.value == 1)
+    #expect(outcomes.value == [.refused(.other)])
+}

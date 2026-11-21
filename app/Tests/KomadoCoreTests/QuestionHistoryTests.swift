@@ -43,3 +43,15 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
     #expect(body["version"] as? Int == 4)
 }
+
+@Test func keepsTheOrderOfEntriesAtTheSameTime() {
+    var question = myQuestion(state: .decided)
+    question.updatedAt = at(0)
+    let detail = Components.Schemas.QuestionDetail(
+        question: question,
+        thread: .init(id: "thr_1", title: "Thread"),
+        replies: [],
+        decision: .init(id: "dcs_1", questionId: "q", card: card(), via: .app, decidedAt: at(0))
+    )
+    #expect(QuestionHistory.entries(of: detail).map(\.step) == [.sent, .decided])
+}

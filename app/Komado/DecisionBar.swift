@@ -46,11 +46,16 @@ struct UndoBanner: View {
             .padding(8)
             .background(.orange.opacity(0.2))
         } else if let submitted = model.submitted {
-            HStack {
-                Text(submitted.label)
-                Spacer()
-                Button("Undo") { Task { await model.undo() } }
-                    .keyboardShortcut("z", modifiers: .command)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack {
+                    Text(submitted.label)
+                    Spacer()
+                    // No ⌘Z: it belongs to undoing typing in the note.
+                    Button("Undo") { Task { await model.undo() } }
+                }
+                if let warning = model.saveWarning {
+                    Text(warning).font(.caption)
+                }
             }
             .padding(8)
             .background(.yellow.opacity(0.2))

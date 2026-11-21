@@ -46,9 +46,11 @@ final class InboxModel {
     var chosenOptionID: String?
     var sample: Sample?
     var note = ""
-    private(set) var submitted: Submitted?
-    /// Hides the undo bar when the window ends; replaced by the next answer.
-    private var undoBarTimer: Task<Void, Never>?
+    /// Answers still in their undo window, newest last; each leaves when its window ends.
+    private(set) var undoable: [Submitted] = []
+    /// Shown when an answer could not be saved on this Mac.
+    private(set) var saveWarning: String?
+    var submitted: Submitted? { undoable.last }
     var decisionSearch = ""
     private(set) var toYou: [Question] = []
     private(set) var fromYou: [Question] = []
@@ -128,23 +130,28 @@ final class InboxModel {
     func decide(_ open: OpenCard) async {
         guard let draft = draft(for: open), let answers = account.answers else { return }
         account.refusedAnswer = nil
-        await answers.submit(draft)
+        let saved = await answers.submit(draft)
+        saveWarning = saved ? nil : String(localized: "This answer could not be saved on this Mac. Keep komado open until it is sent.")
         let label = AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID)
-        submitted = Submitted(draft: draft, label: label)
+        undoable.removeAll { $0.draft.questionID == draft.questionID }
+        undoable.append(Submitted(draft: draft, label: label))
         let pending = await answers.pendingIDs
         selection = toYou.first { !pending.contains($0.id) }?.id
-        undoBarTimer?.cancel()
-        undoBarTimer = Task {
-            do { try await Task.sleep(for: AnswerQueue.undoWindow) } catch { return }
-            submitted = nil
+        await account.updateUnansweredCount()
+        Task {
+            try? await Task.sleep(for: AnswerQueue.undoWindow)
+            undoable.removeAll { $0.draft == draft }
         }
     }
 
     /// Takes the answer back and reopens its question with what was entered.
     func undo() async {
-        guard let submitted, await account.answers?.undo(submitted.draft.questionID) == true else { return }
-        undoBarTimer?.cancel()
-        self.submitted = nil
+        guard let submitted else { return }
+        undoable.removeLast()
+        // Too late when sending has already begun; the bar just goes away.
+        guard await account.answers?.undo(submitted.draft.questionID) == true else { return }
+        await account.updateUnansweredCount()
+        section = .toYou
         selection = submitted.draft.questionID
         chosenOptionID = submitted.draft.optionID
         note = submitted.draft.note ?? ""
@@ -153,12 +160,24 @@ final class InboxModel {
     private var questions: QuestionsService { QuestionsService(client: account.session.client) }
 
     func history(of question: Question) async -> [QuestionHistory.Entry] {
-        (try? await questions.detail(question.id)).map(QuestionHistory.entries(of:)) ?? []
+        do {
+            return QuestionHistory.entries(of: try await questions.detail(question.id))
+        } catch where KomadoSession.requiresSignIn(error) {
+            await account.sessionExpired()
+            return []
+        } catch {
+            return []
+        }
     }
 
     /// Cancels the user's own question; the list follows at the next sync.
     func cancel(_ question: Question) async throws {
-        try await questions.cancel(question)
+        do {
+            try await questions.cancel(question)
+        } catch where KomadoSession.requiresSignIn(error) {
+            await account.sessionExpired()
+            throw error
+        }
         try? await account.sync?.syncNow()
     }
 

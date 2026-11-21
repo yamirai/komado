@@ -36,7 +36,8 @@ public enum QuestionHistory {
         case .cancelled: entries.append(Entry(step: .cancelled, at: question.updatedAt, by: question.asker.displayName))
         default: break
         }
-        return entries.sorted { $0.at < $1.at }
+        // Entries at the same time keep the order above: sent, replies, decided, then the end.
+        return entries.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element)
     }
 
     /// Only a question nobody has decided yet can be cancelled.
@@ -50,6 +51,8 @@ public struct QuestionsService: Sendable {
     public enum Failure: Error, Equatable {
         /// Already decided, cancelled or changed; the refusal says which.
         case refused(AnswerRefusal)
+        /// The question is no longer there for this user.
+        case gone
         case failed
     }
 
@@ -62,6 +65,8 @@ public struct QuestionsService: Sendable {
     public func detail(_ questionID: String) async throws -> Components.Schemas.QuestionDetail {
         switch try await client.questionsGet(path: .init(id: questionID)) {
         case .ok(let ok): return try ok.body.json
+        case .notFound, .forbidden: throw Failure.gone
+        case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Failure.failed
         }
     }
@@ -70,6 +75,8 @@ public struct QuestionsService: Sendable {
         switch try await client.questionsCancel(path: .init(id: question.id), body: .json(.init(version: question.version))) {
         case .ok: return
         case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
+        case .notFound, .forbidden: throw Failure.gone
+        case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Failure.failed
         }
     }

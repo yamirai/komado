@@ -39,4 +39,16 @@ public enum AnswerRefusal: Equatable, Sendable {
         case .other: String(localized: "Your answer was not accepted.")
         }
     }
+
+    /// The same refusal, told to the asker whose cancel did not go through.
+    public var cancelMessage: String {
+        switch self {
+        case .alreadyDecided(let handle?): String(localized: "\(handle) has already decided, so it can no longer be cancelled.")
+        case .alreadyDecided(nil): String(localized: "It has already been decided, so it can no longer be cancelled.")
+        case .cancelled: String(localized: "This question is already cancelled.")
+        case .forwarded: String(localized: "This question was forwarded, so it can no longer be cancelled here.")
+        case .changed: String(localized: "The question changed. Check it and try again.")
+        case .other: String(localized: "The question could not be cancelled.")
+        }
+    }
 }
