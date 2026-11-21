@@ -45,5 +45,16 @@ export function questionRoutes(deps: AppDeps) {
         now: clock().toISOString(),
       });
       return c.json(await loadQuestion(db, id, c.var.user.id));
+    })
+    .post("/:id/delivered", async (c) => {
+      // Recorded by the asker's app once the decision reached the asking session (spec 6.4, 8.4).
+      const id = c.req.param("id");
+      await transition(db, {
+        questionId: id,
+        userId: c.var.user.id,
+        action: "deliver",
+        now: clock().toISOString(),
+      });
+      return c.json(await loadQuestion(db, id, c.var.user.id));
     });
 }
