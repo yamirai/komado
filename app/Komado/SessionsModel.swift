@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoCore
+
+/// Claude Code's sessions, read from `claude agents --json` while a window that shows them is open
+/// (spec 7.6). komado does not read ~/.claude/jobs/ itself.
+@MainActor
+@Observable
+final class SessionsModel {
+    private(set) var sessions: [ClaudeSession] = []
+    /// Why the list could not be read, if it could not.
+    private(set) var problem: String?
+
+    /// Reads the list every 15 seconds until the caller's task is cancelled.
+    func watch() async {
+        while !Task.isCancelled {
+            await refresh()
+            try? await Task.sleep(for: .seconds(15))
+        }
+    }
+
+    func refresh() async {
+        guard let claude = ClaudeIntegration.claudeExecutable() else {
+            (sessions, problem) = ([], String(localized: "Claude Code was not found."))
+            return
+        }
+        let listed = await Task.detached {
+            (try? ClaudeIntegration.run(claude, ["agents", "--json"], timeout: 15)).flatMap { result in
+                result.status == 0 ? ClaudeSession.parse(Data(result.output.utf8)) : nil
+            }
+        }.value
+        if let listed {
+            (sessions, problem) = (listed, nil)
+        } else {
+            problem = String(localized: "Claude Code's sessions could not be read.")
+        }
+    }
+}

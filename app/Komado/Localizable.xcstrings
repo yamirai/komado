@@ -529,6 +529,26 @@
         }
       }
     },
+    "Claude Code sessions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code のセッション一覧"
+          }
+        }
+      }
+    },
+    "Claude Code sessions…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code のセッション…"
+          }
+        }
+      }
+    },
     "Claude Code was not found.": {
       "localizations": {
         "ja": {
@@ -545,6 +565,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code が見つかりません。ターミナルで次を実行してください：%@"
+          }
+        }
+      }
+    },
+    "Claude Code's sessions could not be read.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code のセッションを読み取れませんでした。"
           }
         }
       }
@@ -1129,6 +1159,16 @@
         }
       }
     },
+    "No Claude Code sessions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code のセッションはありません"
+          }
+        }
+      }
+    },
     "No QR code was found in the image.": {
       "localizations": {
         "ja": {
@@ -1225,6 +1265,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開く"
           }
         }
       }
@@ -2199,6 +2249,26 @@
         }
       }
     },
+    "Waiting for confirmation": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "確認待ち"
+          }
+        }
+      }
+    },
+    "Waiting for input": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入力待ち"
+          }
+        }
+      }
+    },
     "Watching until about %@.": {
       "localizations": {
         "ja": {
@@ -2235,6 +2305,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "申請を取り消す"
+          }
+        }
+      }
+    },
+    "Working": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業中"
           }
         }
       }

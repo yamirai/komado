@@ -20,9 +20,9 @@ import Testing
 
 @Test func findsTheSideWindowAmongClaudeSessions() {
     let home = URL(fileURLWithPath: "/tmp/home/.komado", isDirectory: true)
-    let listed = Data(#"[{"name":"komado","cwd":"/tmp/home/.komado","kind":"background","status":"idle"},{"name":"work","cwd":"/tmp/p"}]"#.utf8)
+    let listed = Data(#"[{"name":"komado","cwd":"/tmp/home/.komado","kind":"background","sessionId":"s1","state":"idle"},{"name":"work","cwd":"/tmp/p","sessionId":"s2"}]"#.utf8)
     #expect(SideWindowWatch.isListed(in: listed, directory: home) == true)
-    let elsewhere = Data(#"[{"name":"komado","cwd":"/tmp/p","kind":"background"}]"#.utf8)
+    let elsewhere = Data(#"[{"name":"komado","cwd":"/tmp/p","kind":"background","sessionId":"s1"}]"#.utf8)
     #expect(SideWindowWatch.isListed(in: elsewhere, directory: home) == false)
     #expect(SideWindowWatch.isListed(in: Data("usage".utf8), directory: home) == nil)
 }

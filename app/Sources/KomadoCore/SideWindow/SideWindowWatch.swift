@@ -100,10 +100,8 @@ public struct SideWindowWatch: Equatable, Sendable {
     /// Whether the sessions `claude agents --json` printed include the side window, started in
     /// `directory` under komado's name; nil when the output is not the expected list.
     public static func isListed(in agentsJSON: Data, directory: URL) -> Bool? {
-        guard let sessions = try? JSONSerialization.jsonObject(with: agentsJSON) as? [[String: Any]] else { return nil }
-        return sessions.contains { session in
-            session["name"] as? String == SideWindowLauncher.sessionName
-                && (session["cwd"] as? String).map { samePath($0, directory.path) } == true
+        ClaudeSession.parse(agentsJSON)?.contains { session in
+            session.name == SideWindowLauncher.sessionName && session.directory.map { samePath($0, directory.path) } == true
         }
     }
 }

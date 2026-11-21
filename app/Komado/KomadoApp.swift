@@ -46,6 +46,10 @@ struct KomadoApp: App {
         }
         .windowResizability(.contentSize)
 
+        Window("Claude Code sessions", id: "sessions") {
+            SessionsView(model: delegate.sessions)
+        }
+
         WindowGroup("Claude Code session", id: "session", for: String.self) { $sessionID in
             if let sessionID {
                 SessionTerminalView(sessionID: sessionID)
@@ -70,6 +74,7 @@ private struct MenuContent: View {
         Button("Connections…") { show("connections") }
         Button("Connect Claude Code…") { show("integration") }
         Button("Side window…") { show("side") }
+        Button("Claude Code sessions…") { show("sessions") }
         // The side window's state, so a stopped one is noticed (spec 8.5).
         if sideWindow.state == .stopped {
             Button("Side window stopped: reopen…") { show("side") }
