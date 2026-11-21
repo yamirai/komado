@@ -81,13 +81,95 @@ public enum SideWindowFiles {
         [("CLAUDE.md", guidance + "\n"), (".claude/loop.md", loop + "\n"), (".claude/settings.json", settings)]
     }
 
-    /// Writes the files that are not there yet; ones already there are kept as the user left them.
-    public static func write(into home: KomadoHome) throws {
+    /// A file the user changed while komado's version changed too: shown as a difference, never
+    /// overwritten without the user's say (spec 7.8).
+    public struct Update: Equatable, Sendable {
+        public let path: String
+        public let current: String
+        public let proposed: String
+
+        public var difference: String { LineDifference.render(from: current, to: proposed) }
+    }
+
+    /// Hashes of what komado last wrote, and of versions the user declined, per file.
+    static let writtenKey = "sideWindowFilesWritten"
+    static let declinedKey = "sideWindowFilesDeclined"
+
+    /// Writes missing files and updates the ones still as komado wrote them; returns the files the
+    /// user edited whose default changed since, for the user to decide.
+    @discardableResult
+    public static func write(into home: KomadoHome, defaults: UserDefaults = .standard) throws -> [Update] {
+        var written = defaults.dictionary(forKey: writtenKey) as? [String: String] ?? [:]
+        let declined = defaults.dictionary(forKey: declinedKey) as? [String: String] ?? [:]
+        var updates: [Update] = []
         for file in all {
             let url = home.root.appending(path: file.path)
-            guard !FileManager.default.fileExists(atPath: url.path) else { continue }
-            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try Data(file.content.utf8).write(to: url, options: .withoutOverwriting)
+            let proposed = Data(file.content.utf8)
+            if let current = try? Data(contentsOf: url) {
+                if current == proposed {
+                    written[file.path] = proposed.sha256Hex
+                } else if current.sha256Hex == written[file.path] {
+                    // Still as komado wrote it, so the new default replaces it.
+                    try proposed.write(to: url, options: .atomic)
+                    written[file.path] = proposed.sha256Hex
+                } else if declined[file.path] != proposed.sha256Hex {
+                    updates.append(Update(path: file.path, current: String(decoding: current, as: UTF8.self), proposed: file.content))
+                }
+            } else {
+                try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+                try proposed.write(to: url, options: .withoutOverwriting)
+                written[file.path] = proposed.sha256Hex
+            }
         }
+        defaults.set(written, forKey: writtenKey)
+        return updates
+    }
+
+    /// The user's answer to an update: take komado's version, or keep theirs until it changes again.
+    public static func resolve(_ update: Update, accept: Bool, in home: KomadoHome, defaults: UserDefaults = .standard) throws {
+        let proposed = Data(update.proposed.utf8)
+        if accept {
+            try proposed.write(to: home.root.appending(path: update.path), options: .atomic)
+            var written = defaults.dictionary(forKey: writtenKey) as? [String: String] ?? [:]
+            written[update.path] = proposed.sha256Hex
+            defaults.set(written, forKey: writtenKey)
+        } else {
+            var declined = defaults.dictionary(forKey: declinedKey) as? [String: String] ?? [:]
+            declined[update.path] = proposed.sha256Hex
+            defaults.set(declined, forKey: declinedKey)
+        }
+    }
+}
+
+/// Lines removed and added between two texts, for showing a change to the user.
+public enum LineDifference {
+    public static func render(from old: String, to new: String) -> String {
+        let before = old.components(separatedBy: "\n")
+        let after = new.components(separatedBy: "\n")
+        var removed = Set<Int>()
+        var inserted = Set<Int>()
+        for change in after.difference(from: before) {
+            switch change {
+            case .remove(let offset, _, _): removed.insert(offset)
+            case .insert(let offset, _, _): inserted.insert(offset)
+            }
+        }
+        var lines: [String] = []
+        var i = 0
+        var j = 0
+        while i < before.count || j < after.count {
+            if i < before.count, removed.contains(i) {
+                lines.append("- " + before[i])
+                i += 1
+            } else if j < after.count, inserted.contains(j) {
+                lines.append("+ " + after[j])
+                j += 1
+            } else {
+                if i < before.count { lines.append("  " + before[i]) }
+                i += 1
+                j += 1
+            }
+        }
+        return lines.joined(separator: "\n")
     }
 }

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import CryptoKit
 import Foundation
 import KomadoCore
 import Testing
@@ -24,10 +25,39 @@ import Testing
 
 @Test func writesMissingFilesAndKeepsTheUsersOwn() throws {
     let home = KomadoHome(root: FileManager.default.temporaryDirectory.appending(path: "komado-side-\(UUID().uuidString)"))
+    let defaults = try #require(UserDefaults(suiteName: "komado-side-\(UUID().uuidString)"))
     try FileManager.default.createDirectory(at: home.root, withIntermediateDirectories: true)
     try Data("mine\n".utf8).write(to: home.root.appending(path: "CLAUDE.md"))
-    try SideWindowFiles.write(into: home)
+    let updates = try SideWindowFiles.write(into: home, defaults: defaults)
+    #expect(updates.map(\.path) == ["CLAUDE.md"])
+    // Keeping theirs is remembered until komado's version changes again.
+    try SideWindowFiles.resolve(updates[0], accept: false, in: home, defaults: defaults)
+    #expect(try SideWindowFiles.write(into: home, defaults: defaults).isEmpty)
     #expect(try String(contentsOf: home.root.appending(path: "CLAUDE.md"), encoding: .utf8) == "mine\n")
     #expect(try String(contentsOf: home.root.appending(path: ".claude/loop.md"), encoding: .utf8) == SideWindowFiles.loop + "\n")
     #expect(try String(contentsOf: home.root.appending(path: ".claude/settings.json"), encoding: .utf8) == SideWindowFiles.settings)
+}
+
+@Test func replacesFilesStillAsKomadoWroteThemAndShowsEditsAsADifference() throws {
+    let home = KomadoHome(root: FileManager.default.temporaryDirectory.appending(path: "komado-side-\(UUID().uuidString)"))
+    let defaults = try #require(UserDefaults(suiteName: "komado-side-\(UUID().uuidString)"))
+    try SideWindowFiles.write(into: home, defaults: defaults)
+    let loop = home.root.appending(path: ".claude/loop.md")
+    // An earlier komado wrote another default, untouched by the user.
+    try Data("old default\n".utf8).write(to: loop)
+    let hash = SHA256.hash(data: Data("old default\n".utf8)).map { String(format: "%02x", $0) }.joined()
+    defaults.set([".claude/loop.md": hash], forKey: "sideWindowFilesWritten")
+    #expect(try SideWindowFiles.write(into: home, defaults: defaults).isEmpty)
+    #expect(try String(contentsOf: loop, encoding: .utf8) == SideWindowFiles.loop + "\n")
+    // An edit by the user is kept and offered as a difference.
+    try Data("Check unanswered questions addressed to you with komado_inbox.\nMy line.\n".utf8).write(to: loop)
+    let update = try #require(try SideWindowFiles.write(into: home, defaults: defaults).first)
+    #expect(update.difference.contains("- My line."))
+    #expect(update.difference.contains("+ If there are none, say nothing."))
+    try SideWindowFiles.resolve(update, accept: true, in: home, defaults: defaults)
+    #expect(try String(contentsOf: loop, encoding: .utf8) == SideWindowFiles.loop + "\n")
+}
+
+@Test func rendersALineDifference() {
+    #expect(LineDifference.render(from: "a\nb\nc", to: "a\nx\nc") == "  a\n- b\n+ x\n  c")
 }

@@ -959,6 +959,16 @@
         }
       }
     },
+    "Keep mine": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のものを残す"
+          }
+        }
+      }
+    },
     "Key %lld": {
       "localizations": {
         "ja": {
@@ -1569,6 +1579,16 @@
         }
       }
     },
+    "The files in ~/.komado could not be written.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.komado のファイルを書き込めませんでした。"
+          }
+        }
+      }
+    },
     "The hooks are installed. Claude Code was not found, so run this in a terminal: %@": {
       "localizations": {
         "ja": {
@@ -2059,6 +2079,16 @@
         }
       }
     },
+    "Use komado's version": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado の版を使う"
+          }
+        }
+      }
+    },
     "Valid until %@. It can be used once.": {
       "localizations": {
         "ja": {
@@ -2135,6 +2165,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "この利用者とはつながれません。"
+          }
+        }
+      }
+    },
+    "You edited ~/.komado/%@, and komado's version has changed:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.komado/%@ はあなたが編集したファイルで、komado の版が変わりました："
           }
         }
       }

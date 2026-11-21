@@ -15,12 +15,33 @@ final class SideWindowModel {
     /// Asks the menu bar to open the side window's window; changed by a notification.
     private(set) var revealRequest = 0
     var notify: (@MainActor (SideWindowWatch.Notice) -> Void)?
+    /// Files in ~/.komado the user edited whose default changed since (spec 7.8).
+    private(set) var updates: [SideWindowFiles.Update] = []
 
     init(mcpPath: String) {
         launcher = SideWindowLauncher(mcpPath: mcpPath)
     }
 
     func reveal() { revealRequest += 1 }
+
+    /// Brings the files komado still owns up to date and lists the edited ones with a new default.
+    func refreshFiles() {
+        do {
+            try launcher.home.prepare()
+            updates = try SideWindowFiles.write(into: launcher.home)
+        } catch {
+            message = String(localized: "The files in ~/.komado could not be written.")
+        }
+    }
+
+    func resolve(_ update: SideWindowFiles.Update, accept: Bool) {
+        do {
+            try SideWindowFiles.resolve(update, accept: accept, in: launcher.home)
+        } catch {
+            message = String(localized: "The files in ~/.komado could not be written.")
+        }
+        refreshFiles()
+    }
 
     /// Whether the expiry is within a day, for the menu.
     var expiresSoon: Bool {

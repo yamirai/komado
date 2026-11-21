@@ -24,11 +24,23 @@ struct SideWindowView: View {
             }
                 .keyboardShortcut(.defaultAction)
                 .disabled(model.isOpening)
+            ForEach(model.updates, id: \.path) { update in
+                Divider()
+                Text("You edited ~/.komado/\(update.path), and komado's version has changed:")
+                    .fixedSize(horizontal: false, vertical: true)
+                ScrollView { Text(update.difference).font(.caption.monospaced()).textSelection(.enabled) }
+                    .frame(maxHeight: 160)
+                HStack {
+                    Button("Keep mine") { model.resolve(update, accept: false) }
+                    Button("Use komado's version") { model.resolve(update, accept: true) }
+                }
+            }
             if let message = model.message {
                 Text(message).foregroundStyle(.secondary).textSelection(.enabled)
             }
         }
         .padding(24)
         .frame(width: 480)
+        .onAppear { model.refreshFiles() }
     }
 }
