@@ -3,6 +3,7 @@ import type { ExpressionBuilder, Kysely } from "kysely";
 import type { Schemas } from "./contract";
 import { isUniqueViolation } from "./db-errors";
 import { newId } from "./ids";
+import { emit } from "./events";
 import { ProblemError } from "./problem";
 import type { Database } from "./schema";
 import { toUserSummary, type UserRow, userColumns } from "./users";
@@ -84,12 +85,15 @@ export async function connectedUserId(
   return user?.id;
 }
 
-/** The connection as `viewerId` sees it, read with the other user in one query. */
-export async function loadConnection(
+/**
+ * The connection as `viewerId` sees it, read with the other user in one query; undefined unless
+ * the viewer is one of the two and the other side has not blocked them.
+ */
+export async function findConnection(
   db: Kysely<Database>,
   id: string,
   viewerId: string,
-): Promise<Schemas["Connection"]> {
+): Promise<Schemas["Connection"] | undefined> {
   const row = await db
     .selectFrom("connections as c")
     .innerJoin("users as u", (join) =>
@@ -114,7 +118,12 @@ export async function loadConnection(
       "u.away",
     ])
     .where("c.id", "=", id)
-    .executeTakeFirstOrThrow();
+    .where((eb) =>
+      eb.or([eb("c.requester_id", "=", viewerId), eb("c.addressee_id", "=", viewerId)]),
+    )
+    .where((eb) => eb.or([eb("c.state", "!=", "blocked"), eb("c.blocked_by", "=", viewerId)]))
+    .executeTakeFirst();
+  if (!row) return undefined;
   // Both sides of a connection have an ID (D-061); a row without one is a bug, not a state.
   if (row.handle === null) throw new Error(`connection ${row.id} has a user without an ID`);
   const state =
@@ -129,6 +138,17 @@ export async function loadConnection(
     state,
     createdAt: row.created_at,
   };
+}
+
+/** Like findConnection, but 404 when the viewer cannot see it. */
+export async function loadConnection(
+  db: Kysely<Database>,
+  id: string,
+  viewerId: string,
+): Promise<Schemas["Connection"]> {
+  const connection = await findConnection(db, id, viewerId);
+  if (!connection) throw new ProblemError(404, "connection_not_found", "No such connection");
+  return connection;
 }
 
 async function insertPair(
@@ -170,6 +190,7 @@ export async function connect(
 ): Promise<string> {
   const existing = await findPair(db, requesterId, addresseeId);
   if (existing?.state === "blocked") throw blocked();
+  let id: string | undefined;
   if (existing) {
     // The condition is in the write, so a block placed since the read is never overwritten.
     const result = await db
@@ -178,13 +199,13 @@ export async function connect(
       .where("id", "=", existing.id)
       .where("state", "!=", "blocked")
       .executeTakeFirst();
-    if (Number(result.numUpdatedRows) === 1) return existing.id;
-    return connect(db, requesterId, addresseeId, now);
+    if (Number(result.numUpdatedRows) === 1) id = existing.id;
+  } else {
+    id = await insertPair(db, requesterId, addresseeId, "connected", now);
   }
-  return (
-    (await insertPair(db, requesterId, addresseeId, "connected", now)) ??
-    connect(db, requesterId, addresseeId, now)
-  );
+  if (!id) return connect(db, requesterId, addresseeId, now);
+  await emit(db, [requesterId, addresseeId], "connection", id, now);
+  return id;
 }
 
 /**
@@ -203,10 +224,10 @@ export async function requestConnection(
     return connect(db, toId, fromId, now);
   }
   if (existing) return existing.id;
-  return (
-    (await insertPair(db, fromId, toId, "requested", now)) ??
-    requestConnection(db, fromId, toId, now)
-  );
+  const id = await insertPair(db, fromId, toId, "requested", now);
+  if (!id) return requestConnection(db, fromId, toId, now);
+  await emit(db, [fromId, toId], "connection", id, now);
+  return id;
 }
 
 /** Accepts a request addressed to `userId`; 404 unless it is theirs, 409 unless it is pending. */
@@ -216,14 +237,18 @@ export async function acceptConnection(
   userId: string,
   now: string,
 ): Promise<void> {
-  const result = await db
+  const accepted = await db
     .updateTable("connections")
     .set({ state: "connected", updated_at: now })
     .where("id", "=", id)
     .where("addressee_id", "=", userId)
     .where("state", "=", "requested")
+    .returning("requester_id")
     .executeTakeFirst();
-  if (Number(result.numUpdatedRows) === 1) return;
+  if (accepted) {
+    await emit(db, [accepted.requester_id, userId], "connection", id, now);
+    return;
+  }
   const row = await db
     .selectFrom("connections")
     .select("addressee_id")
@@ -253,15 +278,22 @@ export async function removeConnection(
       eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]),
       eb.or([eb("state", "!=", "blocked"), eb("blocked_by", "=", userId)]),
     ]);
-  const changed = block
-    ? (
-        await db
-          .updateTable("connections")
-          .set({ state: "blocked", blocked_by: userId, updated_at: now })
-          .where(mayChange)
-          .executeTakeFirst()
-      ).numUpdatedRows
-    : (await db.deleteFrom("connections").where(mayChange).executeTakeFirst()).numDeletedRows;
-  if (Number(changed) === 0)
-    throw new ProblemError(404, "connection_not_found", "No such connection");
+  const pair = ["requester_id", "addressee_id"] as const;
+  const row = block
+    ? await db
+        .updateTable("connections")
+        .set({ state: "blocked", blocked_by: userId, updated_at: now })
+        .where(mayChange)
+        .returning(pair)
+        .executeTakeFirst()
+    : await db.deleteFrom("connections").where(mayChange).returning(pair).executeTakeFirst();
+  if (!row) throw new ProblemError(404, "connection_not_found", "No such connection");
+  const other = row.requester_id === userId ? row.addressee_id : row.requester_id;
+  // The blocked side sees the connection disappear; the blocker sees it as blocked.
+  if (block) {
+    await emit(db, [userId], "connection", id, now);
+    await emit(db, [other], "connection_removed", id, now);
+  } else {
+    await emit(db, [userId, other], "connection_removed", id, now);
+  }
 }

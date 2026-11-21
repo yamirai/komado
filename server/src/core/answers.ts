@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
 import type { Schemas } from "./contract";
+import { emitToParties } from "./events";
 import { newId } from "./ids";
 import { ProblemError } from "./problem";
 import type { Database } from "./schema";
@@ -78,4 +79,5 @@ export async function answerQuestion(
     await undoTransition(db, questionId, before, now);
     throw error;
   }
+  await emitToParties(db, questionId, "decision", now);
 }

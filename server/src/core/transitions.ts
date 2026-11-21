@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
+import { emitToParties } from "./events";
 import { ProblemError, questionNotFound } from "./problem";
 import type { Database, QuestionState } from "./schema";
 
@@ -71,6 +72,7 @@ export async function transition(
     .where("version", "=", expected)
     .executeTakeFirst();
   if (Number(claimed.numUpdatedRows) === 0) throw await conflict(db, questionId, action);
+  await emitToParties(db, questionId, "question", now);
   return { card: row.card, state: row.state, version: expected };
 }
 

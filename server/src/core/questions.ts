@@ -3,6 +3,7 @@ import type { ExpressionBuilder, Kysely } from "kysely";
 import { hashToken } from "./auth/tokens";
 import { connectedUserId } from "./connections";
 import type { Schemas } from "./contract";
+import { emitToParties } from "./events";
 import { newId } from "./ids";
 import { ProblemError, questionNotFound } from "./problem";
 import type { Database, QuestionTable } from "./schema";
@@ -202,6 +203,7 @@ export async function createQuestion(
     if (!existingThread) await db.deleteFrom("threads").where("id", "=", threadId).execute();
     throw error;
   }
+  await emitToParties(db, id, "question", now);
   return id;
 }
 

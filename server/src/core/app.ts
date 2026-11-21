@@ -7,6 +7,7 @@ import { connectionRoutes } from "./routes/connections";
 import { inviteRoutes } from "./routes/invites";
 import { meRoutes } from "./routes/me";
 import { questionRoutes } from "./routes/questions";
+import { syncRoutes } from "./routes/sync";
 import { userRoutes } from "./routes/users";
 
 export function createApp(options: Omit<AppDeps, "clock"> & Partial<AppDeps>): Hono<AppEnv> {
@@ -27,6 +28,7 @@ export function createApp(options: Omit<AppDeps, "clock"> & Partial<AppDeps>): H
   app.route("/v1/connections", connectionRoutes(deps));
   app.route("/v1/users", userRoutes(deps));
   app.route("/v1/questions", questionRoutes(deps));
+  app.route("/v1/sync", syncRoutes(deps));
 
   return app;
 }

@@ -11,6 +11,7 @@ import { questionsContract } from "../questions-contract";
 import { readQuestionContract } from "../read-question-contract";
 import { removalContract } from "../removal-contract";
 import { requestsContract } from "../requests-contract";
+import { syncContract } from "../sync-contract";
 import type { OpenDb } from "./harness";
 
 /** Every contract runs on every database the server supports (D-006). */
@@ -29,5 +30,6 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("answer conflicts", () => answerConflictsContract(openDb));
     describe("cancel", () => cancelContract(openDb));
     describe("delivered", () => deliveredContract(openDb));
+    describe("sync", () => syncContract(openDb));
   });
 }
