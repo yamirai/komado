@@ -15,14 +15,21 @@ struct IntegrationView: View {
                 Label("Claude Code is connected.", systemImage: "checkmark.circle")
             } else {
                 Text("komado will make these changes. Your other settings keep their values; the file is reformatted.")
-                Text("1. Add this entry under the Stop and UserPromptSubmit hooks in \(model.settingsPath) (the current file is kept as settings.json.komado-backup):")
-                    .fixedSize(horizontal: false, vertical: true)
-                ScrollView { Text(model.preview).font(.caption.monospaced()).textSelection(.enabled) }
-                    .frame(maxHeight: 120)
-                Text("2. Register the MCP server:")
-                Text(model.command).font(.caption.monospaced()).textSelection(.enabled)
-                if !model.managedExtras.isEmpty {
-                    Text("3. As your organization set, also turn on: \(model.managedExtras.map(\.title).formatted(.list(type: .and)))")
+                if model.partsAreManaged {
+                    Text("Your organization chose these parts.").foregroundStyle(.secondary)
+                }
+                if model.connectParts.contains(.hooks) {
+                    Text("Add this entry under the Stop and UserPromptSubmit hooks in \(model.settingsPath) (the current file is kept as settings.json.komado-backup):")
+                        .fixedSize(horizontal: false, vertical: true)
+                    ScrollView { Text(model.preview).font(.caption.monospaced()).textSelection(.enabled) }
+                        .frame(maxHeight: 120)
+                }
+                if model.connectParts.contains(.mcp) {
+                    Text("Register the MCP server:")
+                    Text(model.command).font(.caption.monospaced()).textSelection(.enabled)
+                }
+                if !model.extraParts.isEmpty {
+                    Text("Also turn on: \(model.extraParts.map(\.title).formatted(.list(type: .and)))")
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Button("Connect") { Task { await model.install() } }

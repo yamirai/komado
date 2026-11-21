@@ -31,6 +31,11 @@ public struct OIDCAuthorization: Sendable {
         }
     }
 
+    /// A native app's redirect URI on its own scheme (RFC 8252 7.1).
+    public static func redirectURI(scheme: String) -> URL {
+        URL(string: "\(scheme):/oauth2redirect")!
+    }
+
     public enum Failure: Error, Equatable {
         case stateMismatch
         case denied(String)

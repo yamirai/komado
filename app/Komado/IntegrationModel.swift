@@ -43,12 +43,13 @@ final class IntegrationModel {
     }
 
     var settingsPath: String { integration.settingsFile.path }
-    /// Parts beyond the hooks and MCP server that the organization's profile turns on when
-    /// connecting (D-083).
-    let managedExtras: [IntegrationItem] = {
-        let managed = ManagedSettings.read().integration ?? []
-        return [IntegrationItem.skill, .guidance].filter(managed.contains)
-    }()
+    /// What connecting turns on: the hooks and the MCP server, or exactly the parts the
+    /// organization's profile lists (D-083), for example when it distributes the hooks itself.
+    let connectParts: Set<IntegrationItem> = ManagedSettings.current.integration ?? [.hooks, .mcp]
+    /// Whether the organization's profile chose the parts.
+    var partsAreManaged: Bool { ManagedSettings.current.integration != nil }
+    /// The skill and the CLAUDE.md guidance, when connecting turns them on too.
+    var extraParts: [IntegrationItem] { [IntegrationItem.skill, .guidance].filter(connectParts.contains) }
     var preview: String { integration.hookEntryText }
     var command: String { (["claude"] + integration.mcpArguments).joined(separator: " ") }
 
@@ -57,7 +58,7 @@ final class IntegrationModel {
         let registered = mcpListed
             ?? (UserDefaults.standard.bool(forKey: Self.registeredKey) && !UserDefaults.standard.bool(forKey: Self.registrationPendingKey))
         states = integration.states(mcpRegistered: registered)
-        isInstalled = states[.hooks] == true && registered
+        isInstalled = !connectParts.isEmpty && connectParts.allSatisfy { states[$0] == true }
         problems = IntegrationHealth.problems(
             wanted: Self.wanted,
             states: states,
@@ -103,22 +104,24 @@ final class IntegrationModel {
         let claude = ClaudeIntegration.claudeExecutable()
         do {
             // Writing files and waiting for claude mcp add happen off the main thread.
-            try await Task.detached { try integration.writeSettings() }.value
+            let files = connectParts.subtracting([.mcp])
+            try await Task.detached { for item in files { try integration.set(item, on: true) } }.value
+            want(files, on: true)
+            guard connectParts.contains(.mcp) else {
+                refresh()
+                return
+            }
             UserDefaults.standard.set(true, forKey: Self.registrationPendingKey)
-            let extras = managedExtras
-            try await Task.detached { for item in extras { try integration.set(item, on: true) } }.value
-            want(Set(extras), on: true)
             guard let claude else {
-                // The hooks still help; the MCP server needs the command run by hand.
-                want([.hooks], on: true)
-                message = String(localized: "The hooks are installed. Claude Code was not found, so run this in a terminal: \(command)")
+                // The other parts still help; the MCP server needs the command run by hand.
+                message = String(localized: "Claude Code was not found, so run this in a terminal: \(command)")
                 refresh()
                 return
             }
             try await Task.detached { try integration.registerMCP { try ClaudeIntegration.run(claude, $0) } }.value
             UserDefaults.standard.set(false, forKey: Self.registrationPendingKey)
             UserDefaults.standard.set(true, forKey: Self.registeredKey)
-            want([.hooks, .mcp], on: true)
+            want([.mcp], on: true)
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
         } catch {

@@ -66,6 +66,23 @@ public struct KomadoConfig: Equatable, Sendable {
         return config
     }
 
+    /// The config file with `server` set: an existing top-level setting is replaced, otherwise it
+    /// goes before the first table header, so every other line the user wrote stays.
+    public static func settingServer(_ server: URL, in text: String) -> String {
+        let newline = text.contains("\r\n") ? "\r\n" : "\n"
+        let line = "server = \"\(server.absoluteString)\""
+        var lines = text.components(separatedBy: newline)
+        // A table header, not a line of a multi-line array that happens to start with "[".
+        let header = #"^\s*\[\[?[A-Za-z0-9_.\-"' ]+\]\]?\s*(#.*)?$"#
+        let firstTable = lines.firstIndex { $0.range(of: header, options: .regularExpression) != nil } ?? lines.count
+        if let existing = lines[..<firstTable].firstIndex(where: { $0.range(of: #"^\s*server\s*="#, options: .regularExpression) != nil }) {
+            lines[existing] = line
+        } else {
+            lines.insert(line, at: firstTable == lines.count && lines.last == "" ? lines.count - 1 : firstTable)
+        }
+        return lines.joined(separator: newline)
+    }
+
     /// The file written on first launch: every setting spelled out with its default and a comment.
     static let template = """
         # komado settings. Edit freely; the app never overwrites this file.
@@ -106,6 +123,16 @@ public struct KomadoHome: Sendable {
         if !files.fileExists(atPath: configFile.path) {
             try Data(KomadoConfig.template.utf8).write(to: configFile, options: .withoutOverwriting)
         }
+    }
+
+    /// Points komado at another server; it connects there when it is opened again (D-082). A file
+    /// that exists but cannot be read is left as it is.
+    public func setServer(_ server: URL) throws {
+        try prepare()
+        guard let current = String(data: try Data(contentsOf: configFile), encoding: .utf8) else {
+            throw KomadoConfig.Failure.unreadable("not UTF-8 text")
+        }
+        try Data(KomadoConfig.settingServer(server, in: current).utf8).write(to: configFile, options: .atomic)
     }
 
     public func loadConfig() throws -> KomadoConfig {

@@ -210,10 +210,13 @@ private func json(_ data: Data) throws -> [String: Any] {
     let installed = Date(timeIntervalSince1970: 1_000_000)
     IntegrationSignals.recordHooks(on: true, at: installed, in: defaults)
     #expect(!IntegrationSignals.hooksNotRunning(in: defaults))
-    // komado's tools are used a while later, but no hook has run.
+    // A session opened before the hooks uses komado's tools: not yet a sign.
     IntegrationSignals.recordCall(method: "ask", at: installed + 3600, in: defaults)
+    #expect(!IntegrationSignals.hooksNotRunning(in: defaults))
+    // A day later the tools are still used and no hook has run.
+    IntegrationSignals.recordCall(method: "ask", at: installed + 25 * 3600, in: defaults)
     #expect(IntegrationSignals.hooksNotRunning(in: defaults))
-    IntegrationSignals.recordCall(method: "undelivered", at: installed + 3700, in: defaults)
+    IntegrationSignals.recordCall(method: "undelivered", at: installed + 26 * 3600, in: defaults)
     #expect(!IntegrationSignals.hooksNotRunning(in: defaults))
     // Turned on again: the hooks have to show they run once more.
     IntegrationSignals.recordHooks(on: true, at: installed + 7200, in: defaults)

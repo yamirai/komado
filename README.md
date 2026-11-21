@@ -87,7 +87,7 @@ Set these managed preferences in the `dev.komado.app` domain:
 | `Server` | String | Your server's HTTPS URL. It replaces the user's setting, and the app hides **Change…** |
 | `HTMLNetwork` | String | `any`, `allowlist` or `none`: what one-page HTML samples may load. The stricter of this and the user's setting applies |
 | `HTMLAllowlist` | Array of strings | Domains for `allowlist` |
-| `ClaudeIntegration` | Array of strings | Parts turned on when a user connects Claude Code: `mcp`, `skill`, `guidance`, `hooks` |
+| `ClaudeIntegration` | Array of strings | Exactly the parts connecting Claude Code turns on: `mcp`, `skill`, `guidance`, `hooks`. Without it, connecting turns on `hooks` and `mcp` |
 
 ## Organizations with zero data retention
 
@@ -111,7 +111,7 @@ choose. For an organization that uses Claude Code with zero data retention:
   ```
 
   Put `mcpServers` and `hooks` where your Claude Code version reads managed MCP servers and managed
-  settings. Set `ClaudeIntegration` in the MDM profile to the remaining parts, such as `skill` and
+  settings. Set `ClaudeIntegration` in the MDM profile to only the other parts, such as `skill` and
   `guidance`, so connecting in the app does not add a second copy.
 - **When background sessions are turned off**, the side window cannot start. People decide in the
   komado app, which needs no Claude session. A Claude session the user works in can still read the

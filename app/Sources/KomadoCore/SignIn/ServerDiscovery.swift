@@ -4,9 +4,9 @@ import Foundation
 /// What a custom server says about itself at /.well-known/komado, and the sign-in its OIDC
 /// provider offers (spec 6.4, D-082).
 public struct ServerDiscovery: Equatable, Sendable {
-    /// The redirect URI the organization registers for komado with its provider.
-    public static let redirectURI = URL(string: "dev.komado.app:/oauth2redirect")!
     public static let callbackScheme = "dev.komado.app"
+    /// The redirect URI the organization registers for komado with its provider.
+    public static let redirectURI = OIDCAuthorization.redirectURI(scheme: callbackScheme)
     /// The API version this app speaks.
     static let apiVersion = "v1"
 
@@ -44,11 +44,16 @@ public struct ServerDiscovery: Equatable, Sendable {
     /// The provider's endpoints from its OpenID discovery document.
     public func signInConfiguration(load: @Sendable (URL) async throws -> Data = Self.load) async throws -> OIDCAuthorization.Configuration {
         struct Provider: Decodable {
+            let issuer: String
             let authorization_endpoint: URL
             let token_endpoint: URL
         }
+        // The document must name the issuer it was fetched for (OpenID Connect Discovery 4.3), so a
+        // server cannot send the sign-in somewhere else.
+        func trimmed(_ value: String) -> String { value.hasSuffix("/") ? String(value.dropLast()) : value }
         guard let data = try? await load(issuer.appending(path: ".well-known/openid-configuration")),
             let provider = try? JSONDecoder().decode(Provider.self, from: data),
+            trimmed(provider.issuer) == trimmed(issuer.absoluteString),
             provider.authorization_endpoint.scheme == "https", provider.token_endpoint.scheme == "https"
         else { throw Failure.noProvider }
         return OIDCAuthorization.Configuration(
@@ -76,30 +81,5 @@ public struct ServerDiscovery: Equatable, Sendable {
         case .unsupportedVersion: String(localized: "This server does not support this version of komado.")
         case .noProvider: String(localized: "The server's sign-in provider could not be read.")
         }
-    }
-}
-
-extension KomadoConfig {
-    /// The config file with `server` set: an existing top-level setting is replaced, otherwise it
-    /// goes before the first table, so every other line the user wrote stays.
-    public static func settingServer(_ server: URL, in text: String) -> String {
-        let line = "server = \"\(server.absoluteString)\""
-        var lines = text.components(separatedBy: "\n")
-        let firstTable = lines.firstIndex { $0.trimmingCharacters(in: .whitespaces).hasPrefix("[") } ?? lines.count
-        if let existing = lines[..<firstTable].firstIndex(where: { $0.range(of: #"^\s*server\s*="#, options: .regularExpression) != nil }) {
-            lines[existing] = line
-        } else {
-            lines.insert(line, at: firstTable == lines.count && lines.last == "" ? lines.count - 1 : firstTable)
-        }
-        return lines.joined(separator: "\n")
-    }
-}
-
-extension KomadoHome {
-    /// Points komado at another server; it connects there when it is opened again (D-082).
-    public func setServer(_ server: URL) throws {
-        try prepare()
-        let current = (try? String(contentsOf: configFile, encoding: .utf8)) ?? ""
-        try Data(KomadoConfig.settingServer(server, in: current).utf8).write(to: configFile, options: .atomic)
     }
 }

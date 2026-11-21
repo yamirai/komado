@@ -100,13 +100,13 @@ private struct ServerNotice: View {
         HStack {
             Text("Server: \(server.host() ?? server.absoluteString)").font(.caption)
             // A server set by the organization's profile is not the user's to change (D-083).
-            if ManagedSettings.read().server == nil {
+            if ManagedSettings.current.server == nil {
                 Button("Change…") { changing = true }.buttonStyle(.link).font(.caption)
             }
         }
         .sheet(isPresented: $changing) { changeSheet }
         if KomadoConfig.isSampleServer(server) {
-            Text("komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and set `server` in ~/.komado/config.toml.")
+            Text("komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and connect to it with Change….")
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -121,15 +121,20 @@ private struct ServerNotice: View {
             Text("Change server").font(.headline)
             Text("Your organization's komado server. Data from each server is kept apart.").font(.caption)
             TextField("https://komado.example.com", text: $address)
+            if let message {
+                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+            }
             HStack {
                 Button("Use komado.dev") { Task { await save(KomadoConfig.defaultServer, check: false) } }
+                    .disabled(checking)
                 Spacer()
                 Button("Cancel") { changing = false }.keyboardShortcut(.cancelAction)
                 Button("Check and save") {
-                    Task {
-                        guard let url = URL(string: address.trimmingCharacters(in: .whitespaces)) else { return }
-                        await save(url, check: true)
+                    guard let url = URL(string: address.trimmingCharacters(in: .whitespaces)) else {
+                        message = ServerDiscovery.describe(.notHTTPS)
+                        return
                     }
+                    Task { await save(url, check: true) }
                 }
                 .keyboardShortcut(.defaultAction)
                 .disabled(checking)
@@ -143,6 +148,7 @@ private struct ServerNotice: View {
     private func save(_ url: URL, check: Bool) async {
         checking = true
         defer { checking = false }
+        message = nil
         if check {
             do {
                 _ = try await ServerDiscovery.fetch(server: url)

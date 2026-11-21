@@ -31,7 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             )
         }
         // The organization's profile wins over config.toml where it sets something (D-083).
-        config = ManagedSettings.read().applied(to: config)
+        config = ManagedSettings.current.applied(to: config)
         account = AccountModel(serverURL: config.server, htmlNetwork: config.htmlNetwork, configProblem: problem)
         connections = ConnectionsModel(account: account)
         inbox = InboxModel(account: account)

@@ -159,36 +159,6 @@
         }
       }
     },
-    "1. Add this entry under the Stop and UserPromptSubmit hooks in %@ (the current file is kept as settings.json.komado-backup):": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1. %@ の Stop と UserPromptSubmit の hooks に、次の項目を足します（今のファイルは settings.json.komado-backup として残します）："
-          }
-        }
-      }
-    },
-    "2. Register the MCP server:": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2. MCP サーバを登録します："
-          }
-        }
-      }
-    },
-    "3. As your organization set, also turn on: %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3. 組織の設定により、次も入れます：%@"
-          }
-        }
-      }
-    },
     "A Claude Code session in ~/.komado checks the questions sent to you every ten minutes and sums each up in one line. It can only read; it answers only when you tell it to, and Claude Code asks you first.": {
       "localizations": {
         "ja": {
@@ -229,6 +199,16 @@
         }
       }
     },
+    "Add this entry under the Stop and UserPromptSubmit hooks in %@ (the current file is kept as settings.json.komado-backup):": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ の Stop と UserPromptSubmit の hooks に、次の項目を足します（今のファイルは settings.json.komado-backup として残します）："
+          }
+        }
+      }
+    },
     "Added%@: %@": {
       "localizations": {
         "ja": {
@@ -245,6 +225,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "同意して続ける"
+          }
+        }
+      }
+    },
+    "Also turn on: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あわせて入れるもの：%@"
           }
         }
       }
@@ -595,6 +585,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code は komado のツールを使っていますが hooks を実行していないため、回答がセッションに自動で届きません。Claude Code の管理設定が hooks を止めていないか確かめてください。"
+          }
+        }
+      }
+    },
+    "Claude Code was not found, so run this in a terminal: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code が見つからなかったので、ターミナルで次を実行してください：%@"
           }
         }
       }
@@ -1459,6 +1459,16 @@
         }
       }
     },
+    "Register the MCP server:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP サーバを登録します："
+          }
+        }
+      }
+    },
     "Reminds Claude to use the komado skill for decisions.": {
       "localizations": {
         "ja": {
@@ -1825,16 +1835,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "~/.komado のファイルを書き込めませんでした。"
-          }
-        }
-      }
-    },
-    "The hooks are installed. Claude Code was not found, so run this in a terminal: %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hooks を入れました。Claude Code が見つからなかったので、ターミナルで次を実行してください：%@"
           }
         }
       }
@@ -2539,6 +2539,16 @@
         }
       }
     },
+    "Your organization chose these parts.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "入れる項目は組織が決めています。"
+          }
+        }
+      }
+    },
     "Your organization's komado server. Data from each server is kept apart.": {
       "localizations": {
         "ja": {
@@ -2667,12 +2677,12 @@
         }
       }
     },
-    "komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and set `server` in ~/.komado/config.toml.": {
+    "komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and connect to it with Change….": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado.dev は無料の動作サンプルです。投稿は 90 日以内に削除され、動作の保証はありません。チームで使うときは自分のサーバを立て、~/.komado/config.toml の `server` に設定してください。"
+            "value": "komado.dev は無料の試用サービスです。投稿は 90 日以内に削除され、稼働の保証もありません。チームで使うときは自前のサーバを立て、「変更…」から接続してください。"
           }
         }
       }

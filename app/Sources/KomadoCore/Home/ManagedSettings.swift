@@ -14,6 +14,9 @@ public struct ManagedSettings: Equatable, Sendable {
         self.integration = integration
     }
 
+    /// The profile's settings as of launch; komado applies them once, when it starts.
+    public static let current = read()
+
     /// The managed values, read only when macOS reports them as set by a profile, so the user's own
     /// defaults never pose as the organization's. A value of the wrong shape is ignored.
     public static func read(_ defaults: UserDefaults = .standard) -> ManagedSettings {
@@ -45,7 +48,7 @@ public struct ManagedSettings: Equatable, Sendable {
         return config
     }
 
-    static func stricter(_ a: HTMLNetwork, _ b: HTMLNetwork) -> HTMLNetwork {
+    private static func stricter(_ a: HTMLNetwork, _ b: HTMLNetwork) -> HTMLNetwork {
         switch (a, b) {
         case (.none, _), (_, .none): .none
         case (.any, let other), (let other, .any): other

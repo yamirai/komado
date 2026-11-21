@@ -143,26 +143,23 @@ final class AccountModel {
             let discovery = try await ServerDiscovery.fetch(server: serverURL)
             return (try await discovery.signInConfiguration(), ServerDiscovery.callbackScheme)
         }
-        guard !googleClientID.isEmpty else { throw Self.noGoogleClient }
         // A Google native-app client redirects to its reversed client ID.
         let scheme = googleClientID.split(separator: ".").reversed().joined(separator: ".")
-        return (.google(clientID: googleClientID, redirectURI: URL(string: "\(scheme):/oauth2redirect")!), scheme)
+        return (.google(clientID: googleClientID, redirectURI: OIDCAuthorization.redirectURI(scheme: scheme)), scheme)
     }
-
-    private struct NoGoogleClient: Error {}
-    private static let noGoogleClient = NoGoogleClient()
 
     func signIn(with webAuthentication: WebAuthenticationSession) async {
         errorMessage = nil
+        if KomadoConfig.isSampleServer(serverURL), googleClientID.isEmpty {
+            errorMessage = String(localized: "This build has no Google sign-in configured.")
+            return
+        }
         let configuration: OIDCAuthorization.Configuration
         let scheme: String
         do {
             (configuration, scheme) = try await signInConfiguration()
-        } catch let failure as ServerDiscovery.Failure {
-            errorMessage = ServerDiscovery.describe(failure)
-            return
         } catch {
-            errorMessage = String(localized: "This build has no Google sign-in configured.")
+            errorMessage = ServerDiscovery.describe(error as? ServerDiscovery.Failure ?? .unreachable)
             return
         }
         let authorization = OIDCAuthorization(configuration: configuration)

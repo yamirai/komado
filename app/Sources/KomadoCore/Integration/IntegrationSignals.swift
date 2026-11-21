@@ -10,8 +10,9 @@ public enum IntegrationSignals {
     static let lastToolCallKey = "integrationLastToolCall"
     /// Bridge methods only komado-hook calls.
     static let hookMethods: Set<String> = ["undelivered", "delivered"]
-    /// How long tool use goes on without a hook run before the hooks count as not running.
-    static let grace: TimeInterval = 10 * 60
+    /// How long tool use goes on without a hook run before the hooks count as not running; long
+    /// enough that sessions opened before the hooks, which never load them, have ended.
+    static let grace: TimeInterval = 24 * 3600
 
     public static func recordCall(method: String, at date: Date, in defaults: UserDefaults = .standard) {
         defaults.set(date, forKey: hookMethods.contains(method) ? lastHookCallKey : lastToolCallKey)
