@@ -136,3 +136,14 @@ private func waitFor(_ condition: () -> Bool) async throws {
     await queue.undo("q")
     #expect(try store.load().isEmpty)
 }
+
+@Test func explainsWhyAnAnswerWasRefused() {
+    let first = AnswerRefusal(code: "already_decided", detail: "@sato has already decided")
+    #expect(first == .alreadyDecided(by: "@sato"))
+    #expect(first.message == "@sato has already decided this question.")
+    #expect(AnswerRefusal(code: "already_decided", detail: "Already decided") == .alreadyDecided(by: nil))
+    #expect(AnswerRefusal(code: "version_conflict", detail: nil) == .changed)
+    #expect(AnswerRefusal(code: "cancelled", detail: nil) == .cancelled)
+    #expect(AnswerRefusal(code: "forwarded", detail: nil) == .forwarded)
+    #expect(AnswerRefusal(code: nil, detail: nil) == .other)
+}

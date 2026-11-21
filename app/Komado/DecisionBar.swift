@@ -27,12 +27,25 @@ struct DecisionBar: View {
     }
 }
 
-/// "Decided on …. Undo", shown while the last answer waits to be sent.
+/// "Decided on …. Undo", shown while the last answer waits to be sent; or why the server refused
+/// the last answer (spec 4).
 struct UndoBanner: View {
     let model: InboxModel
 
     var body: some View {
-        if let submitted = model.submitted {
+        if let refused = model.refusal {
+            HStack {
+                Image(systemName: "exclamationmark.triangle")
+                Text(refused.refusal.message)
+                Spacer()
+                if refused.refusal == .changed {
+                    Button("Open the question") { model.openRefused() }
+                }
+                Button("OK") { model.dismissRefusal() }
+            }
+            .padding(8)
+            .background(.orange.opacity(0.2))
+        } else if let submitted = model.submitted {
             HStack {
                 Text(submitted.label)
                 Spacer()

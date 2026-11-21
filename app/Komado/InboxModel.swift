@@ -106,7 +106,19 @@ final class InboxModel {
         incomingRequests = await account.store.connections().count { $0.state == .incoming }
     }
 
-    var refusal: (draft: AnswerDraft, outcome: AnswerQueue.Outcome)? { account.refusedAnswer }
+    var refusal: (draft: AnswerDraft, refusal: AnswerRefusal)? { account.refusedAnswer }
+
+    func dismissRefusal() {
+        account.refusedAnswer = nil
+    }
+
+    /// Opens the question an answer was refused for, to look at it again.
+    func openRefused() {
+        guard let refused = account.refusedAnswer else { return }
+        account.refusedAnswer = nil
+        section = .toYou
+        selection = refused.draft.questionID
+    }
 
     func draft(for open: OpenCard) -> AnswerDraft? {
         guard let version = open.answerableVersion else { return nil }
