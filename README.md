@@ -65,7 +65,8 @@ instead of building.
 | `PUBLIC_ORIGIN` | The HTTPS address the app uses, when the server runs behind a proxy |
 | `DATABASE_URL` | PostgreSQL connection string. Without it, the server uses SQLite at `SQLITE_PATH` |
 | `SQLITE_PATH` | SQLite file. Defaults to `/data/komado.db` in the image |
-| `ASSET_DIR` | Where uploaded images and HTML are kept. Defaults to `/data/assets` in the image |
+| `ASSET_DIR` | Where uploaded images and HTML are kept when `S3_BUCKET` is not set. Defaults to `/data/assets` in the image |
+| `S3_BUCKET` | Keeps images and HTML in this S3-compatible bucket instead, so several containers can share them. Needs `S3_ENDPOINT` (such as `https://s3.eu-west-1.amazonaws.com`), `S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY`; the server uses path-style URLs |
 | `SIGN_IN_DOMAINS` | Comma-separated email domains allowed to sign in. Empty allows every account of the provider |
 | `RETENTION_DAYS` | Days a question is kept after its last change; older questions, their files and older sync events are deleted once a day. Without it, they are kept without limit |
 | `LIMIT_<NAME>` | Send-rate limits, such as `LIMIT_QUESTIONS_PER_HOUR` |

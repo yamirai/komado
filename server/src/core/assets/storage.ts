@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 
-/** Where uploaded images and HTML are kept: R2 on Workers, the filesystem on Node.js (D-065). */
+/** Where uploaded images and HTML are kept: R2 on Workers, S3-compatible storage or the filesystem on Node.js (D-090). */
 export interface AssetStorage {
   put(key: string, data: Uint8Array): Promise<void>;
   get(key: string): Promise<ArrayBuffer | undefined>;

@@ -3,7 +3,7 @@ import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import type { AssetStorage } from "../core/assets/storage";
 
-/** Files under `root`; for a Node.js server until S3-compatible storage is configurable (D-065). */
+/** Files under `root`, for a Node.js server without an S3 bucket (D-090). */
 export function fileStorage(root: string): AssetStorage {
   const path = (key: string) => join(root, key);
   return {

@@ -211,7 +211,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 |---|---|---|
 | API | Cloudflare Workers | Node.js のコンテナ（Cloud Run、Docker Compose など） |
 | データベース | D1（SQLite） | PostgreSQL、または SQLite |
-| 画像と HTML | R2 | S3 互換ストレージ |
+| 画像と HTML | R2 | `S3_BUCKET` を設定すれば S3 互換ストレージ、しなければ `ASSET_DIR` の下のファイル（コンテナ 1 台のとき） |
 | ログイン | Google ログイン（OIDC） | 組織が設定した OIDC |
 
 - komado.dev では、サイト（LP、利用規約、プライバシーポリシー、ダウンロード）を `komado.dev` で、API を `app.komado.dev` で提供する。

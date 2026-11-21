@@ -211,7 +211,7 @@ Note: keep the label "Save"
 |---|---|---|
 | API | Cloudflare Workers | Node.js container (Cloud Run, Docker Compose and so on) |
 | Database | D1 (SQLite) | PostgreSQL or SQLite |
-| Images and HTML | R2 | S3-compatible storage |
+| Images and HTML | R2 | S3-compatible storage when `S3_BUCKET` is set, otherwise files under `ASSET_DIR` (one container only) |
 | Sign-in | Google sign-in (OIDC) | OIDC configured by the organization |
 
 - On komado.dev, the site (landing page, terms, privacy policy, downloads) is served from `komado.dev` and the API from `app.komado.dev`.
