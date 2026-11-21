@@ -2,8 +2,8 @@
 import Foundation
 
 /// Starts the side window (spec 8.5): a background Claude Code session named komado in ~/.komado,
-/// with komado's MCP server as its only one. /loop is not passed at startup; the user types it, so
-/// nothing is ever typed into a session by the app (spec 9).
+/// with komado's MCP server as its only one. The fixed /loop 10m is its startup prompt, the only text
+/// the app ever passes to a session (D-086, spec 9).
 public struct SideWindowLauncher: Sendable {
     public static let sessionName = "komado"
     public static let loopCommand = "/loop 10m"
@@ -17,9 +17,10 @@ public struct SideWindowLauncher: Sendable {
     }
 
     /// Arguments to `claude`, starting the side window or continuing a stopped one with its
-    /// conversation; other MCP servers the user set up stay out of it.
+    /// conversation; other MCP servers the user set up stay out of it. The prompt follows `--` so it
+    /// is never read as an option's value.
     public func arguments(resuming: Bool) -> [String] {
-        ["--bg", resuming ? "--resume" : "--name", Self.sessionName, "--strict-mcp-config", "--mcp-config", mcpConfig]
+        ["--bg", resuming ? "--resume" : "--name", Self.sessionName, "--strict-mcp-config", "--mcp-config", mcpConfig, "--", Self.loopCommand]
     }
 
     var mcpConfig: String {

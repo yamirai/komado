@@ -377,7 +377,7 @@ Added to make the design document work:
 - Read `claude agents --json` periodically and show the state (working, waiting for input, waiting for confirmation). If a `sessionId` matches a question's session ID, show "Open this session".
   - The output is a JSON array with one object per session: `kind` (`background` or `interactive`), `sessionId`, `name`, `cwd` and `startedAt`. A background session also has `id`, which `claude attach` takes, and `state`; an interactive one has `pid` and `status`. The state is `busy` (working), `idle` (waiting for input) or `blocked` (waiting for confirmation). Show any other value as it is, and keep a session without `sessionId`.
 - Only background sessions can be opened.
-- The app only relays the user's keystrokes; komado never types text itself.
+- The app only relays the user's keystrokes; komado never types text itself. The only text it passes to a session is the fixed `/loop 10m` when it starts the side window (8.5).
 - Find the location of `claude` through the login shell before running it.
 - Do not read `~/.claude/jobs/` directly.
 
@@ -495,7 +495,7 @@ When a design or spec decision is needed, do not decide on your own; use the kom
 ### 8.5 Side window
 
 - Start: `claude --bg --name komado` with `~/.komado` as the working directory. Open it inside the app.
-- Checking for new items: `/loop 10m`. The interval is fixed. Do not make `/loop` the first input.
+- Checking for new items: `/loop 10m`. The interval is fixed. The app passes it as the startup prompt (`claude --bg … -- "/loop 10m"`), also when continuing with `claude --resume`. When the side window still runs but `/loop` has ended, the app puts `/loop 10m` on the clipboard for the user to paste.
 - `settings.json`: limit the available tools to komado's MCP tools and reading. Deny editing, Bash, and reading `config.toml` and `cache.db`. Put an ask rule on `komado_answer`.
 
 loop.md:
@@ -513,7 +513,7 @@ Handling `/loop` expiry (7 days):
 1. Record calls to `komado_inbox` as a sign of life. If it is not called for 20 minutes, treat the side window as stopped. Also check with `claude agents --json`.
 2. Estimate the expiry as 7 days after the side window was opened.
 3. Notify one day before the expiry and when it stops, and show it in the menu bar too.
-4. "Reopen the side window" opens the side window inside the app (restarting it with `claude --resume` if it stopped) and starts `/loop 10m`.
+4. "Reopen the side window" opens the side window inside the app. If it stopped, it is restarted with `claude --resume` and `/loop 10m` as the startup prompt; if it still runs, `/loop 10m` goes on the clipboard.
 
 ### 8.6 Answering from a session
 
@@ -540,7 +540,7 @@ Four layers against sending by mistake:
 | Claude answers without the user's consent | Request, confirmation screen, 10-second undo window, notification | Check that the ask rule is in place |
 | Impersonation | Google sign-in. The decision log records the user the server verified | API tests |
 | Another process on the same Mac operates it | Socket mode 0600 and code signature checks | Connections from unsigned processes are rejected |
-| The app types text into a Claude session | The terminal only relays keystrokes | Code review confirms there is no path for automatic input |
+| The app types text into a Claude session | The terminal only relays keystrokes. The only text passed is the fixed `/loop 10m` at the side window's start | Code review and a test confirm there is no other path for automatic input |
 | Secrets get mixed in | Forbidden by the skill; detected and rejected by the server | Tests with known formats |
 | Malicious images, HTML or links | Format and size checks, disposable WKWebView, link destination confirmation | Tests for each restriction in 7.4 |
 | Mass sending of questions | Send-rate limits, merging identical content | Tests for the limits |
@@ -576,7 +576,6 @@ Aggregate from the server's data in a form that does not identify individuals. N
 ### Open items
 
 - Whether komado.dev can be treated as exempt from the telecommunications business notification (confirm with the Regional Bureau of Telecommunications)
-- Whether `/loop 10m` can be passed at startup to a side window started with `claude --bg`. If not, guide the user through the clipboard
 - Behavior when the same session is attached from the app and a terminal at the same time
 - The [provision period] and [effective date] of the terms of use, and review by a lawyer
 

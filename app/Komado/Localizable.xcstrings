@@ -2029,6 +2029,16 @@
         }
       }
     },
+    "The side window is open and watching for new questions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小窓を開きました。新着の質問の見守りを始めます。"
+          }
+        }
+      }
+    },
     "The side window is open. Paste %@, which is on the clipboard, into it to start watching.": {
       "localizations": {
         "ja": {

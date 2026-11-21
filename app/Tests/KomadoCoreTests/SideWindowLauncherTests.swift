@@ -18,8 +18,9 @@ import Testing
     #expect(Array(arguments.prefix(4)) == ["--bg", "--name", "komado", "--strict-mcp-config"])
     let config = try JSONSerialization.jsonObject(with: Data(arguments[5].utf8)) as? [String: [String: [String: String]]]
     #expect(config?["mcpServers"]?["komado"]?["command"] == "/Applications/Komado.app/Contents/MacOS/komado-mcp")
-    // /loop is left for the user to type.
-    #expect(!arguments.contains { $0.contains("/loop") })
+    // The fixed /loop 10m is the startup prompt and the only text passed (D-086).
+    #expect(Array(arguments.suffix(2)) == ["--", "/loop 10m"])
+    #expect(arguments.filter { $0.contains("/loop") } == ["/loop 10m"])
     #expect(FileManager.default.fileExists(atPath: home.root.appending(path: ".claude/settings.json").path))
     #expect(throws: ClaudeIntegration.Failure.self) { try launcher.open(defaults: defaults) { _, _ in (1, "no") } }
     var resumed: [String] = []
@@ -28,4 +29,5 @@ import Testing
         return (0, "")
     }
     #expect(Array(resumed.prefix(3)) == ["--bg", "--resume", "komado"])
+    #expect(Array(resumed.suffix(2)) == ["--", "/loop 10m"])
 }

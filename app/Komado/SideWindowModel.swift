@@ -50,8 +50,8 @@ final class SideWindowModel {
     /// Whether `claude agents --json` listed the side window at the last check; nil when unknown.
     private var listed: Bool?
 
-    /// Opens the side window, or reopens it: a stopped one is continued with its conversation, and
-    /// a running one only needs /loop again (spec 8.5).
+    /// Opens the side window, or reopens it: a new or continued one starts /loop itself, and a
+    /// running one only needs /loop again, which the user pastes (spec 8.5, D-086).
     func open() async {
         message = nil
         guard let claude = ClaudeIntegration.claudeExecutable() else {
@@ -75,12 +75,16 @@ final class SideWindowModel {
             let now = Date()
             SideWindowWatch.recordOpened(at: now)
             state = .running(expires: now + SideWindowWatch.lifetime)
-            // The user types /loop; the app only puts it on the clipboard.
-            NSPasteboard.general.clearContents()
-            NSPasteboard.general.setString(SideWindowLauncher.loopCommand, forType: .string)
-            message = String(
-                localized: "The side window is open. Paste \(SideWindowLauncher.loopCommand), which is on the clipboard, into it to start watching."
-            )
+            if needsSession {
+                message = String(localized: "The side window is open and watching for new questions.")
+            } else {
+                // A running session takes no startup prompt, and the app never types into it.
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(SideWindowLauncher.loopCommand, forType: .string)
+                message = String(
+                    localized: "The side window is open. Paste \(SideWindowLauncher.loopCommand), which is on the clipboard, into it to start watching."
+                )
+            }
             attachRequest += 1
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
