@@ -7,6 +7,7 @@ import { emitToParties } from "./events";
 import { newId } from "./ids";
 import { ProblemError, questionNotFound } from "./problem";
 import type { Database, QuestionTable } from "./schema";
+import { decisionsFor, questionsFor } from "./scope";
 import { loadSummaries } from "./users";
 
 type QuestionCard = Schemas["QuestionCard"];
@@ -62,17 +63,6 @@ function canonical(value: unknown): unknown {
 /** Stable across key order, so identical cards hash alike (used to merge duplicates, spec 6.7). */
 export function hashCard(card: QuestionCard): Promise<string> {
   return hashToken(JSON.stringify(canonical(card)));
-}
-
-/** Limits a query on `questions` (aliased `q`) to the questions `userId` is a party to (spec 6.5, D-064). */
-export function isPartyOf(userId: string) {
-  return ({ exists, selectFrom }: ExpressionBuilder<Database & { q: QuestionTable }, "q">) =>
-    exists(
-      selectFrom("question_parties as p")
-        .select("p.user_id")
-        .whereRef("p.question_id", "=", "q.id")
-        .where("p.user_id", "=", userId),
-    );
 }
 
 async function checkAssets(
@@ -214,12 +204,7 @@ export async function loadQuestion(
   viewerId: string,
 ): Promise<Question> {
   const [row, parties] = await Promise.all([
-    db
-      .selectFrom("questions as q")
-      .selectAll()
-      .where("q.id", "=", id)
-      .where(isPartyOf(viewerId))
-      .executeTakeFirst(),
+    questionsFor(db, viewerId).selectAll().where("q.id", "=", id).executeTakeFirst(),
     db
       .selectFrom("question_parties")
       .select(["user_id", "role", "position"])
@@ -262,15 +247,15 @@ export async function loadQuestion(
   };
 }
 
-/** The recorded decision on a question, if any; callers check that the viewer is a party. */
+/** The recorded decision on a question, if any, for a party of it. */
 export async function loadDecision(
   db: Kysely<Database>,
   questionId: string,
+  viewerId: string,
 ): Promise<Schemas["Decision"] | undefined> {
-  const row = await db
-    .selectFrom("decisions")
+  const row = await decisionsFor(db, viewerId)
     .selectAll()
-    .where("question_id", "=", questionId)
+    .where("d.question_id", "=", questionId)
     .executeTakeFirst();
   if (!row) return undefined;
   const decidedBy =
@@ -303,7 +288,7 @@ export async function loadQuestionDetail(
       .select(["id", "title"])
       .where("id", "=", question.threadId)
       .executeTakeFirstOrThrow(),
-    loadDecision(db, id),
+    loadDecision(db, id, viewerId),
   ]);
   return { question, thread, replies: [], ...(decision ? { decision } : {}) };
 }

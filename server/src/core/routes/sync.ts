@@ -61,9 +61,7 @@ export function syncRoutes(deps: AppDeps) {
           break;
         }
         case "decision": {
-          // Seen only while still a party; loadQuestion answers 404 otherwise.
-          const visible = await orUndefined(loadQuestion(db, id, me));
-          const decision = visible && (await loadDecision(db, id));
+          const decision = await loadDecision(db, id, me);
           if (decision) events.push({ type, at, decision });
           break;
         }

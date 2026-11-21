@@ -9,7 +9,7 @@ import { sha256Hex } from "../hash";
 import { newId } from "../ids";
 import { ProblemError } from "../problem";
 import type { AssetTable } from "../schema";
-import { isPartyOf } from "../questions";
+import { assetsFor } from "../scope";
 import { readBody } from "../validate";
 
 type AssetRef = Schemas["AssetRef"];
@@ -152,23 +152,10 @@ export function assetRoutes(deps: AppDeps) {
     .get("/:id", async (c) => {
       const me = c.var.user.id;
       // The owner, or a party to the question the file belongs to (spec 6.4, 6.5).
-      const asset = await db
-        .selectFrom("assets")
-        .select(["id", "kind", "media_type", "size", "sha256"])
-        .where("id", "=", c.req.param("id"))
-        .where("uploaded", "=", 1)
-        .where((eb) =>
-          eb.or([
-            eb("owner_id", "=", me),
-            eb.exists(
-              eb
-                .selectFrom("questions as q")
-                .select("q.id")
-                .whereRef("q.id", "=", "assets.question_id")
-                .where(isPartyOf(me)),
-            ),
-          ]),
-        )
+      const asset = await assetsFor(db, me)
+        .select(["a.id", "a.kind", "a.media_type", "a.size", "a.sha256"])
+        .where("a.id", "=", c.req.param("id"))
+        .where("a.uploaded", "=", 1)
         .executeTakeFirst();
       if (!asset) throw assetNotFound();
       const expires = expiresAt(clock());

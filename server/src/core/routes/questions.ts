@@ -32,7 +32,7 @@ export function questionRoutes(deps: AppDeps) {
       const body = await readBody(c, validateAnswerRequest);
       const id = c.req.param("id");
       await answerQuestion(db, id, c.var.user.id, body, clock().toISOString());
-      return c.json(await loadDecision(db, id));
+      return c.json(await loadDecision(db, id, c.var.user.id));
     })
     .post("/:id/cancel", async (c) => {
       const { version } = await readBody(c, validateCancelRequest);
