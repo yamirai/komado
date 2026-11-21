@@ -7,12 +7,37 @@ import SwiftUI
 struct DecisionBar: View {
     @Bindable var model: InboxModel
     let open: InboxModel.OpenCard
+    /// The bar shows a clarification request in place of the decision while this is on.
+    @State private var askingForClarification = false
 
     var body: some View {
+        if askingForClarification {
+            VStack(alignment: .leading, spacing: 8) {
+                ReplyComposer(
+                    model: model,
+                    questionID: open.questionID,
+                    prompt: "What do you need to know to decide?",
+                    sendLabel: "Ask for clarification"
+                ) { askingForClarification = false }
+                Button("Back to deciding") { askingForClarification = false }
+                    .buttonStyle(.link)
+            }
+            .padding(12)
+            .background(.bar)
+        } else {
+            decisionBody
+        }
+    }
+
+    private var decisionBody: some View {
         VStack(alignment: .leading, spacing: 8) {
             TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $model.note, axis: .vertical)
                 .lineLimit(1...4)
             HStack {
+                // Only an open question can be put on hold for a clarification (spec 4).
+                if open.state == .open {
+                    Button("Ask for clarification…") { askingForClarification = true }
+                }
                 Spacer()
                 Button(AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)) {
                     Task { await model.decide(open) }

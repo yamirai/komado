@@ -71,6 +71,20 @@ public struct QuestionsService: Sendable {
         }
     }
 
+    /// A clarification request from the recipient or a supplement from the asker (spec 4); the
+    /// server tells which from who sends it.
+    public func reply(to question: Question, body: String) async throws -> Components.Schemas.Reply {
+        let body = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch try await client.questionsReply(path: .init(id: question.id), body: .json(.init(version: question.version, body: body))) {
+        case .created(let created): return try created.body.json
+        case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
+        case .unprocessableContent(let invalid): throw Failure.refused(AnswerRefusal(try? invalid.body.applicationProblemJson))
+        case .notFound, .forbidden: throw Failure.gone
+        case .unauthorized: throw KomadoSession.Failure.signedOut
+        default: throw Failure.failed
+        }
+    }
+
     public func cancel(_ question: Question) async throws {
         switch try await client.questionsCancel(path: .init(id: question.id), body: .json(.init(version: question.version))) {
         case .ok: return

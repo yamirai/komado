@@ -35,6 +35,14 @@ struct OwnQuestionPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 160)
+            if question.state == .clarifying {
+                ReplyComposer(
+                    model: model,
+                    questionID: question.id,
+                    prompt: "Answer the clarification request",
+                    sendLabel: "Send supplement"
+                )
+            }
             if let message {
                 Text(message).foregroundStyle(.red)
             }

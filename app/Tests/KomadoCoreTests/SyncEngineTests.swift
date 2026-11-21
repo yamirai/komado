@@ -84,3 +84,21 @@ private let question = """
     try await Task.sleep(for: .milliseconds(50))
     #expect(reports.value == [true])
 }
+
+private func replyEvent(_ id: String, minute: Int) -> String {
+    #"{"type":"reply","at":"2026-11-21T00:0\#(minute):00Z","reply":{"id":"\#(id)","questionId":"qst_01J0000000000000000000000","kind":"clarification","author":{"userId":"usr_b","handle":"@b_user","displayName":"B","away":false},"body":"\#(id)","createdAt":"2026-11-21T00:0\#(minute):00Z"}}"#
+}
+
+@Test func keepsRepliesFromSyncInOrderAndDropsThemWithTheirQuestion() async throws {
+    let pages = Locked([
+        #"{"events":[\#(question),\#(replyEvent("rep_2", minute: 2)),\#(replyEvent("rep_1", minute: 1))],"cursor":"3","hasMore":false}"#,
+        #"{"events":[{"type":"question_deleted","at":"2026-11-21T00:05:00Z","questionId":"qst_01J0000000000000000000000"}],"cursor":"4","hasMore":false}"#,
+    ])
+    let paged = MockTransport { _, _ in (200, pages.withLock { $0.removeFirst() }) }
+    let store = MemoryLocalStore()
+    let engine = SyncEngine(session: signedInSession(paged), store: store, isForeground: { true })
+    try await engine.syncNow()
+    #expect(await store.replies(for: "qst_01J0000000000000000000000").map(\.id) == ["rep_1", "rep_2"])
+    try await engine.syncNow()
+    #expect(await store.replies(for: "qst_01J0000000000000000000000").isEmpty)
+}

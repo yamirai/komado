@@ -16,6 +16,7 @@ final class InboxModel {
         var answerableVersion: Int? = nil
         /// The user's own question, with its state, history and cancel.
         var ownQuestion: Question? = nil
+        var state: Components.Schemas.QuestionState? = nil
     }
 
     /// The answer just made, which can be undone until it is sent.
@@ -81,7 +82,8 @@ final class InboxModel {
                 card: question.card,
                 decidedOptionID: nil,
                 answerableVersion: waitingForMe ? Int(question.version) : nil,
-                ownQuestion: question.asker.userId == account.me?.userId ? question : nil
+                ownQuestion: question.asker.userId == account.me?.userId ? question : nil,
+                state: question.state
             )
         }
         if let decision = decisionsByID[selection] {
@@ -189,5 +191,30 @@ final class InboxModel {
         self.section = section
         selection = questionID
         revealRequest += 1
+    }
+
+    /// The clarification requests and supplements on a question, as synced.
+    func replies(for questionID: String) async -> [Components.Schemas.Reply] {
+        await account.store.replies(for: questionID)
+    }
+
+    /// Sends a clarification request (as the recipient) or a supplement (as the asker); nil when it
+    /// went through, otherwise why not.
+    func reply(to questionID: String, body: String) async -> String? {
+        guard let question = questionsByID[questionID] else { return String(localized: "This question is no longer there.") }
+        do {
+            _ = try await questions.reply(to: question, body: body)
+            account.syncSoon()
+            return nil
+        } catch QuestionsService.Failure.refused(let refusal) {
+            return refusal.message
+        } catch QuestionsService.Failure.gone {
+            return String(localized: "This question is no longer there.")
+        } catch where KomadoSession.requiresSignIn(error) {
+            await account.sessionExpired()
+            return nil
+        } catch {
+            return String(localized: "It could not be sent. Try again.")
+        }
     }
 }

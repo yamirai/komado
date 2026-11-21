@@ -209,6 +209,36 @@
         }
       }
     },
+    "Answer the clarification request": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き返しに答える"
+          }
+        }
+      }
+    },
+    "Ask for clarification": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き返す"
+          }
+        }
+      }
+    },
+    "Ask for clarification…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き返す…"
+          }
+        }
+      }
+    },
     "Asked for clarification%@: %@": {
       "localizations": {
         "ja": {
@@ -235,6 +265,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "離席を切り替えられませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "Back to deciding": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決める画面に戻る"
           }
         }
       }
@@ -355,6 +395,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "先に ID を決めてください。"
+          }
+        }
+      }
+    },
+    "Clarification from %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ からの聞き返し"
           }
         }
       }
@@ -699,6 +749,16 @@
         }
       }
     },
+    "It could not be sent. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送れませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
     "It has already been decided, so it can no longer be cancelled.": {
       "localizations": {
         "ja": {
@@ -1009,6 +1069,16 @@
         }
       }
     },
+    "Send supplement": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補足を送る"
+          }
+        }
+      }
+    },
     "Sent%@": {
       "localizations": {
         "ja": {
@@ -1065,6 +1135,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "問題が起きました。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "Supplement from %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ からの補足"
           }
         }
       }
@@ -1495,6 +1575,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado へようこそ"
+          }
+        }
+      }
+    },
+    "What do you need to know to decide?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決めるために何を知りたいですか？"
           }
         }
       }

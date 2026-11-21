@@ -99,6 +99,10 @@ struct InboxView: View {
                     .padding(24)
                     // A new card is a new view, so it takes the number keys as soon as it opens.
                     .id(open.questionID)
+                    if open.decidedOptionID == nil {
+                        ReplyList(model: model, questionID: open.questionID)
+                            .padding(.horizontal, 24)
+                    }
                 }
                 if open.answerableVersion != nil {
                     DecisionBar(model: model, open: open)

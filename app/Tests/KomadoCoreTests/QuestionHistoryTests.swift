@@ -55,3 +55,23 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     )
     #expect(QuestionHistory.entries(of: detail).map(\.step) == [.sent, .decided])
 }
+
+@Test func sendsAReplyWithTheQuestionsVersion() async throws {
+    let transport = MockTransport { _, _ in
+        (201, #"{"id":"rep_1","questionId":"q","kind":"clarification","author":{"userId":"sato","handle":"@sato","displayName":"Sato","away":false},"body":"Which screen?","createdAt":"2026-11-21T00:00:00Z"}"#)
+    }
+    let service = QuestionsService(client: signedInSession(transport).client)
+    let reply = try await service.reply(to: myQuestion(state: .open), body: "  Which screen?  ")
+    #expect(reply.kind == .clarification)
+    let sent = try #require(transport.sent.first?.body)
+    let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
+    #expect(body["version"] as? Int == 4)
+    #expect(body["body"] as? String == "Which screen?")
+
+    let refused = MockTransport { _, _ in
+        (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_decided","detail":"@sato has already decided"}"#)
+    }
+    await #expect(throws: QuestionsService.Failure.refused(.alreadyDecided(by: "@sato"))) {
+        _ = try await QuestionsService(client: signedInSession(refused).client).reply(to: myQuestion(state: .open), body: "x")
+    }
+}
