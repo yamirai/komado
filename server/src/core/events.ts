@@ -10,29 +10,44 @@ export type EventType =
   | "question_deleted"
   | "connection_removed";
 
+export interface EventRow {
+  userId: string;
+  type: EventType;
+  entityId: string;
+}
+
 /** D1 binds at most 100 values per statement; an event row binds four. */
 const ROWS_PER_INSERT = 20;
 
-/** Records a change for each user who may see it (spec 6.5). */
-export async function emit(
+/** Records changes, each for the one user who may see it (spec 6.5). */
+export async function emitRows(db: Kysely<Database>, rows: EventRow[], now: string): Promise<void> {
+  const values = rows.map((r) => ({
+    user_id: r.userId,
+    type: r.type,
+    entity_id: r.entityId,
+    created_at: now,
+  }));
+  for (let i = 0; i < values.length; i += ROWS_PER_INSERT) {
+    await db
+      .insertInto("events")
+      .values(values.slice(i, i + ROWS_PER_INSERT))
+      .execute();
+  }
+}
+
+/** Records one change for each of these users. */
+export function emit(
   db: Kysely<Database>,
   userIds: string[],
   type: EventType,
   entityId: string,
   now: string,
 ): Promise<void> {
-  const rows = [...new Set(userIds)].map((user_id) => ({
-    user_id,
-    type,
-    entity_id: entityId,
-    created_at: now,
-  }));
-  for (let i = 0; i < rows.length; i += ROWS_PER_INSERT) {
-    await db
-      .insertInto("events")
-      .values(rows.slice(i, i + ROWS_PER_INSERT))
-      .execute();
-  }
+  return emitRows(
+    db,
+    [...new Set(userIds)].map((userId) => ({ userId, type, entityId })),
+    now,
+  );
 }
 
 /** Records a change of a question (or its decision) for every party, in one statement. */

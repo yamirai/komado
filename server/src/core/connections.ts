@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { ExpressionBuilder, Kysely } from "kysely";
+import { type ExpressionBuilder, type Kysely, sql } from "kysely";
 import type { Schemas } from "./contract";
 import { isUniqueViolation } from "./db-errors";
 import { newId } from "./ids";
-import { emit } from "./events";
+import { emit, emitRows } from "./events";
 import { ProblemError } from "./problem";
 import type { Database } from "./schema";
 import { toUserSummary, type UserRow, userColumns } from "./users";
@@ -11,6 +11,46 @@ import { toUserSummary, type UserRow, userColumns } from "./users";
 /** One row per pair of users, whichever side started it. */
 export function pairKey(a: string, b: string): string {
   return [a, b].sort().join(":");
+}
+
+/** Limits a query on `connections` to the rows `userId` is one side of. */
+export function ofUser(userId: string) {
+  return (eb: ExpressionBuilder<Database, "connections">) =>
+    eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]);
+}
+
+/** The other side of a connection row. */
+export function otherParty(
+  row: { requester_id: string; addressee_id: string },
+  userId: string,
+): string {
+  return row.requester_id === userId ? row.addressee_id : row.requester_id;
+}
+
+/** Tells everyone `userId` is connected with (or has a request with) that their summary changed. */
+export async function emitToConnections(
+  db: Kysely<Database>,
+  userId: string,
+  now: string,
+): Promise<void> {
+  await db
+    .insertInto("events")
+    .columns(["user_id", "type", "entity_id", "created_at"])
+    .expression(
+      db
+        .selectFrom("connections")
+        .select([
+          sql<string>`case when requester_id = ${userId} then addressee_id else requester_id end`.as(
+            "user_id",
+          ),
+          sql<string>`${"connection"}`.as("type"),
+          "id as entity_id",
+          sql<string>`${now}`.as("created_at"),
+        ])
+        .where(ofUser(userId))
+        .where("state", "!=", "blocked"),
+    )
+    .execute();
 }
 
 const blocked = () => new ProblemError(403, "blocked", "You cannot connect with this user");
@@ -275,7 +315,7 @@ export async function removeConnection(
   const mayChange = (eb: ExpressionBuilder<Database, "connections">) =>
     eb.and([
       eb("id", "=", id),
-      eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]),
+      ofUser(userId)(eb),
       eb.or([eb("state", "!=", "blocked"), eb("blocked_by", "=", userId)]),
     ]);
   const pair = ["requester_id", "addressee_id"] as const;
@@ -288,12 +328,14 @@ export async function removeConnection(
         .executeTakeFirst()
     : await db.deleteFrom("connections").where(mayChange).returning(pair).executeTakeFirst();
   if (!row) throw new ProblemError(404, "connection_not_found", "No such connection");
-  const other = row.requester_id === userId ? row.addressee_id : row.requester_id;
+  const other = otherParty(row, userId);
   // The blocked side sees the connection disappear; the blocker sees it as blocked.
-  if (block) {
-    await emit(db, [userId], "connection", id, now);
-    await emit(db, [other], "connection_removed", id, now);
-  } else {
-    await emit(db, [userId, other], "connection_removed", id, now);
-  }
+  await emitRows(
+    db,
+    [
+      { userId, type: block ? "connection" : "connection_removed", entityId: id },
+      { userId: other, type: "connection_removed", entityId: id },
+    ],
+    now,
+  );
 }

@@ -2,7 +2,7 @@
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll } from "vitest";
 import { migrateToLatest } from "../../src/adapters/migrate";
-import { memoryStorage } from "../../src/core/assets/storage";
+import { type AssetStorage, memoryStorage } from "../../src/core/assets/storage";
 import { createApp } from "../../src/core/app";
 import type { IdTokenVerifier } from "../../src/core/auth/oidc";
 import type { Schemas } from "../../src/core/contract";
@@ -12,6 +12,7 @@ export type OpenDb = () => Kysely<Database>;
 
 export interface Harness {
   readonly db: Kysely<Database>;
+  readonly storage: AssetStorage;
   /** Signs in as a new or existing user and returns an access token. */
   signIn(subject: string): Promise<string>;
   /** Sends a JSON request; `token` adds the bearer header, a string `body` is sent as is. */
@@ -45,6 +46,7 @@ export function useHarness(
   let now = new Date("2026-11-21T00:00:00.000Z");
   let db: Kysely<Database>;
   let app: ReturnType<typeof createApp>;
+  const storage = memoryStorage();
 
   beforeAll(async () => {
     db = openDb();
@@ -53,7 +55,7 @@ export function useHarness(
       db,
       clock: () => now,
       verifyIdToken,
-      storage: memoryStorage(),
+      storage,
       assetSigningKey: "test-signing-key",
       ...(publicOrigin ? { publicOrigin } : {}),
     });
@@ -80,6 +82,7 @@ export function useHarness(
     get db() {
       return db;
     },
+    storage,
     call,
     request,
     async signIn(subject) {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Schemas } from "../../src/core/contract";
+import { sha256Hex } from "../../src/core/hash";
 import { type Harness, json } from "./harness";
 
 export interface Member {
@@ -33,4 +34,27 @@ export async function ask(
   card: Schemas["QuestionCard"],
 ): Promise<Schemas["Question"]> {
   return json(await h.call("POST", "/v1/questions", { token: asker.token, body: { card } }));
+}
+
+/** Declares and uploads an HTML file as `owner`; returns its reference. */
+export async function uploadHtml(
+  h: Harness,
+  owner: Member,
+  text: string,
+): Promise<Schemas["AssetRef"]> {
+  const bytes = new TextEncoder().encode(text);
+  const created = await json<{ asset: Schemas["AssetRef"]; uploadUrl: string }>(
+    await h.call("POST", "/v1/assets", {
+      token: owner.token,
+      body: {
+        kind: "html",
+        mediaType: "text/html",
+        size: bytes.byteLength,
+        sha256: await sha256Hex(bytes),
+      },
+    }),
+  );
+  const url = new URL(created.uploadUrl);
+  await h.request("PUT", url.pathname + url.search, { "content-type": "text/html" }, bytes);
+  return created.asset;
 }

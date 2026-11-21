@@ -1,32 +1,19 @@
 // SPDX-License-Identifier: Apache-2.0
 import { validateUpdateMeRequest } from "@komado/spec/validators";
 import { Hono } from "hono";
-import type { Kysely, Updateable } from "kysely";
+import type { Updateable } from "kysely";
 import { isUniqueViolation } from "../db-errors";
-import { emit } from "../events";
+import { emitToConnections } from "../connections";
 import { type AppDeps, type AppEnv, requireUser } from "../env";
 import { ProblemError } from "../problem";
-import type { Database, UserTable } from "../schema";
-import { deleteAccount, toMe, userColumns } from "../users";
+import type { UserTable } from "../schema";
+import { deleteAccount } from "../account";
+import { toMe, userColumns } from "../users";
 import { readBody } from "../validate";
 
 const handleTaken = () => new ProblemError(409, "handle_taken", "This ID is already in use");
 const handleImmutable = () =>
   new ProblemError(409, "handle_immutable", "The ID cannot be changed once set");
-
-/** Others see the user's name and away status in their connections; tell them it changed. */
-async function notifyConnections(db: Kysely<Database>, userId: string, now: string): Promise<void> {
-  const rows = await db
-    .selectFrom("connections")
-    .select(["id", "requester_id", "addressee_id"])
-    .where((eb) => eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]))
-    .where("state", "!=", "blocked")
-    .execute();
-  for (const row of rows) {
-    const other = row.requester_id === userId ? row.addressee_id : row.requester_id;
-    await emit(db, [other], "connection", row.id, now);
-  }
-}
 
 export function meRoutes(deps: AppDeps) {
   const { db, clock } = deps;
@@ -73,7 +60,7 @@ export function meRoutes(deps: AppDeps) {
       }
       if (updated) {
         if (body.displayName !== undefined || body.away !== undefined) {
-          await notifyConnections(db, user.id, clock().toISOString());
+          await emitToConnections(db, user.id, clock().toISOString());
         }
         return c.json(toMe(updated));
       }
@@ -88,7 +75,7 @@ export function meRoutes(deps: AppDeps) {
       throw current.handle !== null ? handleImmutable() : handleTaken();
     })
     .delete("/", async (c) => {
-      await deleteAccount(db, c.var.user, clock().toISOString());
+      await deleteAccount(db, deps.storage, c.var.user, clock().toISOString());
       return c.body(null, 204);
     });
 }

@@ -4,7 +4,7 @@ import { findConnection } from "../connections";
 import type { components } from "@komado/spec/api";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { ProblemError } from "../problem";
-import { loadDecision, loadQuestion } from "../questions";
+import { findQuestion, loadDecision } from "../questions";
 
 type SyncEvent =
   | components["schemas"]["V1.QuestionChanged"]
@@ -14,16 +14,6 @@ type SyncEvent =
   | components["schemas"]["V1.ConnectionRemoved"];
 
 const PAGE = 100;
-
-/** Undefined when the entity is gone or no longer visible; a later event says so. */
-async function orUndefined<T>(load: Promise<T>): Promise<T | undefined> {
-  try {
-    return await load;
-  } catch (error) {
-    if (error instanceof ProblemError && error.status === 404) return undefined;
-    throw error;
-  }
-}
 
 export function syncRoutes(deps: AppDeps) {
   const { db } = deps;
@@ -52,32 +42,35 @@ export function syncRoutes(deps: AppDeps) {
       latest.set(key, row);
     }
 
-    const events: SyncEvent[] = [];
-    for (const { type, entity_id: id, created_at: at } of latest.values()) {
-      switch (type) {
-        case "question": {
-          const question = await orUndefined(loadQuestion(db, id, me));
-          if (question) events.push({ type, at, question });
-          break;
-        }
-        case "decision": {
-          const decision = await loadDecision(db, id, me);
-          if (decision) events.push({ type, at, decision });
-          break;
-        }
-        case "connection": {
-          const connection = await findConnection(db, id, me);
-          if (connection) events.push({ type, at, connection });
-          break;
-        }
-        case "question_deleted":
-          events.push({ type, at, questionId: id });
-          break;
-        case "connection_removed":
-          events.push({ type, at, connectionId: id });
-          break;
-      }
-    }
+    // Independent reads of the page's entities run together.
+    const resolved = await Promise.all(
+      [...latest.values()].map(
+        async ({ type, entity_id: id, created_at: at }): Promise<SyncEvent | undefined> => {
+          switch (type) {
+            case "question": {
+              const question = await findQuestion(db, id, me);
+              return question && { type, at, question };
+            }
+            case "decision": {
+              const decision = await loadDecision(db, id, me);
+              return decision && { type, at, decision };
+            }
+            case "connection": {
+              const connection = await findConnection(db, id, me);
+              return connection && { type, at, connection };
+            }
+            case "question_deleted":
+              return { type, at, questionId: id };
+            case "connection_removed":
+              return { type, at, connectionId: id };
+            default:
+              return undefined;
+          }
+        },
+      ),
+    );
+    // Entities the user can no longer see are skipped; a later event says why.
+    const events = resolved.filter((event): event is SyncEvent => event !== undefined);
     return c.json({ events, cursor, hasMore: rows.length > PAGE });
   });
 }

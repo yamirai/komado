@@ -3,6 +3,7 @@ import { expect, it } from "vitest";
 import type { Schemas } from "../src/core/contract";
 import { newId } from "../src/core/ids";
 import { json, type OpenDb, useHarness } from "./support/harness";
+import { uploadHtml } from "./support/members";
 
 type Me = Schemas["Me"];
 
@@ -144,6 +145,21 @@ export function meContract(openDb: OpenDb): void {
       .where("question_id", "=", toLeaver)
       .executeTakeFirstOrThrow();
     expect(decision).toEqual({ option_id: "A", note: null, decided_by: null });
+  });
+
+  it("removes the files the user uploaded when the account is deleted", async () => {
+    const token = await h.signIn("me-files");
+    const me = await json<Me>(
+      await h.call("PATCH", "/v1/me", { token, body: { handle: "@me_files" } }),
+    );
+    const asset = await uploadHtml(
+      h,
+      { token, userId: me.userId, handle: "@me_files" },
+      "<p>mine</p>",
+    );
+    expect(await h.storage.get(`assets/${asset.id}`)).toBeDefined();
+    await h.call("DELETE", "/v1/me", { token });
+    expect(await h.storage.get(`assets/${asset.id}`)).toBeUndefined();
   });
 
   it("never gives the ID of a deleted account to anyone else (D-062)", async () => {

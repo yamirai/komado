@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import { beforeAll, expect, it } from "vitest";
 import type { Schemas } from "../src/core/contract";
-import { sha256Hex } from "../src/core/hash";
 import { assetsFor, decisionsFor, questionsFor } from "../src/core/scope";
 import { choiceCard } from "./questions-contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
-import { ask, connectMembers, type Member, member } from "./support/members";
+import { ask, connectMembers, type Member, member, uploadHtml } from "./support/members";
 
 /** Nobody but the parties reads a question, its decision or its files (spec 6.5, D-014). */
 export function scopeContract(openDb: OpenDb): void {
@@ -24,22 +23,9 @@ export function scopeContract(openDb: OpenDb): void {
     await connectMembers(h, asker, answerer);
     await connectMembers(h, asker, outsider);
 
-    const bytes = new TextEncoder().encode("<p>explainer</p>");
-    const created = await json<{ asset: Schemas["AssetRef"]; uploadUrl: string }>(
-      await h.call("POST", "/v1/assets", {
-        token: asker.token,
-        body: {
-          kind: "html",
-          mediaType: "text/html",
-          size: bytes.byteLength,
-          sha256: await sha256Hex(bytes),
-        },
-      }),
-    );
-    const upload = new URL(created.uploadUrl);
-    await h.request("PUT", upload.pathname + upload.search, { "content-type": "text/html" }, bytes);
-    assetId = created.asset.id;
-    question = await ask(h, asker, { ...choiceCard(answerer.handle), explainer: created.asset });
+    const explainer = await uploadHtml(h, asker, "<p>explainer</p>");
+    assetId = explainer.id;
+    question = await ask(h, asker, { ...choiceCard(answerer.handle), explainer });
     await h.call("POST", `/v1/questions/${question.id}/answer`, {
       token: answerer.token,
       body: { version: 1, optionId: "A", note: "private note", via: "app" },

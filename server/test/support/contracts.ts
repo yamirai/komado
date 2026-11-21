@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { describe } from "vitest";
 import { answerConflictsContract, answersContract } from "../answers-contract";
-import { assetsContract } from "../assets-contract";
+import { assetMediaTypeContract, assetsContract } from "../assets-contract";
 import { authContract } from "../auth-contract";
 import { cancelContract } from "../cancel-contract";
 import { connectionsContract, publicOriginContract } from "../connections-contract";
@@ -34,6 +34,7 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("delivered", () => deliveredContract(openDb));
     describe("sync", () => syncContract(openDb));
     describe("assets", () => assetsContract(openDb));
+    describe("asset media types", () => assetMediaTypeContract(openDb));
     describe("scope", () => scopeContract(openDb));
   });
 }

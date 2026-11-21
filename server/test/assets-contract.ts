@@ -134,3 +134,30 @@ export function assetsContract(openDb: OpenDb): void {
     expect((await h.request("GET", pathOf(created.uploadUrl), {})).status).toBe(403);
   });
 }
+
+/** Content types with parameters (spec 6.7). */
+export function assetMediaTypeContract(openDb: OpenDb): void {
+  const h = useHarness(openDb);
+
+  it("accepts a media type with parameters", async () => {
+    const owner = await member(h, "owner_mt");
+    const created = await json<Created>(
+      await h.call("POST", "/v1/assets", {
+        token: owner.token,
+        body: {
+          kind: "html",
+          mediaType: "text/html",
+          size: html.byteLength,
+          sha256: await sha256Hex(html),
+        },
+      }),
+    );
+    const response = await h.request(
+      "PUT",
+      pathOf(created.uploadUrl),
+      { "content-type": "text/html; charset=utf-8" },
+      html,
+    );
+    expect(response.status).toBe(204);
+  });
+}

@@ -89,6 +89,8 @@ export async function undoTransition(
     .where("id", "=", questionId)
     .where("version", "=", before.version + 1)
     .execute();
+  // Clients that already saw the claimed state learn that it was put back.
+  await emitToParties(db, questionId, "question", now);
 }
 
 /** Why a claim failed: the state no longer allows the action, or only the version moved on. */

@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { ExpressionBuilder, Kysely } from "kysely";
+import type { Kysely } from "kysely";
+import { attachToQuestion } from "./assets/lifecycle";
 import { hashToken } from "./auth/tokens";
 import { connectedUserId } from "./connections";
 import type { Schemas } from "./contract";
-import { emitToParties } from "./events";
+import { type EventRow, emitRows, emitToParties } from "./events";
 import { newId } from "./ids";
 import { ProblemError, questionNotFound } from "./problem";
-import type { Database, QuestionTable } from "./schema";
+import type { Database } from "./schema";
 import { decisionsFor, questionsFor } from "./scope";
 import { loadSummaries } from "./users";
 
@@ -176,17 +177,11 @@ export async function createQuestion(
         { question_id: id, user_id: recipientId, role: "recipient", position: 1 },
       ])
       .execute();
-    if (assets.length > 0) {
-      await db
-        .updateTable("assets")
-        .set({ question_id: id })
-        .where(
-          "id",
-          "in",
-          assets.map((a) => a.ref.id),
-        )
-        .execute();
-    }
+    await attachToQuestion(
+      db,
+      assets.map((a) => a.ref.id),
+      id,
+    );
   } catch (error) {
     // D1 has no transactions: remove what was written, so no question is left without its parties.
     await db.deleteFrom("questions").where("id", "=", id).execute();
@@ -197,12 +192,12 @@ export async function createQuestion(
   return id;
 }
 
-/** The question for a party; everyone else gets the same 404 as for a missing question. */
-export async function loadQuestion(
+/** The question for a party; undefined for everyone else, as for a missing question. */
+export async function findQuestion(
   db: Kysely<Database>,
   id: string,
   viewerId: string,
-): Promise<Question> {
+): Promise<Question | undefined> {
   const [row, parties] = await Promise.all([
     questionsFor(db, viewerId).selectAll().where("q.id", "=", id).executeTakeFirst(),
     db
@@ -221,7 +216,7 @@ export async function loadQuestion(
       .orderBy("position")
       .execute(),
   ]);
-  if (!row) throw questionNotFound();
+  if (!row) return undefined;
   const summaries = await loadSummaries(
     db,
     parties.map((p) => p.user_id),
@@ -245,6 +240,17 @@ export async function loadQuestion(
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
+}
+
+/** Like findQuestion, but 404 for anyone who is not a party. */
+export async function loadQuestion(
+  db: Kysely<Database>,
+  id: string,
+  viewerId: string,
+): Promise<Question> {
+  const question = await findQuestion(db, id, viewerId);
+  if (!question) throw questionNotFound();
+  return question;
 }
 
 /** The recorded decision on a question, if any, for a party of it. */
@@ -291,4 +297,30 @@ export async function loadQuestionDetail(
     loadDecision(db, id, viewerId),
   ]);
   return { question, thread, replies: [], ...(decision ? { decision } : {}) };
+}
+
+/**
+ * Deletes questions and tells every other party (spec 6.6, D-060). The question's decision, parties
+ * and attachments go with it through the foreign keys; files in storage are the caller's to remove.
+ */
+export async function deleteQuestions(
+  db: Kysely<Database>,
+  ids: string[],
+  actorId: string | null,
+  now: string,
+): Promise<void> {
+  // D1 binds at most 100 values per statement.
+  for (let i = 0; i < ids.length; i += 50) {
+    const chunk = ids.slice(i, i + 50);
+    const parties = await db
+      .selectFrom("question_parties")
+      .select(["question_id", "user_id"])
+      .where("question_id", "in", chunk)
+      .execute();
+    await db.deleteFrom("questions").where("id", "in", chunk).execute();
+    const rows: EventRow[] = parties
+      .filter((p) => p.user_id !== actorId)
+      .map((p) => ({ userId: p.user_id, type: "question_deleted", entityId: p.question_id }));
+    await emitRows(db, rows, now);
+  }
 }

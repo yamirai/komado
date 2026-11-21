@@ -2,7 +2,6 @@
 import type { Kysely, Selectable } from "kysely";
 import type { Schemas } from "./contract";
 import { isUniqueViolation } from "./db-errors";
-import { emit } from "./events";
 import { newId } from "./ids";
 import type { Database, UserTable } from "./schema";
 
@@ -85,58 +84,4 @@ export async function findOrCreateUser(
     if (!isUniqueViolation(error)) throw error;
     return findOrCreateUser(db, issuer, subject, now);
   }
-}
-
-/**
- * Deletes the account. The ID is retired first, so at every moment either the user row or the
- * retired entry holds it (D-062); the foreign keys then remove what the user sent and clear the
- * recipient and decider elsewhere, after the user's notes on decisions are cleared (D-060).
- * Everyone affected gets an event: connections removed, questions deleted or left without a recipient.
- */
-export async function deleteAccount(
-  db: Kysely<Database>,
-  user: UserRow,
-  now: string,
-): Promise<void> {
-  const [connections, sent, received] = await Promise.all([
-    db
-      .selectFrom("connections")
-      .select(["id", "requester_id", "addressee_id"])
-      .where((eb) => eb.or([eb("requester_id", "=", user.id), eb("addressee_id", "=", user.id)]))
-      .execute(),
-    db
-      .selectFrom("question_parties as mine")
-      .innerJoin("question_parties as other", "other.question_id", "mine.question_id")
-      .select(["mine.question_id", "other.user_id"])
-      .where("mine.user_id", "=", user.id)
-      .where("mine.role", "=", "asker")
-      .where("other.user_id", "!=", user.id)
-      .execute(),
-    db
-      .selectFrom("question_parties as mine")
-      .innerJoin("question_parties as other", "other.question_id", "mine.question_id")
-      .select(["mine.question_id", "other.user_id"])
-      .where("mine.user_id", "=", user.id)
-      .where("mine.role", "!=", "asker")
-      .where("other.user_id", "!=", user.id)
-      .execute(),
-  ]);
-
-  if (user.handle !== null) {
-    // Already retired when a previous attempt failed part-way; the deletion resumes from here.
-    await db
-      .insertInto("retired_handles")
-      .values({ handle: user.handle, retired_at: now })
-      .onConflict((oc) => oc.column("handle").doNothing())
-      .execute();
-  }
-  await db.updateTable("decisions").set({ note: null }).where("decided_by", "=", user.id).execute();
-  await db.deleteFrom("users").where("id", "=", user.id).execute();
-
-  for (const c of connections) {
-    const other = c.requester_id === user.id ? c.addressee_id : c.requester_id;
-    await emit(db, [other], "connection_removed", c.id, now);
-  }
-  for (const q of sent) await emit(db, [q.user_id], "question_deleted", q.question_id, now);
-  for (const q of received) await emit(db, [q.user_id], "question", q.question_id, now);
 }
