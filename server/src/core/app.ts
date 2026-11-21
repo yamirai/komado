@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Hono } from "hono";
 import type { AppDeps, AppEnv } from "./env";
+import { DEFAULT_LIMITS } from "./limits";
 import { ProblemError, problemResponse } from "./problem";
 import { assetRoutes } from "./routes/assets";
 import { authRoutes } from "./routes/auth";
@@ -11,8 +12,10 @@ import { questionRoutes } from "./routes/questions";
 import { syncRoutes } from "./routes/sync";
 import { userRoutes } from "./routes/users";
 
-export function createApp(options: Omit<AppDeps, "clock"> & Partial<AppDeps>): Hono<AppEnv> {
-  const deps: AppDeps = { clock: () => new Date(), ...options };
+export function createApp(
+  options: Omit<AppDeps, "clock" | "limits"> & Partial<AppDeps>,
+): Hono<AppEnv> {
+  const deps: AppDeps = { clock: () => new Date(), limits: DEFAULT_LIMITS, ...options };
   const app = new Hono<AppEnv>();
 
   app.notFound((c) => problemResponse(c, new ProblemError(404, "not_found", "Not found")));

@@ -8,6 +8,7 @@ import { signedContentUrl, verifySignature } from "../assets/signing";
 import type { Schemas } from "../contract";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { newId } from "../ids";
+import { checkUploadRate } from "../limits";
 import { ProblemError } from "../problem";
 import type { AssetTable } from "../schema";
 import { assetsFor } from "../scope";
@@ -91,6 +92,7 @@ export function assetRoutes(deps: AppDeps) {
     .use(...requireMember(deps))
     .post("/", async (c) => {
       const body = await readBody(c, validateCreateAssetRequest);
+      await checkUploadRate(db, deps.limits, c.var.user.id, clock());
       const id = newId("ast");
       await db
         .insertInto("assets")

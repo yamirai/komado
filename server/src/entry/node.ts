@@ -7,10 +7,9 @@ import { createPostgresDb } from "../adapters/postgres";
 import { createSqliteDb } from "../adapters/sqlite";
 import { createApp } from "../core/app";
 import { createOidcVerifier } from "../core/auth/oidc";
-import type { AppDeps } from "../core/env";
 import type { Database } from "../core/schema";
 
-export type NodeServerOptions = Omit<AppDeps, "clock"> & { port: number };
+export type NodeServerOptions = Parameters<typeof createApp>[0] & { port: number };
 
 /** Applies migrations, then serves the API (spec section 6.1: migrations run at container start). */
 export async function startNodeServer({ port, ...deps }: NodeServerOptions): Promise<ServerType> {

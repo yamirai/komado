@@ -3,6 +3,7 @@ import { createMiddleware } from "hono/factory";
 import type { Kysely } from "kysely";
 import type { AssetStorage } from "./assets/storage";
 import type { IdTokenVerifier } from "./auth/oidc";
+import type { Limits } from "./limits";
 import { userForAccessToken } from "./auth/sessions";
 import { ProblemError } from "./problem";
 import type { Database } from "./schema";
@@ -15,6 +16,7 @@ export interface AppDeps {
   storage: AssetStorage;
   /** Signs asset upload and download URLs (D-065). */
   assetSigningKey: string;
+  limits: Limits;
   /** The origin clients reach this server at, when it runs behind a proxy (PUBLIC_ORIGIN). */
   publicOrigin?: string;
 }

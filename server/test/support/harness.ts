@@ -5,6 +5,7 @@ import { migrateToLatest } from "../../src/adapters/migrate";
 import { type AssetStorage, memoryStorage } from "../../src/core/assets/storage";
 import { createApp } from "../../src/core/app";
 import type { IdTokenVerifier } from "../../src/core/auth/oidc";
+import { DEFAULT_LIMITS, type Limits } from "../../src/core/limits";
 import type { Schemas } from "../../src/core/contract";
 import type { Database } from "../../src/core/schema";
 
@@ -40,9 +41,13 @@ const acceptAll: IdTokenVerifier = async (token) => ({
 /** A migrated database and an app, set up once per describe block. */
 export function useHarness(
   openDb: OpenDb,
-  options: { verifyIdToken?: IdTokenVerifier; publicOrigin?: string } = {},
+  options: {
+    verifyIdToken?: IdTokenVerifier;
+    publicOrigin?: string;
+    limits?: Partial<Limits>;
+  } = {},
 ): Harness {
-  const { verifyIdToken = acceptAll, publicOrigin } = options;
+  const { verifyIdToken = acceptAll, publicOrigin, limits } = options;
   let now = new Date("2026-11-21T00:00:00.000Z");
   let db: Kysely<Database>;
   let app: ReturnType<typeof createApp>;
@@ -57,6 +62,7 @@ export function useHarness(
       verifyIdToken,
       storage,
       assetSigningKey: "test-signing-key",
+      limits: { ...DEFAULT_LIMITS, ...limits },
       ...(publicOrigin ? { publicOrigin } : {}),
     });
   });

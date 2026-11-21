@@ -6,7 +6,9 @@ import { connectedUserId } from "./connections";
 import type { Schemas } from "./contract";
 import { type EventRow, emitRows, emitToParties } from "./events";
 import { newId } from "./ids";
+import { checkQuestionRate, type Limits } from "./limits";
 import { ProblemError, questionNotFound } from "./problem";
+import { rejectSecrets } from "./secrets";
 import type { Database } from "./schema";
 import { decisionsFor, questionsFor } from "./scope";
 import { loadSummaries } from "./users";
@@ -103,15 +105,21 @@ export interface NewQuestion {
   askerId: string;
   card: QuestionCard;
   sessionId?: string;
-  now: string;
+  now: Date;
+  limits: Limits;
 }
 
-/** Stores a question for a connected recipient; returns its ID. */
+/**
+ * Stores a question for a connected recipient and returns its ID. An identical card sent again to
+ * the same recipient within the duplicate window returns the first question instead (spec 6.7).
+ */
 export async function createQuestion(
   db: Kysely<Database>,
-  { askerId, card, sessionId, now }: NewQuestion,
+  { askerId, card, sessionId, now: clock, limits }: NewQuestion,
 ): Promise<string> {
+  const now = clock.toISOString();
   checkCard(card);
+  rejectSecrets(card);
   const recipientId = await connectedUserId(db, askerId, card.to);
   if (!recipientId) {
     throw new ProblemError(
@@ -120,6 +128,22 @@ export async function createQuestion(
       "Questions can only be sent to a user you are connected with",
     );
   }
+  const cardHash = await hashCard(card);
+  const duplicate = await db
+    .selectFrom("questions")
+    .select("id")
+    .where("asker_id", "=", askerId)
+    .where("recipient_id", "=", recipientId)
+    .where("card_hash", "=", cardHash)
+    .where("state", "=", "open")
+    .where(
+      "created_at",
+      ">",
+      new Date(clock.getTime() - limits.duplicateWindowSeconds * 1000).toISOString(),
+    )
+    .executeTakeFirst();
+  if (duplicate) return duplicate.id;
+  await checkQuestionRate(db, limits, askerId, sessionId, clock);
   const assets = cardAssets(card);
   // Both run at once, but their errors are reported in a fixed order: assets, then the thread.
   const [assetCheck, threadLookup] = await Promise.allSettled([
@@ -163,7 +187,7 @@ export async function createQuestion(
         asker_id: askerId,
         recipient_id: recipientId,
         card: JSON.stringify({ ...card, thread: { ...card.thread, id: threadId } }),
-        card_hash: await hashCard(card),
+        card_hash: cardHash,
         state: "open",
         session_id: sessionId ?? null,
         created_at: now,

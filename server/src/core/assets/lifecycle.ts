@@ -4,6 +4,7 @@
 import type { Kysely, Selectable } from "kysely";
 import { sha256Hex } from "../hash";
 import { ProblemError } from "../problem";
+import { rejectSecrets } from "../secrets";
 import type { AssetTable, Database } from "../schema";
 import { matchesMediaType, readAtMost } from "./content";
 import type { AssetStorage } from "./storage";
@@ -46,6 +47,8 @@ export async function storeUpload(
   if (!matchesMediaType(data, asset.media_type)) {
     throw new ProblemError(422, "wrong_format", `The file is not ${asset.media_type}`);
   }
+  // HTML is text the recipient reads; the same secret check as for cards applies (spec 6.7).
+  if (asset.media_type === "text/html") rejectSecrets(new TextDecoder().decode(data));
   await storage.put(storageKey(asset.id), data);
   await db.updateTable("assets").set({ uploaded: 1 }).where("id", "=", asset.id).execute();
 }
