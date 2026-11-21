@@ -7,8 +7,9 @@ import OpenAPIRuntime
 /// Signing in to a komado server and calling it with komado's own tokens (spec 6.2, D-058).
 public actor KomadoSession {
     public enum Failure: Error, Equatable {
+        /// No tokens, or the server refused them: the user signs in again.
         case signedOut
-        case rejected(status: Int, code: String?)
+        case rejected
     }
 
     let serverURL: URL
@@ -17,6 +18,8 @@ public actor KomadoSession {
     let now: @Sendable () -> Date
     /// Refreshes a little before expiry, so a request in flight does not carry an expired token.
     let refreshMargin: TimeInterval = 60
+    /// The tokens as last read from or written to the store; the Keychain is read once.
+    private var cached: StoredTokens??
 
     public init(
         serverURL: URL,
@@ -30,57 +33,57 @@ public actor KomadoSession {
         self.now = now
     }
 
-    private var anonymousClient: Client {
-        Client(serverURL: serverURL, transport: transport)
-    }
-
     /// A client whose requests carry a valid access token.
-    public var client: Client {
+    public nonisolated var client: Client {
         Client(serverURL: serverURL, transport: transport, middlewares: [Authorization(session: self)])
     }
 
     public var isSignedIn: Bool {
-        (try? store.load()) != nil
+        ((try? tokens()) ?? nil) != nil
     }
 
     /// Trades the provider's ID token for komado tokens and keeps them.
     public func signIn(idToken: String) async throws {
-        try await exchange(.init(value1: .init(idToken: idToken)))
+        _ = try await exchange(.init(value1: .init(idToken: idToken)))
     }
 
-    public func signOut() throws {
-        try store.clear()
+    private func tokens() throws -> StoredTokens? {
+        if let cached { return cached }
+        let loaded = try store.load()
+        cached = .some(loaded)
+        return loaded
     }
 
     /// The access token to send, refreshed first when it is about to expire.
     func accessToken() async throws -> String {
-        guard let tokens = try store.load() else { throw Failure.signedOut }
+        guard let tokens = try tokens() else { throw Failure.signedOut }
         if tokens.accessExpiresAt.timeIntervalSince(now()) > refreshMargin { return tokens.accessToken }
         do {
-            try await exchange(.init(value2: .init(refreshToken: tokens.refreshToken)))
-        } catch Failure.rejected(401, _) {
-            // The refresh token expired or was used elsewhere: the user signs in again.
+            return try await exchange(.init(value2: .init(refreshToken: tokens.refreshToken))).accessToken
+        } catch Failure.signedOut {
+            // The refresh token expired or was used elsewhere.
             try store.clear()
+            cached = .some(nil)
             throw Failure.signedOut
         }
-        guard let refreshed = try store.load() else { throw Failure.signedOut }
-        return refreshed.accessToken
     }
 
-    private func exchange(_ body: Components.Schemas.TokenRequest) async throws {
-        let output = try await anonymousClient.v1ExchangeToken(body: .json(body))
-        switch output {
+    private func exchange(_ body: Components.Schemas.TokenRequest) async throws -> StoredTokens {
+        switch try await Client(serverURL: serverURL, transport: transport).v1ExchangeToken(body: .json(body)) {
         case .ok(let ok):
-            let tokens = try ok.body.json
-            try store.save(
-                StoredTokens(
-                    accessToken: tokens.accessToken,
-                    refreshToken: tokens.refreshToken,
-                    accessExpiresAt: now().addingTimeInterval(TimeInterval(tokens.expiresIn))
-                )
+            let response = try ok.body.json
+            let tokens = StoredTokens(
+                accessToken: response.accessToken,
+                refreshToken: response.refreshToken,
+                accessExpiresAt: now().addingTimeInterval(TimeInterval(response.expiresIn))
             )
+            try store.save(tokens)
+            cached = .some(tokens)
+            return tokens
+        case .unauthorized:
+            throw Failure.signedOut
         default:
-            throw Failure.rejected(status: output.statusCode, code: output.problemCode)
+            throw Failure.rejected
         }
     }
 
@@ -97,32 +100,6 @@ public actor KomadoSession {
             var request = request
             request.headerFields[.authorization] = "Bearer \(try await session.accessToken())"
             return try await next(request, body, baseURL)
-        }
-    }
-}
-
-extension Operations.V1ExchangeToken.Output {
-    var statusCode: Int {
-        switch self {
-        case .ok: 200
-        case .badRequest: 400
-        case .unauthorized: 401
-        case .forbidden: 403
-        case .notFound: 404
-        case .conflict: 409
-        case .contentTooLarge: 413
-        case .unprocessableContent: 422
-        case .tooManyRequests: 429
-        case .internalServerError: 500
-        case .undocumented(let status, _): status
-        }
-    }
-
-    var problemCode: String? {
-        switch self {
-        case .unauthorized(let r): try? r.body.applicationProblemJson.code
-        case .unprocessableContent(let r): try? r.body.applicationProblemJson.code
-        default: nil
         }
     }
 }

@@ -63,11 +63,9 @@ public struct OIDCAuthorization: Sendable {
 
     /// The authorization code from the redirect, after checking that it answers this request.
     public func code(fromCallback url: URL) throws -> String {
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        let value = { (name: String) in items.first { $0.name == name }?.value }
-        guard value("state") == state else { throw Failure.stateMismatch }
-        if let error = value("error") { throw Failure.denied(error) }
-        guard let code = value("code"), !code.isEmpty else { throw Failure.missingCode }
+        guard url.queryValue("state") == state else { throw Failure.stateMismatch }
+        if let error = url.queryValue("error") { throw Failure.denied(error) }
+        guard let code = url.queryValue("code"), !code.isEmpty else { throw Failure.missingCode }
         return code
     }
 

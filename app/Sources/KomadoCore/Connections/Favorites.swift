@@ -14,11 +14,9 @@ public struct Favorites {
         Set(defaults.stringArray(forKey: Self.key) ?? [])
     }
 
-    public func contains(_ userID: String) -> Bool { userIDs.contains(userID) }
-
-    public func set(_ userID: String, favorite: Bool) {
+    public func toggle(_ userID: String) {
         var ids = userIDs
-        if favorite { ids.insert(userID) } else { ids.remove(userID) }
+        if ids.remove(userID) == nil { ids.insert(userID) }
         defaults.set(ids.sorted(), forKey: Self.key)
     }
 }

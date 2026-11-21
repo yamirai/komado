@@ -8,8 +8,7 @@ public enum ProfileSetup {
         case invalidHandle
         case invalidDisplayName
         case handleTaken
-        case handleImmutable
-        case rejected(status: Int)
+        case rejected
     }
 
     /// `@` and 3 to 30 lowercase letters, digits or `_` (D-063); checked before asking the server.
@@ -32,15 +31,12 @@ public enum ProfileSetup {
         switch output {
         case .ok(let ok):
             return try ok.body.json
-        case .conflict(let conflict):
-            let code = try? conflict.body.applicationProblemJson.code
-            throw code == "handle_immutable" ? Failure.handleImmutable : Failure.handleTaken
+        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code) == "handle_taken":
+            throw Failure.handleTaken
         case .unauthorized:
             throw KomadoSession.Failure.signedOut
-        case .undocumented(let status, _):
-            throw Failure.rejected(status: status)
         default:
-            throw Failure.rejected(status: 0)
+            throw Failure.rejected
         }
     }
 }

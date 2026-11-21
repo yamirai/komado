@@ -47,24 +47,20 @@ private let configuration = OIDCAuthorization.Configuration.google(
     }
 }
 
-private final class Clock: @unchecked Sendable {
-    var now = Date(timeIntervalSince1970: 1_800_000_000)
-}
-
 @Test func keepsTokensAndRefreshesThemBeforeTheyExpire() async throws {
-    let clock = Clock()
-    let issued = Counter()
+    let clock = Locked(Date(timeIntervalSince1970: 1_800_000_000))
+    let issued = Locked(0)
     let transport = MockTransport { operation, _ in
         switch operation {
         case "V1_exchangeToken":
-            let n = issued.next()
+            let n = issued.withLock { $0 += 1; return $0 }
             return (200, #"{"accessToken":"a\#(n)","refreshToken":"r\#(n)","expiresIn":3600}"#)
         default:
             return (200, #"{"userId":"usr_01J0000000000000000000000","away":false,"discoverable":true}"#)
         }
     }
     let store = MemoryTokenStore()
-    let session = KomadoSession(serverURL: URL(string: "https://komado.example.com")!, transport: transport, store: store, now: { clock.now })
+    let session = signedInSession(transport, store: store, now: { clock.value })
 
     try await session.signIn(idToken: "google-id-token")
     #expect(try store.load()?.accessToken == "a1")
@@ -72,19 +68,17 @@ private final class Clock: @unchecked Sendable {
     _ = try await session.client.meOpsGet()
     #expect(transport.sent.last?.request.headerFields[.authorization] == "Bearer a1")
 
-    clock.now += 3600 - 30  // within the refresh margin
+    clock.value += 3600 - 30  // within the refresh margin
     _ = try await session.client.meOpsGet()
     #expect(transport.sent.last?.request.headerFields[.authorization] == "Bearer a2")
     #expect(try store.load()?.refreshToken == "r2")
 }
 
 @Test func signsOutWhenTheRefreshTokenIsRejected() async throws {
-    let clock = Clock()
-    let transport = MockTransport { _, _ in
-        (401, #"{"type":"about:blank","title":"x","status":401,"code":"invalid_grant"}"#)
-    }
-    let store = MemoryTokenStore(StoredTokens(accessToken: "old", refreshToken: "r", accessExpiresAt: clock.now))
-    let session = KomadoSession(serverURL: URL(string: "https://komado.example.com")!, transport: transport, store: store, now: { clock.now })
+    let expired = Date(timeIntervalSince1970: 1_800_000_000)
+    let transport = MockTransport { _, _ in (401, problem(401, "invalid_grant")) }
+    let store = MemoryTokenStore(StoredTokens(accessToken: "old", refreshToken: "r", accessExpiresAt: expired))
+    let session = signedInSession(transport, store: store, now: { expired })
     do {
         _ = try await session.client.meOpsGet()
         Issue.record("expected the call to require signing in again")
@@ -100,11 +94,8 @@ private final class Clock: @unchecked Sendable {
     #expect(!ProfileSetup.isValidHandle("@Tanaka"))
     #expect(!ProfileSetup.isValidDisplayName(""))
 
-    let transport = MockTransport { _, _ in
-        (409, #"{"type":"about:blank","title":"x","status":409,"code":"handle_taken"}"#)
-    }
-    let store = MemoryTokenStore(StoredTokens(accessToken: "a", refreshToken: "r", accessExpiresAt: .distantFuture))
-    let session = KomadoSession(serverURL: URL(string: "https://komado.example.com")!, transport: transport, store: store)
+    let transport = MockTransport { _, _ in (409, problem(409, "handle_taken")) }
+    let session = signedInSession(transport)
     await #expect(throws: ProfileSetup.Failure.handleTaken) {
         _ = try await ProfileSetup.setUp(client: session.client, handle: "@tanaka", displayName: "Tanaka")
     }
@@ -115,9 +106,7 @@ private final class Clock: @unchecked Sendable {
 }
 
 @Test func recordsConsentToTheCurrentTerms() {
-    let name = "TermsConsentTests-\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: name)!
-    defer { defaults.removePersistentDomain(forName: name) }
+    let defaults = freshDefaults()
     let consent = TermsConsent(defaults: defaults)
     #expect(!consent.isAccepted)
     let date = Date(timeIntervalSince1970: 1_800_000_000)
@@ -128,8 +117,3 @@ private final class Clock: @unchecked Sendable {
     #expect(!consent.isAccepted)
 }
 
-private final class Counter: @unchecked Sendable {
-    private var value = 0
-    private let lock = NSLock()
-    func next() -> Int { lock.withLock { value += 1; return value } }
-}

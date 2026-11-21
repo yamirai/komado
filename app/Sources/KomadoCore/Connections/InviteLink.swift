@@ -7,19 +7,21 @@ public struct InviteLink: Equatable, Sendable {
     public let server: URL
 
     public init?(_ url: URL) {
-        let components = URLComponents(url: url, resolvingAgainstBaseURL: false)
-        let items = components?.queryItems ?? []
-        let value = { (name: String) in items.first { $0.name == name }?.value }
         guard
             url.scheme == "komado",
-            components?.host == "invite",
-            let token = value("token"), !token.isEmpty,
-            let server = value("server").flatMap(URL.init(string:)),
+            url.host() == "invite",
+            let token = url.queryValue("token"), !token.isEmpty,
+            let server = url.queryValue("server").flatMap(URL.init(string:)),
             // An invite never moves the app to a server over plain HTTP (spec 7.8).
             server.scheme == "https", server.host != nil
         else { return nil }
         self.token = token
         self.server = server
+    }
+
+    /// Whether the invite was made on this server; the app does not follow an invite elsewhere.
+    public func isFor(server other: URL) -> Bool {
+        server.sameOrigin(as: other)
     }
 
     public init?(_ text: String) {

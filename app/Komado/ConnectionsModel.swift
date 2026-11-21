@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
+import CoreGraphics
 import Foundation
 import KomadoAPI
 import KomadoCore
@@ -11,6 +12,8 @@ final class ConnectionsModel {
     private let favorites = Favorites()
     private(set) var connections: [Connection] = []
     private(set) var invite: ConnectionsService.Invite?
+    /// The invite's QR code, drawn once when the invite is made.
+    private(set) var inviteImage: CGImage?
     private(set) var favoriteIDs: Set<String> = []
     /// An invite read from a link, QR code or image, waiting for the user to confirm it.
     private(set) var pendingInvite: InviteLink?
@@ -21,8 +24,8 @@ final class ConnectionsModel {
         favoriteIDs = favorites.userIDs
     }
 
-    private func service() async -> ConnectionsService {
-        ConnectionsService(client: await account.session.client)
+    private var service: ConnectionsService {
+        ConnectionsService(client: account.session.client)
     }
 
     /// Reloads the list after syncing, so a change made here shows at once.
@@ -32,7 +35,11 @@ final class ConnectionsModel {
     }
 
     func createInvite() async {
-        await run { self.invite = try await self.service().createInvite() }
+        await run {
+            let invite = try await self.service.createInvite()
+            self.invite = invite
+            self.inviteImage = QRCode.image(for: invite.url.absoluteString)
+        }
     }
 
     /// Holds an invite read from a QR code, a pasted link or an opened komado:// URL until the user
@@ -43,7 +50,7 @@ final class ConnectionsModel {
             message = String(localized: "This is not a komado invite.")
             return
         }
-        guard link.server.host == account.serverURL.host else {
+        guard link.isFor(server: account.serverURL) else {
             message = String(localized: "This invite is for another komado server (\(link.server.host ?? "")).")
             return
         }
@@ -53,7 +60,7 @@ final class ConnectionsModel {
     func confirmPendingInvite() async {
         guard let link = pendingInvite else { return }
         pendingInvite = nil
-        await run { _ = try await self.service().connect(with: link) }
+        await run { _ = try await self.service.connect(with: link) }
     }
 
     func dismissPendingInvite() {
@@ -61,20 +68,19 @@ final class ConnectionsModel {
     }
 
     func request(handle: String) async {
-        await run { _ = try await self.service().request(handle: handle) }
+        await run { _ = try await self.service.request(handle: handle) }
     }
 
     func accept(_ connection: Connection) async {
-        await run { _ = try await self.service().accept(connection.id) }
+        await run { _ = try await self.service.accept(connection.id) }
     }
 
     func remove(_ connection: Connection, block: Bool = false) async {
-        await run { try await self.service().remove(connection.id, block: block) }
+        await run { try await self.service.remove(connection.id, block: block) }
     }
 
     func toggleFavorite(_ connection: Connection) {
-        let userID = connection.user.userId
-        favorites.set(userID, favorite: !favoriteIDs.contains(userID))
+        favorites.toggle(connection.user.userId)
         favoriteIDs = favorites.userIDs
     }
 

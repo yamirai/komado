@@ -56,7 +56,7 @@ struct ConnectionsView: View {
             Text("Your invite").font(.headline)
             if let invite = model.invite {
                 HStack(alignment: .top, spacing: 16) {
-                    if let image = QRCode.image(for: invite.url.absoluteString) {
+                    if let image = model.inviteImage {
                         Image(decorative: image, scale: 2).interpolation(.none)
                     }
                     VStack(alignment: .leading) {

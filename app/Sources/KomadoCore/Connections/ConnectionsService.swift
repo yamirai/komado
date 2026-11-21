@@ -12,7 +12,7 @@ public struct ConnectionsService: Sendable {
         case needsID
         case notPending
         case cannotConnectWithSelf
-        case rejected(status: Int)
+        case rejected
     }
 
     public struct Invite: Equatable, Sendable {
@@ -32,8 +32,7 @@ public struct ConnectionsService: Sendable {
             let body = try created.body.json
             return Invite(url: URL(string: body.url)!, expiresAt: body.expiresAt)
         case .conflict: throw Failure.needsID
-        case .undocumented(let status, _): throw Failure.rejected(status: status)
-        default: throw Failure.rejected(status: 0)
+        default: throw Failure.rejected
         }
     }
 
@@ -45,22 +44,12 @@ public struct ConnectionsService: Sendable {
         try await create(.init(value2: .init(handle: handle)))
     }
 
-    public func findUser(handle: String) async throws -> Components.Schemas.UserSummary {
-        switch try await client.v1GetUser(path: .init(handle: handle)) {
-        case .ok(let ok): return try ok.body.json
-        case .notFound: throw Failure.userNotFound
-        case .undocumented(let status, _): throw Failure.rejected(status: status)
-        default: throw Failure.rejected(status: 0)
-        }
-    }
-
     public func accept(_ connectionID: String) async throws -> Connection {
         switch try await client.connectionsAccept(path: .init(id: connectionID)) {
         case .ok(let ok): return try ok.body.json
         case .notFound: throw Failure.connectionNotFound
         case .conflict: throw Failure.notPending
-        case .undocumented(let status, _): throw Failure.rejected(status: status)
-        default: throw Failure.rejected(status: 0)
+        default: throw Failure.rejected
         }
     }
 
@@ -69,8 +58,7 @@ public struct ConnectionsService: Sendable {
         switch try await client.connectionsRemove(path: .init(id: connectionID), query: .init(block: block)) {
         case .noContent: return
         case .notFound: throw Failure.connectionNotFound
-        case .undocumented(let status, _): throw Failure.rejected(status: status)
-        default: throw Failure.rejected(status: 0)
+        default: throw Failure.rejected
         }
     }
 
@@ -84,8 +72,7 @@ public struct ConnectionsService: Sendable {
         case .forbidden: throw Failure.blocked
         case .conflict: throw Failure.needsID
         case .unprocessableContent: throw Failure.cannotConnectWithSelf
-        case .undocumented(let status, _): throw Failure.rejected(status: status)
-        default: throw Failure.rejected(status: 0)
+        default: throw Failure.rejected
         }
     }
 }

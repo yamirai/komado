@@ -17,13 +17,6 @@ final class FakeLoginItem: LoginItemService, @unchecked Sendable {
     }
 }
 
-private func freshDefaults() -> UserDefaults {
-    let name = "LaunchAtLoginTests-\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: name)!
-    defaults.removePersistentDomain(forName: name)
-    return defaults
-}
-
 @Test func registersOnTheFirstLaunchOnly() {
     let item = FakeLoginItem()
     let defaults = freshDefaults()

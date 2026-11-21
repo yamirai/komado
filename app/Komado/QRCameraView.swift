@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
 import AVFoundation
-import CoreImage
 import KomadoCore
 import SwiftUI
 
@@ -26,9 +25,9 @@ struct QRCameraView: NSViewRepresentable {
     final class Coordinator: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate, @unchecked Sendable {
         private let session = AVCaptureSession()
         private let queue = DispatchQueue(label: "dev.komado.app.qr-camera")
-        private let context = CIContext()
         private let onRead: @MainActor (String) -> Void
         private var done = false
+        private var lastRead = Date.distantPast
 
         init(onRead: @escaping @MainActor (String) -> Void) {
             self.onRead = onRead
@@ -56,11 +55,10 @@ struct QRCameraView: NSViewRepresentable {
         }
 
         func captureOutput(_ output: AVCaptureOutput, didOutput sampleBuffer: CMSampleBuffer, from connection: AVCaptureConnection) {
-            guard !done, let buffer = sampleBuffer.imageBuffer else { return }
-            let image = CIImage(cvImageBuffer: buffer)
-            guard let frame = context.createCGImage(image, from: image.extent),
-                let text = (try? QRCode.read(from: frame))?.first
-            else { return }
+            // A few reads a second find a code held up to the camera; every frame would only add load.
+            guard !done, Date().timeIntervalSince(lastRead) > 0.2, let frame = sampleBuffer.imageBuffer else { return }
+            lastRead = Date()
+            guard let text = (try? QRCode.read(from: frame))?.first else { return }
             done = true
             Task { @MainActor in onRead(text) }
         }

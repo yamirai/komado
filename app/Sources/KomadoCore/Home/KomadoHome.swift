@@ -82,8 +82,6 @@ public struct KomadoHome: Sendable {
 
     public var configFile: URL { root.appending(path: "config.toml") }
     public var runDirectory: URL { root.appending(path: "run") }
-    public var socket: URL { runDirectory.appending(path: "komado.sock") }
-    public var cacheFile: URL { root.appending(path: "cache.db") }
 
     /// Creates the folders (owner only) and a default config.toml when they do not exist yet.
     public func prepare() throws {

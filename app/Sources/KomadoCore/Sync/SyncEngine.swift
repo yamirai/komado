@@ -14,8 +14,6 @@ public actor SyncEngine {
     let sleep: @Sendable (Duration) async throws -> Void
     private var loop: Task<Void, Never>?
 
-    public private(set) var lastSyncedAt: Date?
-
     public init(
         session: KomadoSession,
         store: any LocalStore,
@@ -30,7 +28,7 @@ public actor SyncEngine {
 
     /// One round: every page from the stored cursor on.
     public func syncNow() async throws {
-        let client = await session.client
+        let client = session.client
         var cursor = await store.cursor()
         while true {
             let page = try await client.v1Sync(query: .init(cursor: cursor)).ok.body.json
@@ -38,7 +36,6 @@ public actor SyncEngine {
             cursor = page.cursor
             if !page.hasMore { break }
         }
-        lastSyncedAt = Date()
     }
 
     /// Starts the periodic rounds; a failed round is tried again at the next interval.
