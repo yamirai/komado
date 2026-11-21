@@ -157,4 +157,14 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  "0003_retired_handles": {
+    async up(db: Kysely<any>) {
+      // IDs of deleted accounts, which can never be set again (D-062).
+      await db.schema
+        .createTable("retired_handles")
+        .addColumn("handle", "text", (c) => c.primaryKey())
+        .addColumn("retired_at", "text", (c) => c.notNull())
+        .execute();
+    },
+  },
 };

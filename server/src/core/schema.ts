@@ -104,6 +104,11 @@ export interface SessionTable {
   created_at: string;
 }
 
+export interface RetiredHandleTable {
+  handle: string;
+  retired_at: string;
+}
+
 export interface Database {
   users: UserTable;
   connections: ConnectionTable;
@@ -114,4 +119,5 @@ export interface Database {
   events: EventTable;
   assets: AssetTable;
   sessions: SessionTable;
+  retired_handles: RetiredHandleTable;
 }

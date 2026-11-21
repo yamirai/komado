@@ -34,7 +34,13 @@ export const meRoutes = new Hono<AppEnv>()
     const now = clock().toISOString();
 
     if (body.handle !== undefined) {
-      // The ID is set once and never changes (D-013).
+      // The ID is set once and never changes (D-013), and IDs of deleted accounts stay retired (D-062).
+      const retired = await db
+        .selectFrom("retired_handles")
+        .select("handle")
+        .where("handle", "=", body.handle)
+        .executeTakeFirst();
+      if (retired) throw new ProblemError(409, "handle_taken", "This ID is already in use");
       let result;
       try {
         result = await db
@@ -71,8 +77,19 @@ export const meRoutes = new Hono<AppEnv>()
     return c.json(await loadMe(db, userId));
   })
   .delete("/", async (c) => {
-    const { db } = c.var.deps;
+    const { db, clock } = c.var.deps;
     const userId = c.var.userId;
+    const { handle } = await db
+      .selectFrom("users")
+      .select("handle")
+      .where("id", "=", userId)
+      .executeTakeFirstOrThrow();
+    if (handle !== null) {
+      await db
+        .insertInto("retired_handles")
+        .values({ handle, retired_at: clock().toISOString() })
+        .execute();
+    }
     // The decider and the note go with the account; the decision stays for the asker (D-060).
     await db
       .updateTable("decisions")

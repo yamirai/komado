@@ -138,6 +138,20 @@ export function meContract(openDb: () => Kysely<Database>): void {
     expect(decision).toEqual({ option_id: "A", note: null, decided_by: null });
   });
 
+  it("never gives the ID of a deleted account to anyone else (D-062)", async () => {
+    const leaver = await h.signIn("me-retired");
+    await h.call("PATCH", "/v1/me", { token: leaver, body: { handle: "@retired_id" } });
+    expect((await h.call("DELETE", "/v1/me", { token: leaver })).status).toBe(204);
+
+    const newcomer = await h.signIn("me-newcomer");
+    const claim = await h.call("PATCH", "/v1/me", {
+      token: newcomer,
+      body: { handle: "@retired_id" },
+    });
+    expect(claim.status).toBe(409);
+    expect(await claim.json()).toMatchObject({ code: "handle_taken" });
+  });
+
   it("requires a signed-in user", async () => {
     expect((await h.call("GET", "/v1/me")).status).toBe(401);
   });
