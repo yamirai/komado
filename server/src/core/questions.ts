@@ -1,0 +1,243 @@
+// SPDX-License-Identifier: Apache-2.0
+import type { Kysely } from "kysely";
+import { hashToken } from "./auth/tokens";
+import type { Schemas } from "./contract";
+import { newId } from "./ids";
+import { ProblemError } from "./problem";
+import type { Database } from "./schema";
+import { toUserSummary } from "./users";
+
+type QuestionCard = Schemas["QuestionCard"];
+type AssetRef = Schemas["AssetRef"];
+export type Question = Schemas["Question"];
+
+const invalidCard = (detail: string) =>
+  new ProblemError(422, "invalid_card", "The question card is not consistent", detail);
+
+/** Rules that span fields of the card, which the JSON Schema cannot express (spec 5). */
+export function checkCard(card: QuestionCard): void {
+  if (card.kind === "choice") {
+    if (!card.options) throw invalidCard("A choice question needs 2 to 4 options");
+    const ids = card.options.map((o) => o.id);
+    if (new Set(ids).size !== ids.length) throw invalidCard("Option IDs must be unique");
+    if (card.options.filter((o) => o.recommended).length > 1) {
+      throw invalidCard("At most one option can be recommended");
+    }
+    if (card.options.some((o) => o.recommendReason !== undefined && !o.recommended)) {
+      throw invalidCard("Only the recommended option has a reason");
+    }
+  } else if (card.options) {
+    throw invalidCard(`A ${card.kind} question has no options`);
+  }
+}
+
+/** Every asset the card points to. */
+export function cardAssets(card: QuestionCard): AssetRef[] {
+  const refs: (AssetRef | undefined)[] = [card.explainer];
+  for (const option of card.options ?? []) refs.push(option.image, option.html);
+  for (const item of card.evidence ?? []) refs.push(item.image);
+  return refs.filter((ref): ref is AssetRef => ref !== undefined);
+}
+
+/** Stable across key order, so identical cards hash alike (used to merge duplicates, spec 6.7). */
+export async function hashCard(card: QuestionCard): Promise<string> {
+  const canonical = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(canonical)
+      : value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map((key) => [key, canonical((value as Record<string, unknown>)[key])]),
+          )
+        : value;
+  return hashToken(JSON.stringify(canonical(card)));
+}
+
+export interface NewQuestion {
+  askerId: string;
+  card: QuestionCard;
+  sessionId?: string;
+  now: string;
+}
+
+/** Stores a question for a connected recipient; returns its ID. */
+export async function createQuestion(
+  db: Kysely<Database>,
+  { askerId, card, sessionId, now }: NewQuestion,
+): Promise<string> {
+  checkCard(card);
+
+  const recipient = await db
+    .selectFrom("users")
+    .innerJoin("connections", (join) =>
+      join.on((eb) =>
+        eb.or([
+          eb.and([
+            eb("connections.requester_id", "=", askerId),
+            eb("connections.addressee_id", "=", eb.ref("users.id")),
+          ]),
+          eb.and([
+            eb("connections.addressee_id", "=", askerId),
+            eb("connections.requester_id", "=", eb.ref("users.id")),
+          ]),
+        ]),
+      ),
+    )
+    .select("users.id")
+    .where("users.handle", "=", card.to)
+    .where("connections.state", "=", "connected")
+    .executeTakeFirst();
+  if (!recipient) {
+    throw new ProblemError(
+      422,
+      "recipient_not_connected",
+      "Questions can only be sent to a user you are connected with",
+    );
+  }
+
+  const assets = cardAssets(card);
+  if (assets.length > 0) {
+    const ids = [...new Set(assets.map((a) => a.id))];
+    const owned = await db
+      .selectFrom("assets")
+      .select("id")
+      .where("id", "in", ids)
+      .where("owner_id", "=", askerId)
+      .where("uploaded", "=", 1)
+      .execute();
+    if (owned.length !== ids.length) {
+      throw invalidCard("Every image and HTML file must be one you uploaded");
+    }
+  }
+
+  let threadId = card.thread.id;
+  if (threadId) {
+    const thread = await db
+      .selectFrom("threads")
+      .select("id")
+      .where("id", "=", threadId)
+      .where("owner_id", "=", askerId)
+      .executeTakeFirst();
+    if (!thread) throw new ProblemError(404, "thread_not_found", "No such thread");
+  } else {
+    threadId = newId("thr");
+    await db
+      .insertInto("threads")
+      .values({
+        id: threadId,
+        owner_id: askerId,
+        title: card.thread.title,
+        created_at: now,
+        updated_at: now,
+      })
+      .execute();
+  }
+
+  const id = newId("qst");
+  const stored: QuestionCard = { ...card, thread: { ...card.thread, id: threadId } };
+  await db
+    .insertInto("questions")
+    .values({
+      id,
+      thread_id: threadId,
+      asker_id: askerId,
+      recipient_id: recipient.id,
+      card: JSON.stringify(stored),
+      card_hash: await hashCard(card),
+      state: "open",
+      session_id: sessionId ?? null,
+      created_at: now,
+      updated_at: now,
+    })
+    .execute();
+  if (assets.length > 0) {
+    await db
+      .updateTable("assets")
+      .set({ question_id: id })
+      .where(
+        "id",
+        "in",
+        assets.map((a) => a.id),
+      )
+      .execute();
+  }
+  return id;
+}
+
+/** The question as `viewerId` sees it; the asking session is shown to the asker only. */
+export async function loadQuestion(
+  db: Kysely<Database>,
+  id: string,
+  viewerId: string,
+): Promise<Question> {
+  const row = await db
+    .selectFrom("questions as q")
+    .innerJoin("users as a", "a.id", "q.asker_id")
+    .leftJoin("users as r", "r.id", "q.recipient_id")
+    .select([
+      "q.id",
+      "q.thread_id",
+      "q.card",
+      "q.state",
+      "q.version",
+      "q.session_id",
+      "q.forwarded_from",
+      "q.created_at",
+      "q.updated_at",
+      "a.id as a_id",
+      "a.handle as a_handle",
+      "a.display_name as a_display_name",
+      "a.away as a_away",
+      "a.discoverable as a_discoverable",
+      "r.id as r_id",
+      "r.handle as r_handle",
+      "r.display_name as r_display_name",
+      "r.away as r_away",
+      "r.discoverable as r_discoverable",
+    ])
+    .where("q.id", "=", id)
+    .executeTakeFirstOrThrow();
+  const summary = (p: "a" | "r") => {
+    const handle = row[`${p}_handle`];
+    const userId = row[`${p}_id`];
+    if (userId === null || handle === null) return undefined;
+    return toUserSummary({
+      id: userId,
+      handle,
+      display_name: row[`${p}_display_name`],
+      away: row[`${p}_away`] ?? 0,
+      discoverable: row[`${p}_discoverable`] ?? 0,
+    });
+  };
+  const asker = summary("a");
+  if (!asker) throw new Error(`question ${row.id} has an asker without an ID`);
+  const recipient = summary("r");
+  const forwardedIds = JSON.parse(row.forwarded_from) as string[];
+  const forwardedFrom =
+    forwardedIds.length === 0
+      ? []
+      : (
+          await db
+            .selectFrom("users")
+            .select(["id", "handle", "display_name", "away", "discoverable"])
+            .where("id", "in", forwardedIds)
+            .execute()
+        )
+          .filter((u): u is typeof u & { handle: string } => u.handle !== null)
+          .sort((x, y) => forwardedIds.indexOf(x.id) - forwardedIds.indexOf(y.id))
+          .map(toUserSummary);
+  return {
+    id: row.id,
+    threadId: row.thread_id,
+    card: JSON.parse(row.card) as QuestionCard,
+    state: row.state,
+    version: Number(row.version),
+    asker,
+    ...(recipient ? { recipient } : {}),
+    forwardedFrom,
+    ...(row.session_id !== null && viewerId === asker.userId ? { sessionId: row.session_id } : {}),
+    createdAt: row.created_at,
+    updatedAt: row.updated_at,
+  };
+}
