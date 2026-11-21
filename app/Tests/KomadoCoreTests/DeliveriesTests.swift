@@ -55,6 +55,8 @@ private func makeDeliveries(_ transport: MockTransport, delivered: DefaultsIDSet
     let first = await deliveries.take(from: waiting) { _ in nil }
     #expect(first.text.contains(#"<komado-message kind="reply" from="@sato""#))
     #expect(first.replyIDs == ["rpl_1"])
+    // Claude is told how to answer it, outside the wrapped text written by the recipient.
+    #expect(first.text.hasSuffix("with komado_reply on q1."))
     await deliveries.confirm(first)
     #expect(await deliveries.take(from: waiting) { _ in nil }.text.isEmpty)
 }

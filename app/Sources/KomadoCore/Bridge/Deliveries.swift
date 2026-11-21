@@ -82,7 +82,11 @@ public actor Deliveries {
                     $0.kind == .clarification && !handedOver.contains($0.id) && lent[$0.id] == nil
                 }
                 guard !new.isEmpty else { continue }
-                parts.append(StatusReport.render(detail.question, decision: nil, replies: new))
+                parts.append(
+                    StatusReport.render(detail.question, decision: nil, replies: new)
+                        + "\nThe question waits for a supplement. Agree with the engineer on what to add, then write it"
+                        + " with komado_reply on \(question.id)."
+                )
                 handOff.replyIDs += new.map(\.id)
             default:
                 continue
