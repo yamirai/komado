@@ -1,8 +1,13 @@
 // SPDX-License-Identifier: Apache-2.0
-import { validateAnswerRequest, validateCreateQuestionRequest } from "@komado/spec/validators";
+import {
+  validateAnswerRequest,
+  validateCancelRequest,
+  validateCreateQuestionRequest,
+} from "@komado/spec/validators";
 import { Hono } from "hono";
 import { answerQuestion } from "../answers";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
+import { transition } from "../transitions";
 import { createQuestion, loadDecision, loadQuestion, loadQuestionDetail } from "../questions";
 import { readBody } from "../validate";
 
@@ -28,5 +33,17 @@ export function questionRoutes(deps: AppDeps) {
       const id = c.req.param("id");
       await answerQuestion(db, id, c.var.user.id, body, clock().toISOString());
       return c.json(await loadDecision(db, id));
+    })
+    .post("/:id/cancel", async (c) => {
+      const { version } = await readBody(c, validateCancelRequest);
+      const id = c.req.param("id");
+      await transition(db, {
+        questionId: id,
+        userId: c.var.user.id,
+        action: "cancel",
+        version,
+        now: clock().toISOString(),
+      });
+      return c.json(await loadQuestion(db, id, c.var.user.id));
     });
 }

@@ -2,6 +2,7 @@
 import { describe } from "vitest";
 import { answerConflictsContract, answersContract } from "../answers-contract";
 import { authContract } from "../auth-contract";
+import { cancelContract } from "../cancel-contract";
 import { connectionsContract, publicOriginContract } from "../connections-contract";
 import { dbContract } from "../db-contract";
 import { meContract } from "../me-contract";
@@ -25,5 +26,6 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("read question", () => readQuestionContract(openDb));
     describe("answers", () => answersContract(openDb));
     describe("answer conflicts", () => answerConflictsContract(openDb));
+    describe("cancel", () => cancelContract(openDb));
   });
 }
