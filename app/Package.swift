@@ -1,4 +1,4 @@
-// swift-tools-version: 6.0
+// swift-tools-version: 6.1
 // SPDX-License-Identifier: Apache-2.0
 import PackageDescription
 
@@ -8,12 +8,15 @@ let package = Package(
     products: [
         .library(name: "KomadoAPI", targets: ["KomadoAPI"]),
         .library(name: "KomadoCore", targets: ["KomadoCore"]),
+        .library(name: "KomadoMCP", targets: ["KomadoMCP"]),
+        .executable(name: "komado-mcp", targets: ["komado-mcp"]),
     ],
     dependencies: [
         .package(url: "https://github.com/apple/swift-openapi-generator", from: "1.14.4"),
         .package(url: "https://github.com/apple/swift-openapi-runtime", from: "1.13.4"),
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.4.0"),
         .package(url: "https://github.com/LebJe/TOMLKit", from: "0.6.0"),
+        .package(url: "https://github.com/modelcontextprotocol/swift-sdk", from: "0.12.1"),
     ],
     targets: [
         // Client and types generated at build time from spec/generated/openapi.yaml (D-044).
@@ -35,7 +38,14 @@ let package = Package(
                 .product(name: "TOMLKit", package: "TOMLKit"),
             ]
         ),
+        // The MCP server Claude Code starts (spec 8.1, D-045); the executable only runs it.
+        .target(
+            name: "KomadoMCP",
+            dependencies: ["KomadoCore", .product(name: "MCP", package: "swift-sdk")]
+        ),
+        .executableTarget(name: "komado-mcp", dependencies: ["KomadoMCP"], path: "Tools/komado-mcp"),
         .testTarget(name: "KomadoAPITests", dependencies: ["KomadoAPI"]),
+        .testTarget(name: "KomadoMCPTests", dependencies: ["KomadoMCP", "KomadoCore"]),
         .testTarget(
             name: "KomadoCoreTests",
             dependencies: ["KomadoCore", .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime")]

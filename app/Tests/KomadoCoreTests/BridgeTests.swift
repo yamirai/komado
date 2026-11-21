@@ -50,7 +50,8 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     try server.start()
     defer { server.stop() }
     let client = try BridgeClient(socket: url)
-    #expect(throws: BridgeError.self) { try client.call("echo", params: .string("hi")) }
+    // Closed before or after the request is written: a broken pipe or the end of the stream.
+    #expect(throws: (any Error).self) { try client.call("echo", params: .string("hi")) }
 }
 
 @Test func encodesAndDecodesTheWireFormat() throws {

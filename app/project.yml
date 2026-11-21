@@ -19,6 +19,11 @@ targets:
         product: KomadoCore
       - package: Komado
         product: KomadoAPI
+      # Claude Code runs it from inside the app bundle (spec 8.1).
+      - target: komado-mcp
+        embed: true
+        copy:
+          destination: executables
     info:
       path: Komado/Info.plist
       properties:
@@ -41,3 +46,20 @@ targets:
         KOMADO_GOOGLE_CLIENT_ID: ""
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
+  komado-mcp:
+    type: tool
+    platform: macOS
+    sources: [Tools/komado-mcp]
+    dependencies:
+      - package: Komado
+        product: KomadoMCP
+    settings:
+      base:
+        # The identifier the app checks in the peer's code signature (D-072).
+        PRODUCT_BUNDLE_IDENTIFIER: dev.komado.app.mcp
+        PRODUCT_NAME: komado-mcp
+        SWIFT_VERSION: "6.0"
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        GENERATE_INFOPLIST_FILE: YES
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
