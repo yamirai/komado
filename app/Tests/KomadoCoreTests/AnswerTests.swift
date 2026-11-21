@@ -50,6 +50,7 @@ private func waitFor(_ condition: () -> Bool) async throws {
     let waits = Locked<[Duration]>([])
     let queue = AnswerQueue(
         session: signedInSession(transport),
+        store: MemoryWaitingAnswerStore(),
         sleep: { duration in waits.withLock { $0.append(duration) } },
         onOutcome: { _, outcome in outcomes.withLock { $0.append(outcome) } }
     )
@@ -69,6 +70,7 @@ private func waitFor(_ condition: () -> Bool) async throws {
     let transport = MockTransport { _, _ in (200, decision) }
     let queue = AnswerQueue(
         session: signedInSession(transport),
+        store: MemoryWaitingAnswerStore(),
         sleep: { try await Task.sleep(for: $0) },
         onOutcome: { _, _ in }
     )
@@ -89,6 +91,7 @@ private func waitFor(_ condition: () -> Bool) async throws {
     let outcomes = Locked<[AnswerQueue.Outcome]>([])
     let queue = AnswerQueue(
         session: signedInSession(transport),
+        store: MemoryWaitingAnswerStore(),
         sleep: { _ in },
         onOutcome: { _, outcome in outcomes.withLock { $0.append(outcome) } }
     )
@@ -96,4 +99,40 @@ private func waitFor(_ condition: () -> Bool) async throws {
     try await waitFor { !outcomes.value.isEmpty }
     #expect(calls.value == 2)
     #expect(outcomes.value == [.refused(code: "already_decided", detail: "@sato has already decided")])
+}
+
+@Test func keepsWaitingAnswersAndSendsThemAfterARestart() async throws {
+    let store = MemoryWaitingAnswerStore()
+    let offline = MockTransport { _, _ in (200, decision) }
+    let first = AnswerQueue(
+        session: signedInSession(offline),
+        store: store,
+        sleep: { try await Task.sleep(for: $0) },
+        onOutcome: { _, _ in }
+    )
+    await first.submit(draft())
+    #expect(try store.load() == [draft()])
+    // The app quits during the undo window: the first queue is still waiting, nothing was sent.
+    #expect(offline.sent.isEmpty)
+
+    let transport = MockTransport { _, _ in (200, decision) }
+    let outcomes = Locked(0)
+    let next = AnswerQueue(session: signedInSession(transport), store: store, onOutcome: { _, _ in outcomes.withLock { $0 += 1 } })
+    await next.resume()
+    try await waitFor { outcomes.value == 1 }
+    #expect(transport.sent.count == 1)
+    #expect(try store.load().isEmpty)
+}
+
+@Test func undoForgetsTheSavedAnswer() async throws {
+    let store = MemoryWaitingAnswerStore()
+    let queue = AnswerQueue(
+        session: signedInSession(MockTransport { _, _ in (200, decision) }),
+        store: store,
+        sleep: { try await Task.sleep(for: $0) },
+        onOutcome: { _, _ in }
+    )
+    await queue.submit(draft())
+    await queue.undo("q")
+    #expect(try store.load().isEmpty)
 }

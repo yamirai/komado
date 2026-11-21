@@ -21,49 +21,24 @@ public protocol TokenStore: Sendable {
     func clear() throws
 }
 
-/// Tokens in the login Keychain, one item per server, readable only while the Mac is unlocked.
+/// Tokens in the login Keychain, one item per server.
 public struct KeychainTokenStore: TokenStore {
-    let service = "dev.komado.app.tokens"
-    let account: String
+    let item: KeychainItem
 
     public init(server: URL) {
-        account = server.absoluteString
-    }
-
-    public struct KeychainError: Error {
-        public let status: OSStatus
-    }
-
-    private var query: [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
+        item = KeychainItem(service: "dev.komado.app.tokens", account: server.absoluteString)
     }
 
     public func load() throws -> StoredTokens? {
-        var item: CFTypeRef?
-        var search = query
-        search[kSecReturnData as String] = true
-        search[kSecMatchLimit as String] = kSecMatchLimitOne
-        let status = SecItemCopyMatching(search as CFDictionary, &item)
-        if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = item as? Data else { throw KeychainError(status: status) }
-        return try JSONDecoder().decode(StoredTokens.self, from: data)
+        try item.read().map { try JSONDecoder().decode(StoredTokens.self, from: $0) }
     }
 
     public func save(_ tokens: StoredTokens) throws {
-        let data = try JSONEncoder().encode(tokens)
-        let update = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
-        if update == errSecSuccess { return }
-        guard update == errSecItemNotFound else { throw KeychainError(status: update) }
-        var add = query
-        add[kSecValueData as String] = data
-        add[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
-        let status = SecItemAdd(add as CFDictionary, nil)
-        guard status == errSecSuccess else { throw KeychainError(status: status) }
+        try item.write(JSONEncoder().encode(tokens))
     }
 
     public func clear() throws {
-        let status = SecItemDelete(query as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw KeychainError(status: status) }
+        try item.delete()
     }
 }
 

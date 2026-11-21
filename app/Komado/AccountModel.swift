@@ -62,7 +62,11 @@ final class AccountModel {
                 let me = try ok.body.json
                 self.me = me
                 step = me.handle == nil ? .setUp : .done
-                if step == .done { startSync() }
+                if step == .done {
+                    startSync()
+                    // Answers left waiting when the app last quit (spec 7.1).
+                    await answers.resume()
+                }
             case .unauthorized:
                 await signedOut()
             default:
@@ -139,7 +143,7 @@ final class AccountModel {
     }
 
     private func makeAnswerQueue() -> AnswerQueue {
-        AnswerQueue(session: session) { [weak self] draft, outcome in
+        AnswerQueue(session: session, store: KeychainWaitingAnswerStore(server: serverURL)) { [weak self] draft, outcome in
             await self?.answered(draft, outcome)
         }
     }

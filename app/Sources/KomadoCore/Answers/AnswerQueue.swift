@@ -15,55 +15,86 @@ public actor AnswerQueue {
     }
 
     let session: KomadoSession
+    let store: any WaitingAnswerStore
     let sleep: @Sendable (Duration) async throws -> Void
     let onOutcome: @Sendable (AnswerDraft, Outcome) async -> Void
-    private var waiting: [String: (draft: AnswerDraft, task: Task<Void, Never>)] = [:]
+    /// Answers that can still be undone.
+    private var undoable: [String: (draft: AnswerDraft, task: Task<Void, Never>)] = [:]
+    /// Every answer the server has not taken yet, as saved in the store.
+    private var unsent: [String: AnswerDraft] = [:]
 
     public init(
         session: KomadoSession,
+        store: any WaitingAnswerStore,
         sleep: @escaping @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) },
         onOutcome: @escaping @Sendable (AnswerDraft, Outcome) async -> Void
     ) {
         self.session = session
+        self.store = store
         self.sleep = sleep
         self.onOutcome = onOutcome
     }
 
+    /// Sends what an earlier run left behind. Its undo window has passed, so it goes now.
+    public func resume() {
+        for draft in (try? store.load()) ?? [] where unsent[draft.questionID] == nil {
+            unsent[draft.questionID] = draft
+            Task { await send(draft) }
+        }
+    }
+
     /// Sends the answer once the undo window has passed, unless it is undone first.
     public func submit(_ draft: AnswerDraft) {
-        waiting[draft.questionID]?.task.cancel()
+        undoable[draft.questionID]?.task.cancel()
+        unsent[draft.questionID] = draft
+        persist()
         let task = Task {
             do { try await sleep(Self.undoWindow) } catch { return }
-            await send(draft)
+            await startSending(draft)
         }
-        waiting[draft.questionID] = (draft, task)
+        undoable[draft.questionID] = (draft, task)
     }
 
     /// Takes the answer back if it has not been sent; true when it was still waiting.
     @discardableResult
     public func undo(_ questionID: String) -> Bool {
-        guard let entry = waiting.removeValue(forKey: questionID) else { return false }
+        guard let entry = undoable.removeValue(forKey: questionID) else { return false }
         entry.task.cancel()
+        unsent[questionID] = nil
+        persist()
         return true
     }
 
-    public var drafts: [AnswerDraft] { waiting.values.map(\.draft) }
+    public var drafts: [AnswerDraft] { Array(unsent.values) }
 
-    /// Drops every answer still waiting, for when the user who made them is signed out.
+    /// Drops every answer not yet sent, for when the user who made them is signed out.
     public func cancelAll() {
-        for entry in waiting.values { entry.task.cancel() }
-        waiting = [:]
+        for entry in undoable.values { entry.task.cancel() }
+        undoable = [:]
+        unsent = [:]
+        persist()
+    }
+
+    private func persist() {
+        try? store.save(unsent.values.sorted { $0.questionID < $1.questionID })
+    }
+
+    private func startSending(_ draft: AnswerDraft) async {
+        // Once sending starts the answer can no longer be undone.
+        guard undoable.removeValue(forKey: draft.questionID) != nil else { return }
+        await send(draft)
     }
 
     private func send(_ draft: AnswerDraft) async {
-        // Once sending starts the answer can no longer be undone.
-        guard waiting.removeValue(forKey: draft.questionID) != nil else { return }
-        while true {
+        while unsent[draft.questionID] == draft {
             do {
                 let outcome = try await deliver(draft)
+                unsent[draft.questionID] = nil
+                persist()
                 await onOutcome(draft, outcome)
                 return
             } catch where KomadoSession.requiresSignIn(error) {
+                // Kept: it is sent once the same user signs in again, or dropped at sign-out.
                 return
             } catch {
                 // Offline or the server is down: try again later.
