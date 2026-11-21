@@ -569,6 +569,16 @@
         }
       }
     },
+    "Decided by %@ · %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決定：%1$@ · %2$@"
+          }
+        }
+      }
+    },
     "Decided so far (%lld)": {
       "localizations": {
         "ja": {
@@ -1685,6 +1695,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "あなたの招待"
+          }
+        }
+      }
+    },
+    "a deleted account": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "削除されたアカウント"
           }
         }
       }

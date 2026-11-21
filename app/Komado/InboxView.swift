@@ -67,6 +67,7 @@ struct InboxView: View {
                 }
             }
             .searchable(text: $model.decisionSearch, prompt: "Title or thread")
+            .task(id: model.decisionSearch) { await model.searchServer() }
         }
     }
 
@@ -88,6 +89,10 @@ struct InboxView: View {
         if let open {
             VStack(spacing: 0) {
                 ScrollView {
+                    if let decision = open.decision {
+                        DecisionSummary(decision: decision)
+                            .padding([.horizontal, .top], 24)
+                    }
                     QuestionCardView(
                         card: open.card,
                         // A past decision shows the option that was chosen and cannot be changed.
@@ -146,3 +151,20 @@ private struct QuestionRow: View {
     }
 }
 
+
+/// Who decided a past question, when, and their note; the card below is as it was then.
+private struct DecisionSummary: View {
+    let decision: Decision
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Decided by \(decision.decidedBy?.displayName ?? String(localized: "a deleted account")) · \(decision.decidedAt.formatted(date: .abbreviated, time: .shortened))")
+                .font(.caption.bold())
+            if decision.done == true { Text("Done") }
+            if let note = decision.note { Text(note).textSelection(.enabled) }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 8).fill(.green.opacity(0.12)))
+    }
+}

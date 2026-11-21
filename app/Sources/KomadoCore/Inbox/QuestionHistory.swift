@@ -99,6 +99,15 @@ public struct QuestionsService: Sendable {
         }
     }
 
+    /// Past decisions on the server matching the text in title or thread name, newest first (spec 6.4).
+    public func searchDecisions(_ text: String, limit: Int = 50) async throws -> [Decision] {
+        switch try await client.v1SearchDecisions(query: .init(q: text, limit: Int32(limit))) {
+        case .ok(let ok): return try ok.body.json.decisions
+        case .unauthorized: throw KomadoSession.Failure.signedOut
+        default: throw Failure.failed
+        }
+    }
+
     public func cancel(_ question: Question) async throws {
         switch try await client.questionsCancel(path: .init(id: question.id), body: .json(.init(version: question.version))) {
         case .ok: return

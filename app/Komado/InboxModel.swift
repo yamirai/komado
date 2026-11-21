@@ -17,6 +17,8 @@ final class InboxModel {
         /// The user's own question, with its state, history and cancel.
         var ownQuestion: Question? = nil
         var state: Components.Schemas.QuestionState? = nil
+        /// For a past decision: who decided, when, and the note (spec 7.2).
+        var decision: Decision? = nil
     }
 
     /// The answer just made, which can be undone until it is sent.
@@ -71,7 +73,26 @@ final class InboxModel {
     var assets: AssetLoader { account.assets }
     var htmlNetwork: HTMLNetwork { account.htmlNetwork }
 
-    var decisions: [Decision] { Inbox.search(allDecisions, matching: decisionSearch) }
+    /// Decisions found on the server for the current search, beyond what this Mac has synced.
+    private(set) var foundOnServer: [Decision] = []
+
+    var decisions: [Decision] {
+        Inbox.merged(Inbox.search(allDecisions, matching: decisionSearch), foundOnServer)
+    }
+
+    /// Looks the search up on the server too, so decisions older than the synced history are found.
+    func searchServer() async {
+        let text = decisionSearch.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else {
+            foundOnServer = []
+            return
+        }
+        // Typing goes on while this waits; only the last search's answer is kept.
+        try? await Task.sleep(for: .milliseconds(300))
+        guard !Task.isCancelled, let found = try? await questions.searchDecisions(text) else { return }
+        foundOnServer = found
+        for decision in found { decisionsByID[decision.id] = decision }
+    }
 
     var openCard: OpenCard? {
         guard let selection else { return nil }
@@ -87,7 +108,12 @@ final class InboxModel {
             )
         }
         if let decision = decisionsByID[selection] {
-            return OpenCard(questionID: decision.questionId, card: decision.card, decidedOptionID: decision.optionId)
+            return OpenCard(
+                questionID: decision.questionId,
+                card: decision.card,
+                decidedOptionID: decision.optionId,
+                decision: decision
+            )
         }
         return nil
     }

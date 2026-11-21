@@ -33,6 +33,12 @@ public enum Inbox {
         decisions.sorted { $0.decidedAt > $1.decidedAt }
     }
 
+    /// Local and server results together, each decision once, newest first.
+    public static func merged(_ local: [Decision], _ remote: [Decision]) -> [Decision] {
+        var seen = Set<String>()
+        return decisions(local + remote).filter { seen.insert($0.id).inserted }
+    }
+
     /// The decisions whose title or thread name contains the search text, in their given order.
     public static func search(_ decisions: [Decision], matching text: String) -> [Decision] {
         let query = text.trimmingCharacters(in: .whitespaces)

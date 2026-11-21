@@ -46,3 +46,11 @@ import Testing
     #expect(Inbox.search(sorted, matching: " logo ").map(\.id) == ["d2"])
     #expect(Inbox.search(sorted, matching: "").map(\.id) == ["d3", "d2", "d1"])
 }
+
+@Test func mergesLocalAndServerDecisionsOnce() {
+    func decision(_ id: String, minute: Double) -> Decision {
+        Decision(id: id, questionId: "q_\(id)", card: card(title: id), via: .app, decidedAt: Date(timeIntervalSince1970: 1_800_000_000 + minute * 60))
+    }
+    let merged = Inbox.merged([decision("d2", minute: 2)], [decision("d2", minute: 2), decision("d1", minute: 1), decision("d3", minute: 3)])
+    #expect(merged.map(\.id) == ["d3", "d2", "d1"])
+}
