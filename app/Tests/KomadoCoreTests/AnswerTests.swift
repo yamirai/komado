@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoAPI
+import KomadoCore
+import Testing
+
+private let choice = Components.Schemas.QuestionCard(
+    kind: .choice,
+    thread: .init(title: "T"),
+    title: "Q",
+    summary: "s",
+    options: [.init(id: "db", label: "SQLite", tradeoff: "t"), .init(id: "files", label: "Files", tradeoff: "t")],
+    to: "@x",
+    urgency: .soon
+)
+
+@Test func composesTheAnswerForEachKind() throws {
+    let decided = try #require(AnswerDraft(questionID: "q", version: 3, card: choice, optionID: "files", note: "  later  "))
+    #expect(decided.optionID == "files")
+    #expect(decided.note == "later")
+    #expect(AnswerDraft(questionID: "q", version: 3, card: choice, optionID: nil, note: "") == nil)
+    #expect(AnswerDraft(questionID: "q", version: 3, card: choice, optionID: "other", note: "") == nil)
+
+    let task = card(title: "Do it")
+    var taskCard = task
+    taskCard.kind = .task
+    #expect(AnswerDraft(questionID: "q", version: 1, card: taskCard, optionID: nil, note: "")?.done == true)
+
+    #expect(AnswerDraft(questionID: "q", version: 1, card: card(), optionID: nil, note: " ") == nil)
+    #expect(AnswerDraft(questionID: "q", version: 1, card: card(), optionID: nil, note: "Use Postgres")?.note == "Use Postgres")
+
+    #expect(AnswerDraft.buttonLabel(card: choice, optionID: "files") == "Decide on B: Files")
+    #expect(AnswerDraft.buttonLabel(card: taskCard, optionID: nil) == "Done")
+    #expect(AnswerDraft.buttonLabel(card: card(), optionID: nil) == "Answer")
+}
+
+private let decision = #"{"id":"dcs_1","questionId":"q","card":{"kind":"open","thread":{"title":"T"},"title":"Q","summary":"s","to":"@x","urgency":"soon"},"via":"app","decidedAt":"2026-11-21T00:00:00Z"}"#
+
+private func draft() -> AnswerDraft {
+    AnswerDraft(questionID: "q", version: 2, card: card(), optionID: nil, note: "Go")!
+}
+
+private func waitFor(_ condition: () -> Bool) async throws {
+    for _ in 0..<200 where !condition() { try await Task.sleep(for: .milliseconds(5)) }
+}
+
+@Test func sendsAfterTheUndoWindowWithTheVersion() async throws {
+    let transport = MockTransport { _, _ in (200, decision) }
+    let outcomes = Locked<[AnswerQueue.Outcome]>([])
+    let waits = Locked<[Duration]>([])
+    let queue = AnswerQueue(
+        session: signedInSession(transport),
+        sleep: { duration in waits.withLock { $0.append(duration) } },
+        onOutcome: { _, outcome in outcomes.withLock { $0.append(outcome) } }
+    )
+    await queue.submit(draft())
+    try await waitFor { !outcomes.value.isEmpty }
+    #expect(waits.value == [.seconds(10)])
+    guard case .decided(let decided) = try #require(outcomes.value.first) else { Issue.record("not decided"); return }
+    #expect(decided.id == "dcs_1")
+    let sent = try #require(transport.sent.first?.body)
+    let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
+    #expect(body["version"] as? Int == 2)
+    #expect(body["via"] as? String == "app")
+    #expect(body["note"] as? String == "Go")
+}
+
+@Test func undoKeepsTheAnswerFromTheServer() async throws {
+    let transport = MockTransport { _, _ in (200, decision) }
+    let queue = AnswerQueue(
+        session: signedInSession(transport),
+        sleep: { try await Task.sleep(for: $0) },
+        onOutcome: { _, _ in }
+    )
+    await queue.submit(draft())
+    #expect(await queue.undo("q"))
+    #expect(await queue.drafts.isEmpty)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(transport.sent.isEmpty)
+    #expect(await !queue.undo("q"))
+}
+
+@Test func retriesWhenTheServerFailsAndReportsRefusals() async throws {
+    let calls = Locked(0)
+    let transport = MockTransport { _, _ in
+        let n = calls.withLock { $0 += 1; return $0 }
+        return n == 1 ? (500, problem(500, "internal")) : (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_decided","detail":"@sato has already decided"}"#)
+    }
+    let outcomes = Locked<[AnswerQueue.Outcome]>([])
+    let queue = AnswerQueue(
+        session: signedInSession(transport),
+        sleep: { _ in },
+        onOutcome: { _, outcome in outcomes.withLock { $0.append(outcome) } }
+    )
+    await queue.submit(draft())
+    try await waitFor { !outcomes.value.isEmpty }
+    #expect(calls.value == 2)
+    #expect(outcomes.value == [.refused(code: "already_decided", detail: "@sato has already decided")])
+}

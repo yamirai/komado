@@ -25,6 +25,10 @@ final class AccountModel {
     private(set) var sync: SyncEngine?
     /// Attachments fetched for this sign-in.
     private(set) var assets: AssetLoader
+    /// Answers waiting out the undo window.
+    private(set) var answers: AnswerQueue!
+    /// The last answer the server refused, shown until the next decision.
+    var refusedAnswer: (draft: AnswerDraft, outcome: AnswerQueue.Outcome)?
     /// Changes after each successful sync round and at sign-out, so open windows reread the store.
     private(set) var syncRevision = 0
     private(set) var lastSyncedAt: Date?
@@ -45,6 +49,7 @@ final class AccountModel {
             store: KeychainTokenStore(server: serverURL)
         )
         assets = AssetLoader(client: session.client)
+        answers = makeAnswerQueue()
         Task { await refreshStep() }
     }
 
@@ -123,11 +128,26 @@ final class AccountModel {
         sync = nil
         store = MemoryLocalStore()
         assets = AssetLoader(client: session.client)
+        await answers.cancelAll()
+        answers = makeAnswerQueue()
+        refusedAnswer = nil
         me = nil
         lastSyncedAt = nil
         syncRevision += 1
         try? await session.signOut()
         step = .signIn
+    }
+
+    private func makeAnswerQueue() -> AnswerQueue {
+        AnswerQueue(session: session) { [weak self] draft, outcome in
+            await self?.answered(draft, outcome)
+        }
+    }
+
+    private func answered(_ draft: AnswerDraft, _ outcome: AnswerQueue.Outcome) async {
+        if case .refused = outcome { refusedAnswer = (draft, outcome) }
+        // The decision shows up in every window through the next sync.
+        try? await sync?.syncNow()
     }
 
     private func startSync() {

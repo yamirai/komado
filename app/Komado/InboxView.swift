@@ -85,21 +85,30 @@ struct InboxView: View {
     @ViewBuilder
     private func center(_ open: InboxModel.OpenCard?) -> some View {
         if let open {
-            ScrollView {
-                QuestionCardView(
-                    card: open.card,
-                    // A past decision shows the option that was chosen and cannot be changed.
-                    chosenOptionID: open.decidedOptionID == nil ? $model.chosenOptionID : .constant(open.decidedOptionID)
-                ) { option in
-                    model.sample = InboxModel.Sample(questionID: open.questionID, option: option)
+            VStack(spacing: 0) {
+                ScrollView {
+                    QuestionCardView(
+                        card: open.card,
+                        // A past decision shows the option that was chosen and cannot be changed.
+                        chosenOptionID: open.decidedOptionID == nil ? $model.chosenOptionID : .constant(open.decidedOptionID)
+                    ) { option in
+                        model.sample = InboxModel.Sample(questionID: open.questionID, option: option)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(24)
+                    // A new card is a new view, so it takes the number keys as soon as it opens.
+                    .id(open.questionID)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(24)
-                // A new card is a new view, so it takes the number keys as soon as it opens.
-                .id(open.questionID)
+                if open.answerableVersion != nil {
+                    DecisionBar(model: model, open: open)
+                }
+                UndoBanner(model: model)
             }
         } else {
-            ContentUnavailableView("Select a question", systemImage: "tray")
+            VStack(spacing: 0) {
+                ContentUnavailableView("Select a question", systemImage: "tray")
+                UndoBanner(model: model)
+            }
         }
     }
 }

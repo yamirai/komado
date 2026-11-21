@@ -12,6 +12,14 @@ final class InboxModel {
         let questionID: String
         let card: Components.Schemas.QuestionCard
         let decidedOptionID: String?
+        /// The version to answer, for a question waiting for this user; nil when there is nothing to decide.
+        let answerableVersion: Int?
+    }
+
+    /// The answer just made, which can be undone until it is sent.
+    struct Submitted {
+        let draft: AnswerDraft
+        let label: String
     }
 
     /// An option's HTML sample opened with "Try it out".
@@ -29,11 +37,15 @@ final class InboxModel {
             guard selection != oldValue else { return }
             chosenOptionID = nil
             sample = nil
+            note = ""
         }
     }
     /// The option chosen on the open card, which the decision bar sends.
     var chosenOptionID: String?
     var sample: Sample?
+    var note = ""
+    private(set) var submitted: Submitted?
+    private var submittedAt = Date.distantPast
     var decisionSearch = ""
     private(set) var toYou: [Question] = []
     private(set) var fromYou: [Question] = []
@@ -58,10 +70,21 @@ final class InboxModel {
     var openCard: OpenCard? {
         guard let selection else { return nil }
         if let question = questionsByID[selection] {
-            return OpenCard(questionID: question.id, card: question.card, decidedOptionID: nil)
+            let waitingForMe = toYou.contains { $0.id == question.id }
+            return OpenCard(
+                questionID: question.id,
+                card: question.card,
+                decidedOptionID: nil,
+                answerableVersion: waitingForMe ? Int(question.version) : nil
+            )
         }
         if let decision = decisionsByID[selection] {
-            return OpenCard(questionID: decision.questionId, card: decision.card, decidedOptionID: decision.optionId)
+            return OpenCard(
+                questionID: decision.questionId,
+                card: decision.card,
+                decidedOptionID: decision.optionId,
+                answerableVersion: nil
+            )
         }
         return nil
     }
@@ -81,5 +104,36 @@ final class InboxModel {
         allDecisions = Inbox.decisions(await account.store.decisions())
         decisionsByID = Dictionary(allDecisions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         incomingRequests = await account.store.connections().count { $0.state == .incoming }
+    }
+
+    var refusal: (draft: AnswerDraft, outcome: AnswerQueue.Outcome)? { account.refusedAnswer }
+
+    func draft(for open: OpenCard) -> AnswerDraft? {
+        guard let version = open.answerableVersion else { return nil }
+        return AnswerDraft(questionID: open.questionID, version: version, card: open.card, optionID: chosenOptionID, note: note)
+    }
+
+    /// Queues the answer behind the undo window and opens the next question waiting (spec 7.2).
+    func decide(_ open: OpenCard) async {
+        guard let draft = draft(for: open) else { return }
+        account.refusedAnswer = nil
+        await account.answers.submit(draft)
+        let label = AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID)
+        submitted = Submitted(draft: draft, label: label)
+        let pending = Set(await account.answers.drafts.map(\.questionID))
+        selection = toYou.first { !pending.contains($0.id) }?.id
+        let shown = Date()
+        submittedAt = shown
+        try? await Task.sleep(for: AnswerQueue.undoWindow)
+        if submittedAt == shown { submitted = nil }
+    }
+
+    /// Takes the answer back and reopens its question with what was entered.
+    func undo() async {
+        guard let submitted, await account.answers.undo(submitted.draft.questionID) else { return }
+        self.submitted = nil
+        selection = submitted.draft.questionID
+        chosenOptionID = submitted.draft.optionID
+        note = submitted.draft.note ?? ""
     }
 }

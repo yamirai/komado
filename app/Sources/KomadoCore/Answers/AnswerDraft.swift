@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoAPI
+
+/// What the decision bar sends for one card (spec 7.2): a chosen option for `choice`, "done" for
+/// `task`, and a written answer for `open`. A note may go with any of them.
+public struct AnswerDraft: Codable, Equatable, Sendable {
+    public let questionID: String
+    /// The question's version when it was decided; the server refuses the answer if it changed.
+    public let version: Int
+    public let optionID: String?
+    public let done: Bool?
+    public let note: String?
+
+    public init?(questionID: String, version: Int, card: Components.Schemas.QuestionCard, optionID: String?, note: String) {
+        let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch card.kind {
+        case .choice:
+            guard let optionID, card.options?.contains(where: { $0.id == optionID }) == true else { return nil }
+            self.optionID = optionID
+            self.done = nil
+        case .task:
+            self.optionID = nil
+            self.done = true
+        case .open:
+            guard !note.isEmpty else { return nil }
+            self.optionID = nil
+            self.done = nil
+        }
+        self.questionID = questionID
+        self.version = version
+        self.note = note.isEmpty ? nil : note
+    }
+
+    var request: Components.Schemas.AnswerRequest {
+        .init(version: Int32(version), optionId: optionID, done: done, note: note, via: .app)
+    }
+
+    /// The decision button's label: "Decide on A: label", "Done" or "Answer".
+    public static func buttonLabel(card: Components.Schemas.QuestionCard, optionID: String?) -> String {
+        switch card.kind {
+        case .choice:
+            let options = card.options ?? []
+            guard let index = options.firstIndex(where: { $0.id == optionID }) else {
+                return String(localized: "Choose an option")
+            }
+            return String(localized: "Decide on \(OptionKeys.letter(at: index)): \(options[index].label)")
+        case .task:
+            return String(localized: "Done")
+        case .open:
+            return String(localized: "Answer")
+        }
+    }
+}
