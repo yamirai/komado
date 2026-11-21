@@ -33,7 +33,7 @@ public final class AppConnection: @unchecked Sendable {
     /// lives in (Komado.app/Contents/MacOS/komado-mcp).
     public static func installed() -> AppConnection {
         let socket = KomadoHome().socket
-        let executable = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath()
+        let executable = (Bundle.main.executableURL ?? URL(fileURLWithPath: CommandLine.arguments[0])).resolvingSymlinksInPath()
         let app = executable.deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         return AppConnection(
             connect: { try BridgeClient(socket: socket) },

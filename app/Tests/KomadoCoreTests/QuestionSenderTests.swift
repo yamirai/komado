@@ -109,3 +109,18 @@ private func card(_ extra: [String: JSONValue]) -> JSONValue {
     _ = try await sender.send(card: card(["explainer": .object(["path": .string(relative)])]), sessionID: nil, directory: project)
     #expect(transport.sent.count == 2)
 }
+
+@Test func uploadsNothingForACardThatNeedsFixing() async throws {
+    let image = try temporaryFile("shot.png", png)
+    let transport = MockTransport { _, _ in (500, "") }
+    let sender = QuestionSender(client: signedInSession(transport).client) { _, _, _ in }
+    var broken = card(["explainer": .object(["path": .string(image)])])
+    if case .object(var fields) = broken {
+        fields["urgency"] = nil
+        broken = .object(fields)
+    }
+    await #expect(throws: QuestionSender.Failure.self) {
+        _ = try await sender.send(card: broken, sessionID: nil, directory: project)
+    }
+    #expect(transport.sent.isEmpty)
+}

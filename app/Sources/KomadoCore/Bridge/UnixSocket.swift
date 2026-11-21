@@ -30,6 +30,9 @@ enum UnixSocket {
     static func listen(at path: String) throws -> Int32 {
         let fd = socket(AF_UNIX, SOCK_STREAM, 0)
         guard fd >= 0 else { throw Failure(call: "socket", code: errno) }
+        // Accepted connections inherit it, including one whose peer has already gone, which can no
+        // longer have the option set on it.
+        ignoreBrokenPipe(fd)
         // A socket left by an earlier run would make bind fail.
         unlink(path)
         var address = try address(path)
@@ -77,6 +80,7 @@ enum UnixSocket {
             var offset = 0
             while offset < buffer.count {
                 let sent = Darwin.write(fd, buffer.baseAddress! + offset, buffer.count - offset)
+                if sent < 0, errno == EINTR { continue }
                 guard sent > 0 else { throw Failure(call: "write", code: errno) }
                 offset += sent
             }
@@ -110,6 +114,7 @@ struct LineReader {
             scanned = buffer.count
             guard buffer.count <= Self.maxLine else { throw UnixSocket.Failure(call: "read", code: EMSGSIZE) }
             let count = read(fd, &chunk, chunk.count)
+            if count < 0, errno == EINTR { continue }
             if count == 0 { return nil }
             guard count > 0 else { throw UnixSocket.Failure(call: "read", code: errno) }
             buffer.append(contentsOf: chunk[0..<count])

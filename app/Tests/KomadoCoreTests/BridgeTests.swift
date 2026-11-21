@@ -50,8 +50,13 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     try server.start()
     defer { server.stop() }
     let client = try BridgeClient(socket: url)
-    // Closed before or after the request is written: a broken pipe or the end of the stream.
-    #expect(throws: (any Error).self) { try client.call("echo", params: .string("hi")) }
+    // The app says why before closing; written too late, the request meets a closed pipe instead.
+    do {
+        _ = try client.call("echo", params: .string("hi"))
+        Issue.record("expected the connection to be refused")
+    } catch let error as BridgeError {
+        #expect(error == .notAllowed)
+    } catch {}
 }
 
 @Test func encodesAndDecodesTheWireFormat() throws {
@@ -63,4 +68,14 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     #expect(String(decoding: try JSONEncoder().encode(half), as: UTF8.self) == "[0.5,12]")
     let response = try JSONEncoder().encode(BridgeResponse(id: 7, error: .badRequest))
     #expect(String(decoding: response, as: UTF8.self).contains(#""code":"bad_request""#))
+}
+
+@Test func leavesASocketAnotherAppServesAlone() throws {
+    let url = socketURL()
+    let first = BridgeServer(socket: url, verifier: Allow(), handler: echo)
+    try first.start()
+    defer { first.stop() }
+    let second = BridgeServer(socket: url, verifier: Allow(), handler: echo)
+    #expect(throws: BridgeServer.AlreadyServed.self) { try second.start() }
+    #expect(try BridgeClient(socket: url).call("echo", params: .string("still here")) == .string("still here"))
 }

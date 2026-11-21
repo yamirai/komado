@@ -19,7 +19,15 @@ public final class BridgeServer: @unchecked Sendable {
         self.handler = handler
     }
 
+    /// Another app process already serves the socket.
+    public struct AlreadyServed: Error {}
+
     public func start() throws {
+        // A socket another running app answers on is left alone; only a stale one is replaced.
+        if let probe = try? UnixSocket.connect(to: path) {
+            close(probe)
+            throw AlreadyServed()
+        }
         let fd = try UnixSocket.listen(at: path)
         lock.withLock { listener = fd }
         Thread.detachNewThread { [self] in acceptLoop(fd) }
@@ -31,6 +39,8 @@ public final class BridgeServer: @unchecked Sendable {
             return listener
         }
         guard fd >= 0 else { return }
+        // Wakes the thread blocked in accept before the descriptor is released.
+        shutdown(fd, SHUT_RDWR)
         close(fd)
         unlink(path)
     }
@@ -39,8 +49,11 @@ public final class BridgeServer: @unchecked Sendable {
         while true {
             let connection = accept(fd, nil, nil)
             if connection < 0 {
-                if errno == EINTR { continue }
-                return  // the listener was closed
+                let stopped = lock.withLock { listener != fd }
+                if stopped { return }
+                // Interrupted, aborted or out of descriptors for a moment: keep listening.
+                if errno != EINTR { Thread.sleep(forTimeInterval: 0.1) }
+                continue
             }
             UnixSocket.ignoreBrokenPipe(connection)
             Thread.detachNewThread { [self] in serve(connection) }
@@ -49,9 +62,16 @@ public final class BridgeServer: @unchecked Sendable {
 
     private func serve(_ fd: Int32) {
         defer { close(fd) }
-        guard let peer = BridgePeer.of(socket: fd), verifier.allows(peer) else { return }
-        var reader = LineReader(fd: fd)
         let (encoder, decoder) = (JSONEncoder(), JSONDecoder())
+        guard let peer = BridgePeer.of(socket: fd), verifier.allows(peer) else {
+            // Says why before closing, so a rejected komado-mcp or hook can report it.
+            if var data = try? encoder.encode(BridgeResponse(id: 0, error: .notAllowed)) {
+                data.append(UInt8(ascii: "\n"))
+                try? UnixSocket.write(data, to: fd)
+            }
+            return
+        }
+        var reader = LineReader(fd: fd)
         while let line = try? reader.next() {
             let response: BridgeResponse
             if let request = try? decoder.decode(BridgeRequest.self, from: line) {
@@ -99,15 +119,19 @@ public final class BridgeClient {
         close(fd)
     }
 
+    /// The app closed the connection without an answer, as when it quits or restarts.
+    public struct Closed: Error {}
+
     public func call(_ method: String, params: JSONValue? = nil) throws -> JSONValue {
         let request = BridgeRequest(id: nextID, method: method, params: params)
         nextID += 1
         var data = try JSONEncoder().encode(request)
         data.append(UInt8(ascii: "\n"))
         try UnixSocket.write(data, to: fd)
-        guard let line = try reader.next() else { throw BridgeError(code: "closed", message: "The app closed the connection") }
+        guard let line = try reader.next() else { throw Closed() }
         let response = try JSONDecoder().decode(BridgeResponse.self, from: line)
         if let error = response.error { throw error }
+        guard response.id == request.id else { throw BridgeError.badRequest }
         return response.result ?? .null
     }
 }

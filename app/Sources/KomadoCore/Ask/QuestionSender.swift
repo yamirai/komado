@@ -24,20 +24,16 @@ public struct QuestionSender: Sendable {
 
     /// Files named in the card must be inside `directory`, the session's working directory (D-074).
     public func send(card: JSONValue, sessionID: String?, directory: URL) async throws -> String {
-        let resolved = try await replacingFiles(in: card, key: nil, directory: directory)
-        let parsed: Components.Schemas.QuestionCard
-        do {
-            parsed = try JSONDecoder().decode(Components.Schemas.QuestionCard.self, from: JSONEncoder().encode(resolved))
-        } catch {
-            throw Failure(message: "The card does not match the question card format: \(error)")
-        }
+        // The card's shape is checked before anything is uploaded, so a card to fix leaves no files behind.
+        _ = try Self.parse(Self.placeholdingFiles(in: card, key: nil))
+        let parsed = try Self.parse(try await replacingFiles(in: card, key: nil, directory: directory))
         let output = try await client.questionsCreate(body: .json(.init(card: parsed, sessionId: sessionID)))
         switch output {
         case .created(let created): return try created.body.json.id
-        case .badRequest(let r): throw Self.refusal(try? r.body.applicationProblemJson)
-        case .forbidden(let r): throw Self.refusal(try? r.body.applicationProblemJson)
-        case .unprocessableContent(let r): throw Self.refusal(try? r.body.applicationProblemJson)
-        case .tooManyRequests(let r): throw Self.refusal(try? r.body.applicationProblemJson)
+        case .badRequest(let r): throw Self.refusal(try? r.body.applicationProblemJson, otherwise: "The card was not accepted.")
+        case .forbidden(let r): throw Self.refusal(try? r.body.applicationProblemJson, otherwise: "The recipient cannot be asked.")
+        case .unprocessableContent(let r): throw Self.refusal(try? r.body.applicationProblemJson, otherwise: "The card was not accepted.")
+        case .tooManyRequests(let r): throw Self.refusal(try? r.body.applicationProblemJson, otherwise: "Too many questions; try again later.")
         case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Failure(message: "The komado server did not take the question. Try again later.")
         }
@@ -45,6 +41,32 @@ public struct QuestionSender: Sendable {
 
     /// Where a card holds a file: explainer, options[].image, options[].html, evidence[].image.
     static let assetKeys: Set<String> = ["explainer", "image", "html"]
+
+    static func parse(_ card: JSONValue) throws -> Components.Schemas.QuestionCard {
+        do {
+            return try JSONDecoder().decode(Components.Schemas.QuestionCard.self, from: JSONEncoder().encode(card))
+        } catch {
+            throw Failure(message: "The card does not match the question card format: \(error)")
+        }
+    }
+
+    /// The card with each named file replaced by a well-formed stand-in reference.
+    static func placeholdingFiles(in value: JSONValue, key: String?) -> JSONValue {
+        switch value {
+        case .object(let fields):
+            if let key, assetKeys.contains(key), fields.count == 1, fields["path"]?.stringValue != nil {
+                return .object([
+                    "id": .string("ast_00000000000000000000000000"), "kind": .string("image"), "mediaType": .string("image/png"),
+                    "size": .int(1), "sha256": .string(String(repeating: "0", count: 64)),
+                ])
+            }
+            return .object(Dictionary(uniqueKeysWithValues: fields.map { ($0.key, placeholdingFiles(in: $0.value, key: $0.key)) }))
+        case .array(let items):
+            return .array(items.map { placeholdingFiles(in: $0, key: key) })
+        default:
+            return value
+        }
+    }
 
     private func replacingFiles(in value: JSONValue, key: String?, directory: URL) async throws -> JSONValue {
         switch value {
@@ -82,14 +104,16 @@ public struct QuestionSender: Sendable {
             request = .init(value2: .init(kind: .html, mediaType: .textHtml, size: Int32(file.data.count), sha256: file.sha256))
         }
         guard case .created(let created) = try await client.assetsCreate(body: .json(request)),
-            let issued = try? created.body.json, let url = URL(string: issued.uploadUrl)
+            let issued = try? created.body.json, let url = URL(string: issued.uploadUrl),
+            url.scheme?.lowercased() == "https"
         else { throw Failure(message: "The komado server did not accept \(path)") }
         try await upload(url, file.data, file.mediaType)
         return try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(issued.asset))
     }
 
-    static func refusal(_ problem: Components.Schemas.Problem?) -> Failure {
-        Failure(message: [problem?.title, problem?.detail].compactMap { $0 }.joined(separator: ": "))
+    static func refusal(_ problem: Components.Schemas.Problem?, otherwise fallback: String) -> Failure {
+        let message = [problem?.title, problem?.detail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": ")
+        return Failure(message: message.isEmpty ? fallback : message)
     }
 
     /// Uploads through the signed URL, which carries its own authorization.

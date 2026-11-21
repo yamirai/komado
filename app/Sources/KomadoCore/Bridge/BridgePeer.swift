@@ -33,6 +33,7 @@ public protocol BridgePeerVerifier: Sendable {
 /// Only the app's own komado-mcp and komado-hook (spec 8.1, D-072).
 public struct CodeSignaturePeerVerifier: BridgePeerVerifier {
     public static let identifiers = ["dev.komado.app.mcp", "dev.komado.app.hook"]
+    static let executableNames: Set<String> = ["komado-mcp", "komado-hook"]
 
     let teamID: String?
     let bundle: URL
@@ -46,10 +47,12 @@ public struct CodeSignaturePeerVerifier: BridgePeerVerifier {
     public func allows(_ peer: BridgePeer) -> Bool {
         guard peer.uid == getuid() else { return false }
         if let teamID { return Self.peer(peer, isSignedBy: teamID) }
-        // Unsigned development build: no team to compare, so the executable must be one of ours.
+        // Unsigned development build: no team to compare, so the executable must be one of ours,
+        // by its place in the bundle and its name.
         guard let path = Self.executablePath(of: peer.pid) else { return false }
         let executable = URL(fileURLWithPath: path).standardizedFileURL.resolvingSymlinksInPath()
-        return executable.path.hasPrefix(bundle.path + "/")
+        let tools = bundle.appending(path: "Contents/MacOS").path + "/"
+        return executable.path.hasPrefix(tools) && Self.executableNames.contains(executable.lastPathComponent)
     }
 
     static func peer(_ peer: BridgePeer, isSignedBy teamID: String) -> Bool {

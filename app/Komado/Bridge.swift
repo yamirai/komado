@@ -6,8 +6,6 @@ import KomadoCore
 /// What komado-mcp and komado-hook can ask the app (D-071). Each tool adds its method here.
 @MainActor
 struct BridgeMethods {
-    static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
-
     let account: AccountModel
 
     func handle(_ request: BridgeRequest) async -> BridgeResponse {
@@ -31,9 +29,6 @@ struct BridgeMethods {
 
     private func result(for request: BridgeRequest) async throws -> JSONValue {
         switch request.method {
-        case "ping":
-            // Lets komado-mcp check that the app is running and which version it talks to.
-            return .object(["version": .string(Self.version)])
         case "ask":
             guard account.me?.handle != nil else { throw Self.signInFirst }
             guard let card = request.params?["card"], let directory = request.params?["directory"]?.stringValue,
@@ -44,8 +39,8 @@ struct BridgeMethods {
                 sessionID: request.params?["sessionId"]?.stringValue,
                 directory: URL(fileURLWithPath: directory, isDirectory: true)
             )
-            // The new question shows under "From you" after the next sync.
-            Task { try? await account.sync?.syncNow() }
+            // Synced before answering, so "From you" and an immediate komado_status both show it.
+            try? await account.sync?.syncNow()
             return .object(["questionId": .string(id)])
         case "status":
             return .string(try await status(request.params))
@@ -73,10 +68,15 @@ struct BridgeMethods {
         for question in own {
             var (current, decision, replies) = (question, await account.store.decision(for: question.id), [Components.Schemas.Reply]())
             // The local store keeps no reply text, so a question with a clarification request is read in full.
-            if question.state == .clarifying, let detail = try? await questions.detail(question.id) {
-                (current, decision, replies) = (detail.question, detail.decision, detail.replies)
+            var unreadable = ""
+            if question.state == .clarifying {
+                if let detail = try? await questions.detail(question.id) {
+                    (current, decision, replies) = (detail.question, detail.decision, detail.replies)
+                } else {
+                    unreadable = "\n(The clarification request could not be read now; ask for this question by its ID.)"
+                }
             }
-            reports.append(StatusReport.render(current, decision: decision, replies: replies))
+            reports.append(StatusReport.render(current, decision: decision, replies: replies) + unreadable)
         }
         return reports.joined(separator: "\n\n")
     }

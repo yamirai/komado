@@ -46,6 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         do {
             try bridge.start()
             self.bridge = bridge
+        } catch is BridgeServer.AlreadyServed {
+            NSLog("komado: another komado app already answers Claude Code; this one does not")
         } catch {
             // Claude Code cannot reach the app until it is restarted; the app itself still works.
             NSLog("komado: the socket for Claude Code could not be opened: \(error)")
