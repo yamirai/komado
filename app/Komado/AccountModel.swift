@@ -35,6 +35,11 @@ final class AccountModel {
     /// The signed-in user, as /me last returned it.
     private(set) var me: Components.Schemas.Me?
     private let consent = TermsConsent()
+    /// Questions waiting for the user, shown as a count in the menu bar (spec 7.1).
+    private(set) var unansweredCount = 0
+    private var arrivals = ArrivalTracker()
+    /// Posts a notification for each question that has just arrived.
+    var notify: @MainActor ([Question]) -> Void = { _ in }
 
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
     let googleClientID = Bundle.main.object(forInfoDictionaryKey: "KomadoGoogleClientID") as? String ?? ""
@@ -139,6 +144,8 @@ final class AccountModel {
         answers = nil
         refusedAnswer = nil
         me = nil
+        unansweredCount = 0
+        arrivals = ArrivalTracker()
         lastSyncedAt = nil
         syncRevision += 1
         try? await session.signOut()
@@ -175,8 +182,28 @@ final class AccountModel {
         guard let error else {
             syncRevision += 1
             lastSyncedAt = Date()
+            await countArrivals()
             return
         }
         if KomadoSession.requiresSignIn(error) { await signedOut() }
+    }
+
+    private func countArrivals() async {
+        guard let me else { return }
+        let toYou = Inbox.toYou(await store.questions(), me: me.userId)
+        unansweredCount = toYou.count
+        notify(arrivals.arrivals(in: toYou, away: me.away))
+    }
+
+    /// Away stops notifications here and tells askers the user is away (spec 7.1).
+    func setAway(_ away: Bool) async {
+        do {
+            switch try await session.client.meOpsUpdate(body: .json(.init(away: away))) {
+            case .ok(let ok): me = try ok.body.json
+            default: errorMessage = String(localized: "Away could not be changed. Try again.")
+            }
+        } catch {
+            errorMessage = String(localized: "Away could not be changed. Try again.")
+        }
     }
 }

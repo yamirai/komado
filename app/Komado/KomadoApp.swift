@@ -10,9 +10,9 @@ struct KomadoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent()
+            MenuContent(account: delegate.account)
         } label: {
-            MenuLabel(connections: delegate.connections)
+            MenuLabel(account: delegate.account, connections: delegate.connections, inbox: delegate.inbox)
         }
 
         Window("Inbox", id: "inbox") {
@@ -33,10 +33,14 @@ struct KomadoApp: App {
 }
 
 private struct MenuContent: View {
+    let account: AccountModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Button("Inbox…") { show("inbox") }
+        if let me = account.me {
+            Toggle("Away", isOn: Binding(get: { me.away }, set: { away in Task { await account.setAway(away) } }))
+        }
         Button("Connections…") { show("connections") }
         Button("Account…") { show("welcome") }
         Divider()
@@ -51,18 +55,31 @@ private struct MenuContent: View {
     }
 }
 
-/// The menu bar icon. It lives as long as the app, so it also opens the connections window when an
-/// invite link arrives.
+/// The menu bar icon with the number of questions waiting (spec 7.1). It lives as long as the app,
+/// so it also opens the window an invite link or a notification asks for.
 private struct MenuLabel: View {
+    let account: AccountModel
     let connections: ConnectionsModel
+    let inbox: InboxModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: "questionmark.bubble")
-            .onChange(of: connections.pendingInvite) { _, invite in
-                guard invite != nil else { return }
-                openWindow(id: "connections")
-                NSApplication.shared.activate()
+        HStack(spacing: 2) {
+            Image(systemName: account.me?.away == true ? "moon" : "questionmark.bubble")
+            if account.unansweredCount > 0 {
+                Text("\(account.unansweredCount)")
             }
+        }
+        .accessibilityLabel("komado, \(account.unansweredCount) questions waiting")
+        .onChange(of: connections.pendingInvite) { _, invite in
+            guard invite != nil else { return }
+            show("connections")
+        }
+        .onChange(of: inbox.revealRequest) { show("inbox") }
+    }
+
+    private func show(_ id: String) {
+        openWindow(id: id)
+        NSApplication.shared.activate()
     }
 }

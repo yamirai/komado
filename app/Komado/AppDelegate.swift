@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let account: AccountModel
     let connections: ConnectionsModel
     let inbox: InboxModel
+    private var notifications: Notifications?
 
     override init() {
         LaunchAtLogin().registerOnFirstLaunch()
@@ -28,6 +29,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         account = AccountModel(serverURL: config.server, htmlNetwork: config.htmlNetwork, configProblem: problem)
         connections = ConnectionsModel(account: account)
         inbox = InboxModel(account: account)
+        super.init()
+        let inbox = inbox
+        let notifications = Notifications { id in inbox.reveal(id) }
+        account.notify = { notifications.post($0) }
+        self.notifications = notifications
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        notifications?.requestPermission()
     }
 
     /// Invite links (D-061) wait in the connections window for the user to confirm them.

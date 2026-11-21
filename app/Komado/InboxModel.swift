@@ -160,4 +160,14 @@ final class InboxModel {
         try await questions.cancel(question)
         try? await account.sync?.syncNow()
     }
+
+    /// A question the user asked to see from elsewhere, such as a notification; the menu bar opens
+    /// the inbox window for it.
+    private(set) var revealRequest = 0
+
+    func reveal(_ questionID: String) {
+        section = .toYou
+        selection = questionID
+        revealRequest += 1
+    }
 }
