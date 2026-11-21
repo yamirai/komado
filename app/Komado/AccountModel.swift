@@ -18,7 +18,7 @@ final class AccountModel {
     let session: KomadoSession
     /// What the app knows from the server; kept in memory until the encrypted cache is settled (D-069).
     let store = MemoryLocalStore()
-    private var sync: SyncEngine?
+    private(set) var sync: SyncEngine?
     private let consent = TermsConsent()
 
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.

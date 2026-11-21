@@ -26,6 +26,11 @@ targets:
         LSUIElement: true
         # Set by komado-ops for official builds; empty builds show that sign-in is not configured.
         KomadoGoogleClientID: $(KOMADO_GOOGLE_CLIENT_ID)
+        # Invite links open the app (D-061).
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.komado.app.invite
+            CFBundleURLSchemes: [komado]
+        NSCameraUsageDescription: komado uses the camera only to read a connection's QR code.
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.komado.app
