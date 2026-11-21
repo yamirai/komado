@@ -9,14 +9,35 @@ import type { Database, UserTable } from "./schema";
 export const userColumns = ["id", "handle", "display_name", "away", "discoverable"] as const;
 export type UserRow = Pick<Selectable<UserTable>, (typeof userColumns)[number]>;
 
-/** A user as others see them; only users with an ID take part in connections and questions. */
-export function toUserSummary(row: UserRow & { handle: string }): Schemas["UserSummary"] {
+type SummaryRow = Pick<Selectable<UserTable>, "id" | "handle" | "display_name" | "away">;
+export type UserSummary = Schemas["UserSummary"];
+
+/** A user as others see them; only users with an ID appear to others. */
+export function toUserSummary(row: SummaryRow & { handle: string }): UserSummary {
   return {
     userId: row.id,
     handle: row.handle,
     displayName: row.display_name ?? row.handle,
     away: row.away === 1,
   };
+}
+
+/** Summaries of these users, read in one query; users without an ID are left out. */
+export async function loadSummaries(
+  db: Kysely<Database>,
+  ids: string[],
+): Promise<Map<string, UserSummary>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .selectFrom("users")
+    .select(["id", "handle", "display_name", "away"])
+    .where("id", "in", [...new Set(ids)])
+    .execute();
+  return new Map(
+    rows.flatMap((row) =>
+      row.handle === null ? [] : [[row.id, toUserSummary({ ...row, handle: row.handle })] as const],
+    ),
+  );
 }
 
 export function toMe(row: UserRow): Schemas["Me"] {

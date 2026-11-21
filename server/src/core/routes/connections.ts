@@ -6,6 +6,7 @@ import {
   acceptConnection,
   assertNotBlocked,
   connect,
+  findableUser,
   loadConnection,
   removeConnection,
   requestConnection,
@@ -13,7 +14,6 @@ import {
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { ProblemError } from "../problem";
 import { readBody } from "../validate";
-import { findableUser } from "./users";
 
 const inviteNotFound = () =>
   new ProblemError(404, "invite_not_found", "The invite is invalid, expired or already used");
@@ -40,7 +40,7 @@ export function connectionRoutes(deps: AppDeps) {
       const tokenHash = await hashToken(body.inviteToken);
       const invite = await db
         .selectFrom("invites")
-        .select("user_id")
+        .selectAll()
         .where("token_hash", "=", tokenHash)
         .where("expires_at", ">", now)
         .where("user_id", "!=", me)
@@ -55,7 +55,18 @@ export function connectionRoutes(deps: AppDeps) {
         .executeTakeFirst();
       if (Number(claimed.numDeletedRows) === 0) throw inviteNotFound();
 
-      const id = await connect(db, invite.user_id, me, now);
+      let id: string;
+      try {
+        id = await connect(db, invite.user_id, me, now);
+      } catch (error) {
+        // Nothing was connected: give the invite back so it can still be used.
+        await db
+          .insertInto("invites")
+          .values(invite)
+          .onConflict((oc) => oc.column("token_hash").doNothing())
+          .execute();
+        throw error;
+      }
       return c.json(await loadConnection(db, id, me), 201);
     })
     .post("/:id/accept", async (c) => {

@@ -26,9 +26,13 @@ export function readQuestionContract(openDb: OpenDb): void {
       }),
     );
     await h.db
-      .updateTable("questions")
-      .set({ forwarded_from: JSON.stringify([forwarder.userId]) })
-      .where("id", "=", question.id)
+      .insertInto("question_parties")
+      .values({
+        question_id: question.id,
+        user_id: forwarder.userId,
+        role: "forwarder",
+        position: 2,
+      })
       .execute();
 
     const asAsker = await json<Detail>(

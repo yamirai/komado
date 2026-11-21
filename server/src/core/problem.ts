@@ -31,3 +31,6 @@ export function problemResponse(c: Context, error: ProblemError): Response {
     "content-type": "application/problem+json",
   });
 }
+
+export const questionNotFound = () =>
+  new ProblemError(404, "question_not_found", "No such question");

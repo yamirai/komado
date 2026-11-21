@@ -3,18 +3,10 @@ import { expect, it } from "vitest";
 import { pairKey } from "../src/core/connections";
 import type { Schemas } from "../src/core/contract";
 import { newId } from "../src/core/ids";
-import { type Harness, json, type OpenDb, useHarness } from "./support/harness";
+import { json, type OpenDb, useHarness } from "./support/harness";
+import { member } from "./support/members";
 
 type Connection = Schemas["Connection"];
-type Me = Schemas["Me"];
-
-async function member(h: Harness, name: string, discoverable = true) {
-  const token = await h.signIn(name);
-  const me = await json<Me>(
-    await h.call("PATCH", "/v1/me", { token, body: { handle: `@${name}`, discoverable } }),
-  );
-  return { token, userId: me.userId, handle: `@${name}` };
-}
 
 /** Finding users by ID, requests by ID and accepting them (spec 6.3). */
 export function requestsContract(openDb: OpenDb): void {

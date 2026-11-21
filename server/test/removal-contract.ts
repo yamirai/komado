@@ -2,25 +2,9 @@
 import { expect, it } from "vitest";
 import type { Schemas } from "../src/core/contract";
 import { type Harness, json, type OpenDb, useHarness } from "./support/harness";
+import { connectMembers as connected, member } from "./support/members";
 
 type Connection = Schemas["Connection"];
-type Me = Schemas["Me"];
-
-async function member(h: Harness, name: string) {
-  const token = await h.signIn(name);
-  const me = await json<Me>(
-    await h.call("PATCH", "/v1/me", { token, body: { handle: `@${name}` } }),
-  );
-  return { token, userId: me.userId, handle: `@${name}` };
-}
-
-async function connected(h: Harness, a: Awaited<ReturnType<typeof member>>, b: typeof a) {
-  const request = await json<Connection>(
-    await h.call("POST", "/v1/connections", { token: a.token, body: { handle: b.handle } }),
-  );
-  await h.call("POST", `/v1/connections/${request.id}/accept`, { token: b.token });
-  return request.id;
-}
 
 const state = (h: Harness, id: string) =>
   h.db

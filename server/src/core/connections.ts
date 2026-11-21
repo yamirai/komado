@@ -1,15 +1,87 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
+import type { ExpressionBuilder, Kysely } from "kysely";
 import type { Schemas } from "./contract";
 import { isUniqueViolation } from "./db-errors";
 import { newId } from "./ids";
 import { ProblemError } from "./problem";
 import type { Database } from "./schema";
-import { toUserSummary } from "./users";
+import { toUserSummary, type UserRow, userColumns } from "./users";
 
 /** One row per pair of users, whichever side started it. */
 export function pairKey(a: string, b: string): string {
   return [a, b].sort().join(":");
+}
+
+const blocked = () => new ProblemError(403, "blocked", "You cannot connect with this user");
+
+function findPair(db: Kysely<Database>, a: string, b: string) {
+  return db
+    .selectFrom("connections")
+    .select(["id", "state", "requester_id"])
+    .where("pair_key", "=", pairKey(a, b))
+    .executeTakeFirst();
+}
+
+/** Throws 403 when either user blocked the other. */
+export async function assertNotBlocked(db: Kysely<Database>, a: string, b: string): Promise<void> {
+  if ((await findPair(db, a, b))?.state === "blocked") throw blocked();
+}
+
+/** True when a row links `users.id` with `viewerId` in this state. */
+function linkedWith(viewerId: string, state: "connected" | "blocked") {
+  return ({ exists, selectFrom }: ExpressionBuilder<Database, "users">) =>
+    exists(
+      selectFrom("connections")
+        .select("connections.id")
+        .where("connections.state", "=", state)
+        .where((eb) =>
+          eb.or([
+            eb.and([
+              eb("connections.requester_id", "=", viewerId),
+              eb("connections.addressee_id", "=", eb.ref("users.id")),
+            ]),
+            eb.and([
+              eb("connections.addressee_id", "=", viewerId),
+              eb("connections.requester_id", "=", eb.ref("users.id")),
+            ]),
+          ]),
+        ),
+    );
+}
+
+/**
+ * The user with this ID if others may find them: findable, and not blocked either way. Every other
+ * case is the same 404, so a lookup does not reveal whether an ID exists.
+ */
+export async function findableUser(
+  db: Kysely<Database>,
+  handle: string,
+  viewerId: string,
+): Promise<UserRow & { handle: string }> {
+  const user = await db
+    .selectFrom("users")
+    .select(userColumns)
+    .where("handle", "=", handle)
+    .where("discoverable", "=", 1)
+    .where((eb) => eb.not(linkedWith(viewerId, "blocked")(eb)))
+    .executeTakeFirst();
+  if (!user) throw new ProblemError(404, "user_not_found", "No user with this ID can be found");
+  return { ...user, handle };
+}
+
+/** The ID of the user with this handle who is connected with `viewerId`, if any. */
+export async function connectedUserId(
+  db: Kysely<Database>,
+  viewerId: string,
+  handle: string,
+): Promise<string | undefined> {
+  const user = await db
+    .selectFrom("users")
+    .select("id")
+    .where("handle", "=", handle)
+    .where(linkedWith(viewerId, "connected"))
+    .executeTakeFirst();
+  return user?.id;
 }
 
 /** The connection as `viewerId` sees it, read with the other user in one query. */
@@ -40,7 +112,6 @@ export async function loadConnection(
       "u.handle",
       "u.display_name",
       "u.away",
-      "u.discoverable",
     ])
     .where("c.id", "=", id)
     .executeTakeFirstOrThrow();
@@ -60,18 +131,33 @@ export async function loadConnection(
   };
 }
 
-function findPair(db: Kysely<Database>, a: string, b: string) {
-  return db
-    .selectFrom("connections")
-    .select(["id", "state"])
-    .where("pair_key", "=", pairKey(a, b))
-    .executeTakeFirst();
-}
-
-/** Throws 403 when either user blocked the other. */
-export async function assertNotBlocked(db: Kysely<Database>, a: string, b: string): Promise<void> {
-  if ((await findPair(db, a, b))?.state === "blocked") {
-    throw new ProblemError(403, "blocked", "You cannot connect with this user");
+async function insertPair(
+  db: Kysely<Database>,
+  requesterId: string,
+  addresseeId: string,
+  state: "requested" | "connected",
+  now: string,
+): Promise<string | undefined> {
+  const id = newId("con");
+  try {
+    await db
+      .insertInto("connections")
+      .values({
+        id,
+        requester_id: requesterId,
+        addressee_id: addresseeId,
+        pair_key: pairKey(requesterId, addresseeId),
+        state,
+        blocked_by: null,
+        created_at: now,
+        updated_at: now,
+      })
+      .execute();
+    return id;
+  } catch (error) {
+    // A concurrent request created the pair first; the caller re-reads it.
+    if (!isUniqueViolation(error)) throw error;
+    return undefined;
   }
 }
 
@@ -83,9 +169,7 @@ export async function connect(
   now: string,
 ): Promise<string> {
   const existing = await findPair(db, requesterId, addresseeId);
-  if (existing?.state === "blocked") {
-    throw new ProblemError(403, "blocked", "You cannot connect with this user");
-  }
+  if (existing?.state === "blocked") throw blocked();
   if (existing) {
     // The condition is in the write, so a block placed since the read is never overwritten.
     const result = await db
@@ -97,27 +181,10 @@ export async function connect(
     if (Number(result.numUpdatedRows) === 1) return existing.id;
     return connect(db, requesterId, addresseeId, now);
   }
-  const id = newId("con");
-  try {
-    await db
-      .insertInto("connections")
-      .values({
-        id,
-        requester_id: requesterId,
-        addressee_id: addresseeId,
-        pair_key: pairKey(requesterId, addresseeId),
-        state: "connected",
-        blocked_by: null,
-        created_at: now,
-        updated_at: now,
-      })
-      .execute();
-    return id;
-  } catch (error) {
-    // A concurrent request created the pair first; apply this one on top of it.
-    if (!isUniqueViolation(error)) throw error;
-    return connect(db, requesterId, addresseeId, now);
-  }
+  return (
+    (await insertPair(db, requesterId, addresseeId, "connected", now)) ??
+    connect(db, requesterId, addresseeId, now)
+  );
 }
 
 /**
@@ -130,38 +197,16 @@ export async function requestConnection(
   toId: string,
   now: string,
 ): Promise<string> {
-  const existing = await db
-    .selectFrom("connections")
-    .select(["id", "state", "requester_id"])
-    .where("pair_key", "=", pairKey(fromId, toId))
-    .executeTakeFirst();
-  if (existing?.state === "blocked") {
-    throw new ProblemError(403, "blocked", "You cannot connect with this user");
-  }
+  const existing = await findPair(db, fromId, toId);
+  if (existing?.state === "blocked") throw blocked();
   if (existing?.state === "requested" && existing.requester_id === toId) {
     return connect(db, toId, fromId, now);
   }
   if (existing) return existing.id;
-  const id = newId("con");
-  try {
-    await db
-      .insertInto("connections")
-      .values({
-        id,
-        requester_id: fromId,
-        addressee_id: toId,
-        pair_key: pairKey(fromId, toId),
-        state: "requested",
-        blocked_by: null,
-        created_at: now,
-        updated_at: now,
-      })
-      .execute();
-    return id;
-  } catch (error) {
-    if (!isUniqueViolation(error)) throw error;
-    return requestConnection(db, fromId, toId, now);
-  }
+  return (
+    (await insertPair(db, fromId, toId, "requested", now)) ??
+    requestConnection(db, fromId, toId, now)
+  );
 }
 
 /** Accepts a request addressed to `userId`; 404 unless it is theirs, 409 unless it is pending. */
@@ -202,22 +247,21 @@ export async function removeConnection(
   block: boolean,
   now: string,
 ): Promise<void> {
-  const result = block
-    ? await db
-        .updateTable("connections")
-        .set({ state: "blocked", blocked_by: userId, updated_at: now })
-        .where("id", "=", id)
-        .where((eb) => eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]))
-        .where((eb) => eb.or([eb("state", "!=", "blocked"), eb("blocked_by", "=", userId)]))
-        .executeTakeFirst()
-    : await db
-        .deleteFrom("connections")
-        .where("id", "=", id)
-        .where((eb) => eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]))
-        .where((eb) => eb.or([eb("state", "!=", "blocked"), eb("blocked_by", "=", userId)]))
-        .executeTakeFirst();
-  const changed = "numUpdatedRows" in result ? result.numUpdatedRows : result.numDeletedRows;
-  if (Number(changed) === 0) {
+  const mayChange = (eb: ExpressionBuilder<Database, "connections">) =>
+    eb.and([
+      eb("id", "=", id),
+      eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)]),
+      eb.or([eb("state", "!=", "blocked"), eb("blocked_by", "=", userId)]),
+    ]);
+  const changed = block
+    ? (
+        await db
+          .updateTable("connections")
+          .set({ state: "blocked", blocked_by: userId, updated_at: now })
+          .where(mayChange)
+          .executeTakeFirst()
+      ).numUpdatedRows
+    : (await db.deleteFrom("connections").where(mayChange).executeTakeFirst()).numDeletedRows;
+  if (Number(changed) === 0)
     throw new ProblemError(404, "connection_not_found", "No such connection");
-  }
 }

@@ -9,10 +9,10 @@ export interface Member {
 }
 
 /** Signs in and sets an ID derived from `name`. */
-export async function member(h: Harness, name: string): Promise<Member> {
+export async function member(h: Harness, name: string, discoverable = true): Promise<Member> {
   const token = await h.signIn(name);
   const me = await json<Schemas["Me"]>(
-    await h.call("PATCH", "/v1/me", { token, body: { handle: `@${name}` } }),
+    await h.call("PATCH", "/v1/me", { token, body: { handle: `@${name}`, discoverable } }),
   );
   return { token, userId: me.userId, handle: `@${name}` };
 }
@@ -24,4 +24,13 @@ export async function connectMembers(h: Harness, a: Member, b: Member): Promise<
   );
   await h.call("POST", `/v1/connections/${request.id}/accept`, { token: b.token });
   return request.id;
+}
+
+/** Sends a question from `asker`. */
+export async function ask(
+  h: Harness,
+  asker: Member,
+  card: Schemas["QuestionCard"],
+): Promise<Schemas["Question"]> {
+  return json(await h.call("POST", "/v1/questions", { token: asker.token, body: { card } }));
 }

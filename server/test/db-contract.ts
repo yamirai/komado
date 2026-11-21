@@ -82,10 +82,10 @@ export function dbContract(openDb: OpenDb): void {
 
     const stored = await h.db
       .selectFrom("questions")
-      .select(["version", "forwarded_from", "card"])
+      .select(["version", "card"])
       .where("id", "=", questionId)
       .executeTakeFirstOrThrow();
-    expect(stored).toEqual({ version: 1, forwarded_from: "[]", card });
+    expect(stored).toEqual({ version: 1, card });
 
     await expect(
       h.db

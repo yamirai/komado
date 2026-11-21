@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-import { expect, it } from "vitest";
+import { beforeAll, expect, it } from "vitest";
 import type { Schemas } from "../src/core/contract";
 import { choiceCard } from "./questions-contract";
-import { type Harness, json, type OpenDb, useHarness } from "./support/harness";
-import { connectMembers, type Member, member } from "./support/members";
+import { json, type OpenDb, useHarness } from "./support/harness";
+import { ask, connectMembers, type Member, member } from "./support/members";
 
-type Question = Schemas["Question"];
 type Decision = Schemas["Decision"];
 type Card = Schemas["QuestionCard"];
-
-async function ask(h: Harness, asker: Member, card: Card): Promise<Question> {
-  return json<Question>(
-    await h.call("POST", "/v1/questions", { token: asker.token, body: { card } }),
-  );
-}
 
 /** Answering and recording the decision (spec 4, 6.4, 6.5, D-015, D-016, D-030). */
 export function answersContract(openDb: OpenDb): void {
@@ -22,7 +15,7 @@ export function answersContract(openDb: OpenDb): void {
   let answerer: Member;
   let stranger: Member;
 
-  it("sets up an asker, an answerer and a stranger", async () => {
+  beforeAll(async () => {
     asker = await member(h, "asker_a");
     answerer = await member(h, "answerer_a");
     stranger = await member(h, "stranger_a");
@@ -152,5 +145,60 @@ export function answersContract(openDb: OpenDb): void {
       .where("question_id", "=", question.id)
       .execute();
     expect(decisions).toHaveLength(1);
+  });
+}
+
+/** A forwarder's late answer, and conflicts that come before checking the answer (spec 4). */
+export function answerConflictsContract(openDb: OpenDb): void {
+  const h = useHarness(openDb);
+
+  it("reports a forwarded question to its former recipient as a conflict", async () => {
+    const asker = await member(h, "asker_fw");
+    const former = await member(h, "former_fw");
+    const next = await member(h, "next_fw");
+    await connectMembers(h, asker, former);
+    const question = await ask(h, asker, choiceCard(former.handle));
+    // Forwarding itself arrives in T-077; here the parties are set as it will leave them.
+    await h.db
+      .updateTable("questions")
+      .set({ recipient_id: next.userId })
+      .where("id", "=", question.id)
+      .execute();
+    await h.db
+      .updateTable("question_parties")
+      .set({ role: "forwarder" })
+      .where("question_id", "=", question.id)
+      .where("user_id", "=", former.userId)
+      .execute();
+    await h.db
+      .insertInto("question_parties")
+      .values({ question_id: question.id, user_id: next.userId, role: "recipient", position: 2 })
+      .execute();
+
+    const late = await h.call("POST", `/v1/questions/${question.id}/answer`, {
+      token: former.token,
+      body: { version: 1, optionId: "A", via: "app" },
+    });
+    expect(late.status).toBe(409);
+    expect(await late.json()).toMatchObject({ code: "forwarded" });
+  });
+
+  it("reports a cancelled question before checking the answer", async () => {
+    const asker = await member(h, "asker_cc");
+    const answerer = await member(h, "answerer_cc");
+    await connectMembers(h, asker, answerer);
+    const question = await ask(h, asker, choiceCard(answerer.handle));
+    await h.db
+      .updateTable("questions")
+      .set({ state: "cancelled" })
+      .where("id", "=", question.id)
+      .execute();
+    const response = await h.call("POST", `/v1/questions/${question.id}/answer`, {
+      token: answerer.token,
+      // "D" fits the contract but is not one of the options, so only the state can reject it.
+      body: { version: 1, optionId: "D", via: "app" },
+    });
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "cancelled" });
   });
 }

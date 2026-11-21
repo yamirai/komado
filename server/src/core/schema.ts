@@ -57,9 +57,17 @@ export interface QuestionTable {
   state: QuestionState;
   version: Generated<number>;
   session_id: string | null;
-  forwarded_from: Generated<string>;
   created_at: string;
   updated_at: string;
+}
+
+export type PartyRole = "asker" | "recipient" | "forwarder";
+
+export interface QuestionPartyTable {
+  question_id: string;
+  user_id: string;
+  role: PartyRole;
+  position: number;
 }
 
 export interface DecisionTable {
@@ -115,6 +123,7 @@ export interface Database {
   invites: InviteTable;
   threads: ThreadTable;
   questions: QuestionTable;
+  question_parties: QuestionPartyTable;
   decisions: DecisionTable;
   events: EventTable;
   assets: AssetTable;

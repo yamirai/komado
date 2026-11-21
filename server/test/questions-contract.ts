@@ -104,7 +104,6 @@ export function questionsContract(openDb: OpenDb): void {
       choiceCard(answerer.handle, { options: [{ ...a!, recommended: false }, b!] }),
     ];
     for (const card of bad) {
-      if (card.options === undefined) delete card.options;
       const response = await h.call("POST", "/v1/questions", {
         token: asker.token,
         body: { card },

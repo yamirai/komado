@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
-import type { Kysely } from "kysely";
+import type { ExpressionBuilder, Kysely } from "kysely";
 import { hashToken } from "./auth/tokens";
+import { connectedUserId } from "./connections";
 import type { Schemas } from "./contract";
 import { newId } from "./ids";
-import { ProblemError } from "./problem";
-import type { Database } from "./schema";
-import { toUserSummary } from "./users";
+import { ProblemError, questionNotFound } from "./problem";
+import type { Database, QuestionTable } from "./schema";
+import { loadSummaries } from "./users";
 
 type QuestionCard = Schemas["QuestionCard"];
 type AssetRef = Schemas["AssetRef"];
@@ -31,30 +32,79 @@ export function checkCard(card: QuestionCard): void {
   }
 }
 
-/** Every asset the card points to. */
+/** Every asset the card points to, with the kind its slot takes. */
 export function cardAssets(card: QuestionCard): { ref: AssetRef; slot: AssetRef["kind"] }[] {
-  const slots: [AssetRef | undefined, AssetRef["kind"]][] = [[card.explainer, "html"]];
-  for (const option of card.options ?? [])
-    slots.push([option.image, "image"], [option.html, "html"]);
-  for (const item of card.evidence ?? []) slots.push([item.image, "image"]);
-  return slots
-    .filter((entry): entry is [AssetRef, AssetRef["kind"]] => entry[0] !== undefined)
-    .map(([ref, slot]) => ({ ref, slot }));
+  const out: { ref: AssetRef; slot: AssetRef["kind"] }[] = [];
+  const add = (ref: AssetRef | undefined, slot: AssetRef["kind"]) => {
+    if (ref) out.push({ ref, slot });
+  };
+  add(card.explainer, "html");
+  for (const option of card.options ?? []) {
+    add(option.image, "image");
+    add(option.html, "html");
+  }
+  for (const item of card.evidence ?? []) add(item.image, "image");
+  return out;
+}
+
+function canonical(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") {
+    const entries = Object.entries(value as Record<string, unknown>);
+    return Object.fromEntries(
+      entries.sort(([a], [b]) => (a < b ? -1 : 1)).map(([k, v]) => [k, canonical(v)]),
+    );
+  }
+  return value;
 }
 
 /** Stable across key order, so identical cards hash alike (used to merge duplicates, spec 6.7). */
-export async function hashCard(card: QuestionCard): Promise<string> {
-  const canonical = (value: unknown): unknown =>
-    Array.isArray(value)
-      ? value.map(canonical)
-      : value && typeof value === "object"
-        ? Object.fromEntries(
-            Object.keys(value)
-              .sort()
-              .map((key) => [key, canonical((value as Record<string, unknown>)[key])]),
-          )
-        : value;
+export function hashCard(card: QuestionCard): Promise<string> {
   return hashToken(JSON.stringify(canonical(card)));
+}
+
+/** Limits a query on `questions` (aliased `q`) to the questions `userId` is a party to (spec 6.5, D-064). */
+export function isPartyOf(userId: string) {
+  return ({ exists, selectFrom }: ExpressionBuilder<Database & { q: QuestionTable }, "q">) =>
+    exists(
+      selectFrom("question_parties as p")
+        .select("p.user_id")
+        .whereRef("p.question_id", "=", "q.id")
+        .where("p.user_id", "=", userId),
+    );
+}
+
+async function checkAssets(
+  db: Kysely<Database>,
+  askerId: string,
+  assets: { ref: AssetRef; slot: AssetRef["kind"] }[],
+): Promise<void> {
+  if (assets.length === 0) return;
+  const stored = new Map(
+    (
+      await db
+        .selectFrom("assets")
+        .select(["id", "kind", "media_type", "size", "sha256"])
+        .where("id", "in", [...new Set(assets.map((a) => a.ref.id))])
+        .where("owner_id", "=", askerId)
+        .where("uploaded", "=", 1)
+        .execute()
+    ).map((row) => [row.id, row]),
+  );
+  // The card's description of each file must match what was uploaded, and the slot must take
+  // its kind, so HTML can never be shown as an image or the other way round.
+  for (const { ref, slot } of assets) {
+    const row = stored.get(ref.id);
+    if (!row) throw invalidCard("Every image and HTML file must be one you uploaded");
+    const matches =
+      row.kind === ref.kind &&
+      row.media_type === ref.mediaType &&
+      Number(row.size) === ref.size &&
+      row.sha256 === ref.sha256;
+    if (!matches) throw invalidCard(`Asset ${ref.id} does not match the uploaded file`);
+    if (ref.kind !== slot)
+      throw invalidCard(`Asset ${ref.id} is ${ref.kind}, but the slot takes ${slot}`);
+  }
 }
 
 export interface NewQuestion {
@@ -70,75 +120,37 @@ export async function createQuestion(
   { askerId, card, sessionId, now }: NewQuestion,
 ): Promise<string> {
   checkCard(card);
-
-  const recipient = await db
-    .selectFrom("users")
-    .innerJoin("connections", (join) =>
-      join.on((eb) =>
-        eb.or([
-          eb.and([
-            eb("connections.requester_id", "=", askerId),
-            eb("connections.addressee_id", "=", eb.ref("users.id")),
-          ]),
-          eb.and([
-            eb("connections.addressee_id", "=", askerId),
-            eb("connections.requester_id", "=", eb.ref("users.id")),
-          ]),
-        ]),
-      ),
-    )
-    .select("users.id")
-    .where("users.handle", "=", card.to)
-    .where("connections.state", "=", "connected")
-    .executeTakeFirst();
-  if (!recipient) {
+  const recipientId = await connectedUserId(db, askerId, card.to);
+  if (!recipientId) {
     throw new ProblemError(
       422,
       "recipient_not_connected",
       "Questions can only be sent to a user you are connected with",
     );
   }
-
   const assets = cardAssets(card);
-  if (assets.length > 0) {
-    const stored = new Map(
-      (
-        await db
-          .selectFrom("assets")
-          .select(["id", "kind", "media_type", "size", "sha256"])
-          .where("id", "in", [...new Set(assets.map((a) => a.ref.id))])
+  // Both run at once, but their errors are reported in a fixed order: assets, then the thread.
+  const [assetCheck, threadLookup] = await Promise.allSettled([
+    checkAssets(db, askerId, assets),
+    card.thread.id
+      ? db
+          .selectFrom("threads")
+          .select("id")
+          .where("id", "=", card.thread.id)
           .where("owner_id", "=", askerId)
-          .where("uploaded", "=", 1)
-          .execute()
-      ).map((row) => [row.id, row]),
-    );
-    // The card's description of each file must match what was uploaded, and the slot must take
-    // its kind, so HTML can never be shown as an image or the other way round.
-    for (const { ref, slot } of assets) {
-      const row = stored.get(ref.id);
-      if (!row) throw invalidCard("Every image and HTML file must be one you uploaded");
-      const matches =
-        row.kind === ref.kind &&
-        row.media_type === ref.mediaType &&
-        Number(row.size) === ref.size &&
-        row.sha256 === ref.sha256;
-      if (!matches) throw invalidCard(`Asset ${ref.id} does not match the uploaded file`);
-      if (ref.kind !== slot)
-        throw invalidCard(`Asset ${ref.id} is ${ref.kind}, but the slot takes ${slot}`);
-    }
+          .executeTakeFirst()
+      : Promise.resolve(undefined),
+  ]);
+  if (assetCheck.status === "rejected") throw assetCheck.reason;
+  if (threadLookup.status === "rejected") throw threadLookup.reason;
+  const existingThread = threadLookup.value;
+  if (card.thread.id && !existingThread) {
+    throw new ProblemError(404, "thread_not_found", "No such thread");
   }
 
-  let threadId = card.thread.id;
-  if (threadId) {
-    const thread = await db
-      .selectFrom("threads")
-      .select("id")
-      .where("id", "=", threadId)
-      .where("owner_id", "=", askerId)
-      .executeTakeFirst();
-    if (!thread) throw new ProblemError(404, "thread_not_found", "No such thread");
-  } else {
-    threadId = newId("thr");
+  const threadId = existingThread?.id ?? newId("thr");
+  const id = newId("qst");
+  if (!existingThread) {
     await db
       .insertInto("threads")
       .values({
@@ -150,100 +162,86 @@ export async function createQuestion(
       })
       .execute();
   }
-
-  const id = newId("qst");
-  const stored: QuestionCard = { ...card, thread: { ...card.thread, id: threadId } };
-  await db
-    .insertInto("questions")
-    .values({
-      id,
-      thread_id: threadId,
-      asker_id: askerId,
-      recipient_id: recipient.id,
-      card: JSON.stringify(stored),
-      card_hash: await hashCard(card),
-      state: "open",
-      session_id: sessionId ?? null,
-      created_at: now,
-      updated_at: now,
-    })
-    .execute();
-  if (assets.length > 0) {
+  try {
     await db
-      .updateTable("assets")
-      .set({ question_id: id })
-      .where(
-        "id",
-        "in",
-        assets.map((a) => a.ref.id),
-      )
+      .insertInto("questions")
+      .values({
+        id,
+        thread_id: threadId,
+        asker_id: askerId,
+        recipient_id: recipientId,
+        card: JSON.stringify({ ...card, thread: { ...card.thread, id: threadId } }),
+        card_hash: await hashCard(card),
+        state: "open",
+        session_id: sessionId ?? null,
+        created_at: now,
+        updated_at: now,
+      })
       .execute();
+    await db
+      .insertInto("question_parties")
+      .values([
+        { question_id: id, user_id: askerId, role: "asker", position: 0 },
+        { question_id: id, user_id: recipientId, role: "recipient", position: 1 },
+      ])
+      .execute();
+    if (assets.length > 0) {
+      await db
+        .updateTable("assets")
+        .set({ question_id: id })
+        .where(
+          "id",
+          "in",
+          assets.map((a) => a.ref.id),
+        )
+        .execute();
+    }
+  } catch (error) {
+    // D1 has no transactions: remove what was written, so no question is left without its parties.
+    await db.deleteFrom("questions").where("id", "=", id).execute();
+    if (!existingThread) await db.deleteFrom("threads").where("id", "=", threadId).execute();
+    throw error;
   }
   return id;
 }
 
-/** The question as `viewerId` sees it; the asking session is shown to the asker only. */
+/** The question for a party; everyone else gets the same 404 as for a missing question. */
 export async function loadQuestion(
   db: Kysely<Database>,
   id: string,
   viewerId: string,
 ): Promise<Question> {
-  const row = await db
-    .selectFrom("questions as q")
-    .innerJoin("users as a", "a.id", "q.asker_id")
-    .leftJoin("users as r", "r.id", "q.recipient_id")
-    .select([
-      "q.id",
-      "q.thread_id",
-      "q.card",
-      "q.state",
-      "q.version",
-      "q.session_id",
-      "q.forwarded_from",
-      "q.created_at",
-      "q.updated_at",
-      "a.id as a_id",
-      "a.handle as a_handle",
-      "a.display_name as a_display_name",
-      "a.away as a_away",
-      "a.discoverable as a_discoverable",
-      "r.id as r_id",
-      "r.handle as r_handle",
-      "r.display_name as r_display_name",
-      "r.away as r_away",
-      "r.discoverable as r_discoverable",
-    ])
-    .where("q.id", "=", id)
-    .executeTakeFirstOrThrow();
-  const summary = (p: "a" | "r") => {
-    const handle = row[`${p}_handle`];
-    const userId = row[`${p}_id`];
-    if (userId === null || handle === null) return undefined;
-    return toUserSummary({
-      id: userId,
-      handle,
-      display_name: row[`${p}_display_name`],
-      away: row[`${p}_away`] ?? 0,
-      discoverable: row[`${p}_discoverable`] ?? 0,
-    });
-  };
-  const asker = summary("a");
+  const [row, parties] = await Promise.all([
+    db
+      .selectFrom("questions as q")
+      .selectAll()
+      .where("q.id", "=", id)
+      .where(isPartyOf(viewerId))
+      .executeTakeFirst(),
+    db
+      .selectFrom("question_parties")
+      .select(["user_id", "role", "position"])
+      .where("question_id", "=", id)
+      // Empty for a non-party, so nothing about other people's questions is read for them.
+      .where(({ exists, selectFrom }) =>
+        exists(
+          selectFrom("question_parties as v")
+            .select("v.user_id")
+            .where("v.question_id", "=", id)
+            .where("v.user_id", "=", viewerId),
+        ),
+      )
+      .orderBy("position")
+      .execute(),
+  ]);
+  if (!row) throw questionNotFound();
+  const summaries = await loadSummaries(
+    db,
+    parties.map((p) => p.user_id),
+  );
+  const asker = summaries.get(row.asker_id);
   if (!asker) throw new Error(`question ${row.id} has an asker without an ID`);
-  const recipient = summary("r");
-  const forwardedIds = JSON.parse(row.forwarded_from) as string[];
-  const forwardedFrom =
-    forwardedIds.length === 0
-      ? []
-      : (
-          await db
-            .selectFrom("users")
-            .select(["id", "handle", "display_name", "away", "discoverable"])
-            .where("id", "in", forwardedIds)
-            .execute()
-        )
-          .filter((u): u is typeof u & { handle: string } => u.handle !== null)
-          .sort((x, y) => forwardedIds.indexOf(x.id) - forwardedIds.indexOf(y.id))
-          .map(toUserSummary);
+  const recipient = row.recipient_id === null ? undefined : summaries.get(row.recipient_id);
   return {
     id: row.id,
     threadId: row.thread_id,
@@ -252,87 +250,31 @@ export async function loadQuestion(
     version: Number(row.version),
     asker,
     ...(recipient ? { recipient } : {}),
-    forwardedFrom,
-    ...(row.session_id !== null && viewerId === asker.userId ? { sessionId: row.session_id } : {}),
+    forwardedFrom: parties
+      .filter((p) => p.role === "forwarder")
+      .flatMap((p) => summaries.get(p.user_id) ?? []),
+    // The asking session is the asker's own information.
+    ...(row.session_id !== null && viewerId === row.asker_id ? { sessionId: row.session_id } : {}),
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };
 }
 
-/** Whether `userId` is a party: the asker, the recipient or someone it was forwarded through (spec 6.5). */
-export function isParty(
-  row: { asker_id: string; recipient_id: string | null; forwarded_from: string },
-  userId: string,
-): boolean {
-  return (
-    row.asker_id === userId ||
-    row.recipient_id === userId ||
-    (JSON.parse(row.forwarded_from) as string[]).includes(userId)
-  );
-}
-
-/** The question with its thread and decision, for a party only; everyone else gets the same 404. */
-export async function loadQuestionDetail(
-  db: Kysely<Database>,
-  id: string,
-  viewerId: string,
-): Promise<Schemas["QuestionDetail"]> {
-  const row = await db
-    .selectFrom("questions")
-    .select(["id", "thread_id", "asker_id", "recipient_id", "forwarded_from"])
-    .where("id", "=", id)
-    .executeTakeFirst();
-  if (!row || !isParty(row, viewerId)) {
-    throw new ProblemError(404, "question_not_found", "No such question");
-  }
-  const [question, thread, decision] = await Promise.all([
-    loadQuestion(db, id, viewerId),
-    db
-      .selectFrom("threads")
-      .select(["id", "title"])
-      .where("id", "=", row.thread_id)
-      .executeTakeFirstOrThrow(),
-    loadDecision(db, id),
-  ]);
-  return { question, thread, replies: [], ...(decision ? { decision } : {}) };
-}
-
-/** The recorded decision on a question, if any. */
+/** The recorded decision on a question, if any; callers check that the viewer is a party. */
 export async function loadDecision(
   db: Kysely<Database>,
   questionId: string,
 ): Promise<Schemas["Decision"] | undefined> {
   const row = await db
-    .selectFrom("decisions as d")
-    .leftJoin("users as u", "u.id", "d.decided_by")
-    .select([
-      "d.id",
-      "d.question_id",
-      "d.card",
-      "d.option_id",
-      "d.done",
-      "d.note",
-      "d.via",
-      "d.decided_at",
-      "u.id as u_id",
-      "u.handle",
-      "u.display_name",
-      "u.away",
-      "u.discoverable",
-    ])
-    .where("d.question_id", "=", questionId)
+    .selectFrom("decisions")
+    .selectAll()
+    .where("question_id", "=", questionId)
     .executeTakeFirst();
   if (!row) return undefined;
   const decidedBy =
-    row.u_id !== null && row.handle !== null
-      ? toUserSummary({
-          id: row.u_id,
-          handle: row.handle,
-          display_name: row.display_name,
-          away: row.away ?? 0,
-          discoverable: row.discoverable ?? 0,
-        })
-      : undefined;
+    row.decided_by === null
+      ? undefined
+      : (await loadSummaries(db, [row.decided_by])).get(row.decided_by);
   return {
     id: row.id,
     questionId: row.question_id,
@@ -344,4 +286,22 @@ export async function loadDecision(
     ...(decidedBy ? { decidedBy } : {}),
     decidedAt: row.decided_at,
   };
+}
+
+/** The question with its thread and decision, for a party only. */
+export async function loadQuestionDetail(
+  db: Kysely<Database>,
+  id: string,
+  viewerId: string,
+): Promise<Schemas["QuestionDetail"]> {
+  const question = await loadQuestion(db, id, viewerId);
+  const [thread, decision] = await Promise.all([
+    db
+      .selectFrom("threads")
+      .select(["id", "title"])
+      .where("id", "=", question.threadId)
+      .executeTakeFirstOrThrow(),
+    loadDecision(db, id),
+  ]);
+  return { question, thread, replies: [], ...(decision ? { decision } : {}) };
 }
