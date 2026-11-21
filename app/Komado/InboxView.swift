@@ -82,21 +82,16 @@ struct InboxView: View {
     private var center: some View {
         if let question = model.selectedQuestion {
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(question.card.title).font(.title2)
-                    Text(question.card.summary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(24)
+                QuestionCardView(card: question.card, chosenOptionID: $model.chosenOptionID)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(24)
             }
         } else if let decision = model.selectedDecision {
             ScrollView {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(decision.card.title).font(.title2)
-                    Text(decision.card.summary)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(24)
+                // The card as it was when decided, with the chosen option marked (spec 7.2).
+                QuestionCardView(card: decision.card, chosenOptionID: .constant(decision.optionId))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(24)
             }
         } else {
             ContentUnavailableView("Select a question", systemImage: "tray")

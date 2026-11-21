@@ -9,7 +9,11 @@ import KomadoCore
 final class InboxModel {
     private let account: AccountModel
     var section: Inbox.Section = .toYou
-    var selection: String?
+    var selection: String? {
+        didSet { if selection != oldValue { chosenOptionID = nil } }
+    }
+    /// The option chosen on the open card, which the decision bar sends.
+    var chosenOptionID: String?
     var decisionSearch = ""
     private(set) var toYou: [Question] = []
     private(set) var fromYou: [Question] = []
