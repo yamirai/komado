@@ -42,7 +42,7 @@ public struct Deliveries: Sendable {
     }
 
     /// `sessionQuestions` are the user's own questions from the session, as synced.
-    public func take(from sessionQuestions: [Question], decision: (String) async -> Decision?) async -> String {
+    public func take(from sessionQuestions: [Question], decision: @Sendable (String) async -> Decision?) async -> String {
         var parts: [String] = []
         for question in sessionQuestions {
             switch question.state {
