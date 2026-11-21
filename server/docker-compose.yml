@@ -9,8 +9,9 @@ services:
       context: ..
       dockerfile: server/Dockerfile
     restart: unless-stopped
+    # Plain HTTP on this host only: put an HTTPS reverse proxy for PUBLIC_ORIGIN in front.
     ports:
-      - "8787:8787"
+      - "127.0.0.1:8787:8787"
     environment:
       DATABASE_URL: postgres://komado:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/komado
       OIDC_ISSUER: ${OIDC_ISSUER:?set OIDC_ISSUER, the organization's OIDC issuer}

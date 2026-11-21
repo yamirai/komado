@@ -35,6 +35,7 @@ export function syncContract(openDb: OpenDb): void {
     await connectMembers(h, asker, answerer);
     const recent = await sync(h, answerer);
     expect(recent.events.map((e) => e.type)).toEqual(["connection"]);
+    expect(recent.hasMore).toBe(false);
     // Not settled yet: the same event comes again from the returned cursor.
     expect((await sync(h, answerer, recent.cursor)).events.map((e) => e.type)).toEqual([
       "connection",

@@ -4,7 +4,11 @@ import { DEFAULT_LIMITS } from "../src/core/limits";
 import { limitVariable, settingsFromEnv } from "../src/core/settings";
 
 it("uses the defaults without settings", () => {
-  expect(settingsFromEnv({})).toEqual({ retentionDays: 90, limits: DEFAULT_LIMITS });
+  expect(settingsFromEnv({})).toEqual({
+    retentionDays: 90,
+    limits: DEFAULT_LIMITS,
+    signInDomains: [],
+  });
 });
 
 it("reads the retention period and each limit from the environment", () => {
@@ -32,4 +36,11 @@ it("refuses a limit it does not know, such as a misspelt one", () => {
   expect(() => settingsFromEnv({ LIMIT_QUESTIONS_PER_HOURS: "5" })).toThrow(
     "LIMIT_QUESTIONS_PER_HOURS",
   );
+});
+
+it("reads the sign-in domains, lowercased and without a leading @", () => {
+  expect(
+    settingsFromEnv({ SIGN_IN_DOMAINS: " Example.com, @corp.example ,," }).signInDomains,
+  ).toEqual(["example.com", "corp.example"]);
+  expect(settingsFromEnv({}).signInDomains).toEqual([]);
 });

@@ -55,11 +55,7 @@ if (import.meta.main) {
     db,
     verifyIdToken: createOidcVerifier({
       ...oidc,
-      // SIGN_IN_DOMAINS: comma-separated domains allowed to sign in (D-080).
-      allowedDomains: (env.SIGN_IN_DOMAINS ?? "")
-        .split(",")
-        .map((domain) => domain.trim())
-        .filter((domain) => domain !== ""),
+      allowedDomains: settings.signInDomains,
     }),
     oidc,
     storage,

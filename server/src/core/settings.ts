@@ -4,6 +4,8 @@ import { DEFAULT_LIMITS, type Limits } from "./limits";
 export interface Settings {
   retentionDays: number;
   limits: Limits;
+  /** Email domains allowed to sign in, lowercased; empty allows every account (D-080). */
+  signInDomains: string[];
 }
 
 const DEFAULT_RETENTION_DAYS = 90;
@@ -37,5 +39,10 @@ export function settingsFromEnv(env: object): Settings {
   const known = new Set(Object.keys(DEFAULT_LIMITS).map(limitVariable));
   const unknown = Object.keys(env).filter((name) => name.startsWith("LIMIT_") && !known.has(name));
   if (unknown.length > 0) throw new Error(`Unknown setting: ${unknown.join(", ")}`);
-  return { retentionDays: number("RETENTION_DAYS", DEFAULT_RETENTION_DAYS), limits };
+  const domains = (env as Record<string, unknown>).SIGN_IN_DOMAINS;
+  const signInDomains = (typeof domains === "string" ? domains : "")
+    .split(",")
+    .map((domain) => domain.trim().replace(/^@/, "").toLowerCase())
+    .filter((domain) => domain !== "");
+  return { retentionDays: number("RETENTION_DAYS", DEFAULT_RETENTION_DAYS), limits, signInDomains };
 }

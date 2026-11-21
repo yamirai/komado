@@ -12,7 +12,7 @@ export type IdTokenVerifier = (idToken: string) => Promise<VerifiedIdentity>;
 interface OidcConfig {
   issuer: string;
   clientId: string;
-  /** Domains whose verified email addresses may sign in; empty or absent allows every account. */
+  /** Lowercased domains whose verified email addresses may sign in; empty or absent allows every account. */
   allowedDomains?: string[];
 }
 
@@ -46,8 +46,7 @@ export function createOidcVerifier(
       const email = typeof payload.email === "string" ? payload.email : "";
       const verified = payload.email_verified === true || payload.email_verified === "true";
       const domain = email.slice(email.lastIndexOf("@") + 1).toLowerCase();
-      const allowed = allowedDomains.map((d) => d.toLowerCase());
-      if (!verified || !email.includes("@") || !allowed.includes(domain)) {
+      if (!verified || !email.includes("@") || !allowedDomains.includes(domain)) {
         throw new SignInDomainNotAllowed();
       }
     }

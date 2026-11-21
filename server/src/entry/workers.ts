@@ -13,13 +13,15 @@ let app: Hono<AppEnv> | undefined;
 
 export default {
   fetch(request, env, ctx) {
+    const settings = settingsFromEnv(env);
+    const oidc = { issuer: env.OIDC_ISSUER, clientId: env.OIDC_CLIENT_ID };
     app ??= createApp({
       db: createD1Db(env.DB),
-      verifyIdToken: createOidcVerifier({ issuer: env.OIDC_ISSUER, clientId: env.OIDC_CLIENT_ID }),
-      oidc: { issuer: env.OIDC_ISSUER, clientId: env.OIDC_CLIENT_ID },
+      verifyIdToken: createOidcVerifier({ ...oidc, allowedDomains: settings.signInDomains }),
+      oidc,
       storage: r2Storage(env.ASSETS),
       assetSigningKey: env.ASSET_SIGNING_KEY,
-      limits: settingsFromEnv(env).limits,
+      limits: settings.limits,
       ...(env.PUBLIC_ORIGIN ? { publicOrigin: env.PUBLIC_ORIGIN } : {}),
     });
     return app.fetch(request, env, ctx);

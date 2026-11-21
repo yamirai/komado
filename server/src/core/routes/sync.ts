@@ -33,10 +33,11 @@ export function syncRoutes(deps: AppDeps) {
     // On PostgreSQL a lower sequence number can become visible after a higher one, so the cursor
     // stays behind recent events; they come again next time with any that appeared late.
     const settled = new Date(clock().getTime() - SETTLE_MS).toISOString();
-    const lastSettled = page.findLast((row) => row.created_at <= settled);
-    // A full page of recent events still moves on, so a client paging through never stalls.
-    const last = lastSettled ?? (rows.length > PAGE ? page[page.length - 1] : undefined);
-    const cursor = last ? String(last.seq) : raw;
+    const firstRecent = page.findIndex((row) => row.created_at > settled);
+    const passed = firstRecent === -1 ? page : page.slice(0, firstRecent);
+    const cursor = passed.length > 0 ? String(passed[passed.length - 1]!.seq) : raw;
+    // A page held back is not followed at once: its events are settled by the next poll.
+    const hasMore = rows.length > PAGE && firstRecent === -1;
 
     // The current state is returned, so only the last event per entity in the page matters.
     const latest = new Map<string, (typeof page)[number]>();
@@ -79,6 +80,6 @@ export function syncRoutes(deps: AppDeps) {
     );
     // Entities the user can no longer see are skipped; a later event says why.
     const events = resolved.filter((event): event is SyncEvent => event !== undefined);
-    return c.json({ events, cursor, hasMore: rows.length > PAGE });
+    return c.json({ events, cursor, hasMore });
   });
 }

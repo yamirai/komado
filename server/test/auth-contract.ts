@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, it } from "vitest";
+import { API_VERSIONS } from "../src/core/app";
 import { SignInDomainNotAllowed } from "../src/core/auth/oidc";
 import type { Schemas } from "../src/core/contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
@@ -25,7 +26,7 @@ export function authContract(openDb: OpenDb): void {
     const response = await h.call("GET", "/.well-known/komado");
     expect(response.status).toBe(200);
     expect(await json(response)).toEqual({
-      apiVersions: ["v1"],
+      apiVersions: API_VERSIONS,
       oidc: { issuer: "https://issuer.example.com", clientId: "komado-test" },
     });
   });

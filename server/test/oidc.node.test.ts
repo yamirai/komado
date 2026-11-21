@@ -60,7 +60,7 @@ it("rejects a token signed with another key", async () => {
 
 it("lets only verified addresses in the allowed domains sign in when domains are set", async () => {
   const verify = createOidcVerifier(
-    { issuer, clientId, allowedDomains: ["Example.com"] },
+    { issuer, clientId, allowedDomains: ["example.com"] },
     fakeFetch,
   );
   await expect(
