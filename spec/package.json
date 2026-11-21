@@ -5,11 +5,19 @@
   "license": "Apache-2.0",
   "type": "module",
   "exports": {
-    "./api": "./generated/typescript/api.ts"
+    "./api": "./generated/typescript/api.ts",
+    "./validators": {
+      "types": "./generated/validators/index.d.ts",
+      "default": "./generated/validators/index.js"
+    }
   },
   "scripts": {
-    "build": "tsp compile main.tsp && openapi-typescript generated/openapi.yaml -o generated/typescript/api.ts",
+    "build": "tsp compile main.tsp && openapi-typescript generated/openapi.yaml -o generated/typescript/api.ts && node scripts/build-validators.mjs",
     "check": "pnpm build && git diff --exit-code HEAD -- generated && test -z \"$(git ls-files --others --exclude-standard -- generated)\""
+  },
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1"
   },
   "devDependencies": {
     "@typespec/compiler": "^1.18.0",

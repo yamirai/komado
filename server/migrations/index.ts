@@ -140,4 +140,19 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  "0002_sessions": {
+    async up(db: Kysely<any>) {
+      // Only SHA-256 hashes of the tokens are stored (D-058).
+      await db.schema
+        .createTable("sessions")
+        .addColumn("id", "text", (c) => c.primaryKey())
+        .addColumn("user_id", "text", (c) => c.notNull().references("users.id").onDelete("cascade"))
+        .addColumn("access_hash", "text", (c) => c.notNull().unique())
+        .addColumn("access_expires_at", "text", (c) => c.notNull())
+        .addColumn("refresh_hash", "text", (c) => c.notNull().unique())
+        .addColumn("refresh_expires_at", "text", (c) => c.notNull())
+        .addColumn("created_at", "text", (c) => c.notNull())
+        .execute();
+    },
+  },
 };

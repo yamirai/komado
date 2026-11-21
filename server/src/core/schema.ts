@@ -94,6 +94,16 @@ export interface AssetTable {
   created_at: string;
 }
 
+export interface SessionTable {
+  id: string;
+  user_id: string;
+  access_hash: string;
+  access_expires_at: string;
+  refresh_hash: string;
+  refresh_expires_at: string;
+  created_at: string;
+}
+
 export interface Database {
   users: UserTable;
   connections: ConnectionTable;
@@ -103,4 +113,5 @@ export interface Database {
   decisions: DecisionTable;
   events: EventTable;
   assets: AssetTable;
+  sessions: SessionTable;
 }

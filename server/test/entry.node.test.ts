@@ -9,7 +9,11 @@ let server: Awaited<ReturnType<typeof startNodeServer>>;
 let base: string;
 
 beforeAll(async () => {
-  server = await startNodeServer({ db, port: 0 });
+  server = await startNodeServer({
+    db,
+    verifyIdToken: () => Promise.reject(new Error("unused")),
+    port: 0,
+  });
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 });
 

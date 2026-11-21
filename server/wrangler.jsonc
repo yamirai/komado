@@ -6,4 +6,5 @@
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
   "d1_databases": [{ "binding": "DB", "database_name": "komado", "database_id": "local" }],
+  "vars": { "OIDC_ISSUER": "https://accounts.google.com", "OIDC_CLIENT_ID": "local-development" },
 }

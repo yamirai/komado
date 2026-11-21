@@ -13,6 +13,7 @@
     "@komado/spec": "workspace:*",
     "better-sqlite3": "^13.2.0",
     "hono": "^4.13.19",
+    "jose": "^6.2.18",
     "kysely": "^0.29.9",
     "kysely-d1": "^0.4.0",
     "pg": "^8.23.1"

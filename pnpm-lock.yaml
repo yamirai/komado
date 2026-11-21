@@ -187,6 +187,9 @@ importers:
       hono:
         specifier: ^4.13.19
         version: 4.13.19
+      jose:
+        specifier: ^6.2.18
+        version: 6.2.18
       kysely:
         specifier: ^0.29.9
         version: 0.29.9
@@ -226,6 +229,13 @@ importers:
         version: 5.1.1(@types/node@26.6.6)(vite@8.3.8(@types/node@26.6.6)(esbuild@0.28.2)(yaml@2.9.1))
 
   spec:
+    dependencies:
+      ajv:
+        specifier: ^8.20.0
+        version: 8.20.0
+      ajv-formats:
+        specifier: ^3.0.1
+        version: 3.0.1
     devDependencies:
       '@typespec/compiler':
         specifier: ^1.18.0
@@ -1681,6 +1691,9 @@ packages:
   is-unicode-supported@2.1.0:
     resolution: {integrity: sha512-mE00Gnza5EEB3Ds0HfMyllZzbBrmLOX3vfWoj9A9PEnTfratQ/BcaJOuMhnkhjXvb2+FkY3VuHqtAGpTPmglFQ==}
     engines: {node: '>=18'}
+
+  jose@6.2.18:
+    resolution: {integrity: sha512-doV4thUwgkrycJH4yLeqwTGIIZphHl+pk7CPReuMIhYhncmgzdko85MaCG4YQFTxqMFr1/oEH32tZuKKovcDEg==}
 
   js-levenshtein@1.1.6:
     resolution: {integrity: sha512-X2BB11YZtrRqY4EnQcLX5Rh373zbK4alC1FW7D7MBhL2gtcC17cTnr6DmfHZeS0s2rTHjUTMMHfG7gO8SSdw+g==}
@@ -3380,6 +3393,8 @@ snapshots:
   is-safe-filename@0.1.1: {}
 
   is-unicode-supported@2.1.0: {}
+
+  jose@6.2.18: {}
 
   js-levenshtein@1.1.6: {}
 

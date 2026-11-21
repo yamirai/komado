@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
 import { afterAll, beforeAll, expect, it } from "vitest";
+import { migrations } from "../migrations";
 import { migrateToLatest } from "../src/adapters/migrate";
 import { newId } from "../src/core/ids";
 import type { Database } from "../src/core/schema";
@@ -42,7 +43,7 @@ export function dbContract(openDb: () => Kysely<Database>): void {
       .selectFrom("kysely_migration")
       .select("name")
       .execute();
-    expect(applied.map((m) => m.name)).toEqual(["0001_initial"]);
+    expect(applied.map((m) => m.name)).toEqual(Object.keys(migrations));
   });
 
   it("stores a question and its decision, and keeps one decision per question", async () => {
