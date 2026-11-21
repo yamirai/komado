@@ -11,7 +11,7 @@ public enum Inbox {
     /// Questions waiting for the user: `blocking` first, then the longest waiting.
     public static func toYou(_ questions: [Question], me: String) -> [Question] {
         questions
-            .filter { $0.recipient?.userId == me && [.open, .clarifying].contains($0.state) }
+            .filter { $0.recipient?.userId == me && QuestionHistory.isWaiting($0) }
             .sorted { a, b in
                 let (ab, bb) = (a.card.urgency == .blocking, b.card.urgency == .blocking)
                 return ab != bb ? ab : a.createdAt < b.createdAt

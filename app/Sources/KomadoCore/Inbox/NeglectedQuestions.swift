@@ -16,16 +16,26 @@ public struct NeglectedQuestions: Sendable {
     public static func isNeglected(_ question: Question, me: String, now: Date) -> Bool {
         question.asker.userId == me
             && question.card.urgency == .blocking
-            && [.open, .clarifying].contains(question.state)
+            && QuestionHistory.isWaiting(question)
+            // One whose recipient is gone is shown as such instead.
+            && question.recipient != nil
             && now.timeIntervalSince(question.updatedAt) >= patience
     }
 
-    /// The neglected questions not announced yet, recorded as announced.
-    public func due(_ questions: [Question], me: String, now: Date) -> [Question] {
+    /// At most this many are announced at once, so a first sync on a new Mac is not a burst; the
+    /// rest still show in their panel.
+    static let burst = 3
+
+    /// The neglected questions not announced yet, recorded as announced; nothing while away, when
+    /// komado stays quiet (spec 7.1).
+    public func due(_ questions: [Question], me: String, away: Bool, now: Date) -> [Question] {
+        guard !away else { return [] }
+        let neglected = questions.filter { Self.isNeglected($0, me: me, now: now) }
+        guard !neglected.isEmpty else { return [] }
         let done = announced.ids()
-        let due = questions.filter { Self.isNeglected($0, me: me, now: now) && !done.contains($0.id) }
+        let due = neglected.filter { !done.contains($0.id) }.sorted { $0.updatedAt > $1.updatedAt }
         announced.insert(due.map(\.id))
-        return due
+        return Array(due.prefix(Self.burst))
     }
 
     public static func message(for question: Question) -> (title: String, body: String) {

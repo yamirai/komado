@@ -18,9 +18,14 @@ struct OwnQuestionPanel: View {
             if QuestionHistory.hasInvalidRecipient(question) {
                 Label("Invalid recipient: their account was deleted. Resend the question to someone else.", systemImage: "person.crop.circle.badge.xmark")
                     .foregroundStyle(.red)
-            } else if let me = model.myUserID, NeglectedQuestions.isNeglected(question, me: me, now: Date()) {
-                Label("No answer for four hours. Change the recipient?", systemImage: "clock.badge.exclamationmark")
-                    .foregroundStyle(.orange)
+            } else if let me = model.myUserID {
+                // Looked at again every minute, so the notice appears when the four hours pass.
+                TimelineView(.periodic(from: .now, by: 60)) { context in
+                    if NeglectedQuestions.isNeglected(question, me: me, now: context.date) {
+                        Label("No answer for four hours. Change the recipient?", systemImage: "clock.badge.exclamationmark")
+                            .foregroundStyle(.orange)
+                    }
+                }
             }
             HStack {
                 StateBadge(state: question.state)

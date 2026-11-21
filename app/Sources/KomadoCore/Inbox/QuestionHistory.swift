@@ -40,15 +40,20 @@ public enum QuestionHistory {
         return entries.enumerated().sorted { ($0.element.at, $0.offset) < ($1.element.at, $1.offset) }.map(\.element)
     }
 
+    /// Not yet decided or cancelled: waiting for an answer or for a supplement (spec 4).
+    public static func isWaiting(_ question: Question) -> Bool {
+        question.state == .open || question.state == .clarifying
+    }
+
     /// A question still waiting whose recipient's account is gone (spec 4, 6.3): nobody can answer
     /// it until it is resent.
     public static func hasInvalidRecipient(_ question: Question) -> Bool {
-        question.recipient == nil && [.open, .clarifying].contains(question.state)
+        question.recipient == nil && isWaiting(question)
     }
 
     /// Only a question nobody has decided yet can be cancelled.
     public static func canCancel(_ question: Question) -> Bool {
-        [.open, .clarifying].contains(question.state)
+        isWaiting(question)
     }
 }
 

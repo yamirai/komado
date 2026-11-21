@@ -237,7 +237,10 @@ final class AccountModel {
         let toYou = Inbox.toYou(questions, me: me.userId)
         await updateUnansweredCount(toYou)
         notify(arrivals.arrivals(in: toYou, away: me.away))
-        if let neglected { notifyNeglected(neglected.due(questions, me: me.userId, now: Date())) }
+        if let neglected {
+            let due = neglected.due(questions, me: me.userId, away: me.away, now: Date())
+            if !due.isEmpty { notifyNeglected(due) }
+        }
         guard let stranded else { return }
         var decidedAt: [String: Date] = [:]
         for question in stranded.candidates(questions, me: me.userId) {
