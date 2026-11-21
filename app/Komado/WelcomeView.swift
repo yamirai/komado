@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import AuthenticationServices
+import KomadoCore
 import SwiftUI
 
 /// First run: agree to the terms, sign in with Google, then choose an ID and display name.
@@ -33,6 +34,10 @@ struct WelcomeView: View {
                     .keyboardShortcut(.defaultAction)
             case .done:
                 Text("You are signed in.").font(.title2)
+                if let handle = account.me?.handle {
+                    Text("\(account.me?.displayName ?? "") \(handle)")
+                    DeleteAccountSection(account: account, handle: handle)
+                }
             case .unreachable:
                 Text("The komado server cannot be reached").font(.title2)
                 Text(account.serverURL.absoluteString)
@@ -48,5 +53,31 @@ struct WelcomeView: View {
         }
         .padding(24)
         .frame(width: 420)
+    }
+}
+
+/// Deleting the account, behind typing the ID: it cannot be undone and the ID is never reissued.
+private struct DeleteAccountSection: View {
+    let account: AccountModel
+    let handle: String
+    @State private var confirming = false
+    @State private var typed = ""
+
+    var body: some View {
+        Divider()
+        if confirming {
+            Text("Deleting your account removes your connections and the questions you sent. Questions sent to you stay with their askers. \(handle) can never be used again.")
+                .fixedSize(horizontal: false, vertical: true)
+            TextField("Type \(handle) to confirm", text: $typed)
+            HStack {
+                Button("Cancel") { confirming = false; typed = "" }
+                Button("Delete account", role: .destructive) {
+                    Task { if await account.deleteAccount() { confirming = false } }
+                }
+                .disabled(!AccountDeletion.confirms(typed, handle: handle))
+            }
+        } else {
+            Button("Delete account…", role: .destructive) { confirming = true }
+        }
     }
 }

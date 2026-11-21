@@ -204,4 +204,20 @@ final class AccountModel {
             errorMessage = String(localized: "Away could not be changed. Try again.")
         }
     }
+
+    /// Deletes the account on the server, then forgets everything this sign-in kept (spec 6.3).
+    func deleteAccount() async -> Bool {
+        errorMessage = nil
+        do {
+            try await AccountDeletion.delete(client: session.client)
+        } catch where KomadoSession.requiresSignIn(error) {
+            await signedOut()
+            return false
+        } catch {
+            errorMessage = String(localized: "The account could not be deleted. Try again.")
+            return false
+        }
+        await signedOut()
+        return true
+    }
 }
