@@ -48,6 +48,8 @@ struct BridgeMethods {
             return .string(try await cancel(request.params))
         case "inbox":
             return .string(try await inbox(request.params))
+        case "undelivered":
+            return .string(try await undelivered(request.params))
         default:
             throw BridgeError.unknownMethod
         }
@@ -81,6 +83,23 @@ struct BridgeMethods {
         return reports.joined(separator: "\n\n")
     }
     static let notYours = BridgeError(code: "not_found", message: "No question of yours has this ID.")
+
+    /// What the hooks hand to the asking session: its answers and clarification requests not yet
+    /// handed over, each recorded as handed off as it is taken (spec 8.4).
+    private func undelivered(_ params: JSONValue?) async throws -> String {
+        guard let me = account.me?.userId else { return "" }
+        guard let session = params?["sessionId"]?.stringValue else { throw BridgeError.invalidParams }
+        let own = await account.store.questions().filter { $0.asker.userId == me && $0.sessionId == session }
+        guard !own.isEmpty else { return "" }
+        let deliveries = Deliveries(
+            client: account.session.client,
+            delivered: DefaultsDeliveredReplies(server: account.serverURL, userID: me)
+        )
+        let store = account.store
+        let text = await deliveries.take(from: own) { await store.decision(for: $0) }
+        if !text.isEmpty { Task { try? await account.sync?.syncNow() } }
+        return text
+    }
 
     /// Questions waiting for the user, or one in full (spec 8.1 komado_inbox). Each call is a sign
     /// that the side window is alive (spec 8.5).
