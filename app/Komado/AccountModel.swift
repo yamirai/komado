@@ -25,8 +25,8 @@ final class AccountModel {
     private(set) var sync: SyncEngine?
     /// Attachments fetched for this sign-in.
     private(set) var assets: AssetLoader
-    /// Answers waiting out the undo window.
-    private(set) var answers: AnswerQueue!
+    /// Answers waiting out the undo window, for the signed-in user once /me has named them.
+    private(set) var answers: AnswerQueue?
     /// The last answer the server refused, shown until the next decision or until dismissed.
     var refusedAnswer: (draft: AnswerDraft, refusal: AnswerRefusal)?
     /// Changes after each successful sync round and at sign-out, so open windows reread the store.
@@ -49,7 +49,6 @@ final class AccountModel {
             store: KeychainTokenStore(server: serverURL)
         )
         assets = AssetLoader(client: session.client)
-        answers = makeAnswerQueue()
         Task { await refreshStep() }
     }
 
@@ -64,8 +63,12 @@ final class AccountModel {
                 step = me.handle == nil ? .setUp : .done
                 if step == .done {
                     startSync()
-                    // Answers left waiting when the app last quit (spec 7.1).
-                    await answers.resume()
+                    if answers == nil {
+                        let queue = makeAnswerQueue(for: me.userId)
+                        answers = queue
+                        // Answers this user left waiting when the app last quit (spec 7.1).
+                        await queue.resume()
+                    }
                 }
             case .unauthorized:
                 await signedOut()
@@ -132,8 +135,8 @@ final class AccountModel {
         sync = nil
         store = MemoryLocalStore()
         assets = AssetLoader(client: session.client)
-        await answers.cancelAll()
-        answers = makeAnswerQueue()
+        await answers?.cancelAll()
+        answers = nil
         refusedAnswer = nil
         me = nil
         lastSyncedAt = nil
@@ -142,8 +145,8 @@ final class AccountModel {
         step = .signIn
     }
 
-    private func makeAnswerQueue() -> AnswerQueue {
-        AnswerQueue(session: session, store: KeychainWaitingAnswerStore(server: serverURL)) { [weak self] draft, outcome in
+    private func makeAnswerQueue(for userID: String) -> AnswerQueue {
+        AnswerQueue(session: session, store: KeychainWaitingAnswerStore(server: serverURL, userID: userID)) { [weak self] draft, outcome in
             await self?.answered(draft, outcome)
         }
     }

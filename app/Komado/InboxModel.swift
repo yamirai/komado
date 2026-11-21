@@ -127,12 +127,12 @@ final class InboxModel {
 
     /// Queues the answer behind the undo window and opens the next question waiting (spec 7.2).
     func decide(_ open: OpenCard) async {
-        guard let draft = draft(for: open) else { return }
+        guard let draft = draft(for: open), let answers = account.answers else { return }
         account.refusedAnswer = nil
-        await account.answers.submit(draft)
+        await answers.submit(draft)
         let label = AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID)
         submitted = Submitted(draft: draft, label: label)
-        let pending = Set(await account.answers.drafts.map(\.questionID))
+        let pending = Set(await answers.drafts.map(\.questionID))
         selection = toYou.first { !pending.contains($0.id) }?.id
         let shown = Date()
         submittedAt = shown
@@ -142,7 +142,7 @@ final class InboxModel {
 
     /// Takes the answer back and reopens its question with what was entered.
     func undo() async {
-        guard let submitted, await account.answers.undo(submitted.draft.questionID) else { return }
+        guard let submitted, await account.answers?.undo(submitted.draft.questionID) == true else { return }
         self.submitted = nil
         selection = submitted.draft.questionID
         chosenOptionID = submitted.draft.optionID

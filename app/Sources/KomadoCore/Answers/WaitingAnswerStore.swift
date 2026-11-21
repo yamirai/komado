@@ -7,12 +7,13 @@ public protocol WaitingAnswerStore: Sendable {
     func save(_ drafts: [AnswerDraft]) throws
 }
 
-/// The waiting answers in one Keychain item per server; the note in an answer stays encrypted.
+/// The waiting answers in one Keychain item per server and user; the note in an answer stays
+/// encrypted, and an answer is only ever sent for the user who made it.
 public struct KeychainWaitingAnswerStore: WaitingAnswerStore {
     let item: KeychainItem
 
-    public init(server: URL) {
-        item = KeychainItem(service: "dev.komado.app.waiting-answers", account: server.absoluteString)
+    public init(server: URL, userID: String) {
+        item = KeychainItem(service: "dev.komado.app.waiting-answers", account: "\(server.absoluteString) \(userID)")
     }
 
     public func load() throws -> [AnswerDraft] {
