@@ -1059,6 +1059,26 @@
         }
       }
     },
+    "Resend to": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送り直す相手"
+          }
+        }
+      }
+    },
+    "Resend to another recipient…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "宛先を変えて送り直す…"
+          }
+        }
+      }
+    },
     "Save": {
       "localizations": {
         "ja": {

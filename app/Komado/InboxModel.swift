@@ -274,4 +274,37 @@ final class InboxModel {
             return String(localized: "It could not be sent. Try again.")
         }
     }
+
+    /// Connections a question of the user's can be resent to: connected, other than its recipient.
+    func resendTargets(for question: Question) async -> [Components.Schemas.UserSummary] {
+        await account.store.connections()
+            .filter { $0.state == .connected && $0.user.userId != question.recipient?.userId }
+            .map(\.user)
+            .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
+    }
+
+    /// Sends the question again to someone else (D-078); nil when it went through.
+    func resend(_ question: Question, to handle: String) async -> String? {
+        do {
+            if QuestionHistory.canCancel(question) {
+                try await questions.cancel(question)
+            }
+            let decision = await account.store.decision(for: question.id)
+            let sent = try await questions.ask(Resend.card(from: question, decision: decision, to: handle))
+            await account.store.remember(sent)
+            account.syncSoon()
+            section = .fromYou
+            selection = sent.id
+            return nil
+        } catch QuestionsService.Failure.refused(let refusal) {
+            return refusal.cancelMessage
+        } catch QuestionsService.Failure.cannotForward {
+            return String(localized: "This person cannot take the question.")
+        } catch where KomadoSession.requiresSignIn(error) {
+            await account.sessionExpired()
+            return nil
+        } catch {
+            return String(localized: "It could not be sent. Try again.")
+        }
+    }
 }

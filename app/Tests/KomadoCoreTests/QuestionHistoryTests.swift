@@ -91,3 +91,16 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
         try await QuestionsService(client: signedInSession(refused).client).forward(received, to: "@stranger")
     }
 }
+
+@Test func resendsTheCardInItsThreadWithTheEarlierDecision() {
+    var original = question("q", from: "me", to: "sato", state: .decided, version: 2, at: 0)
+    original.card.kind = .choice
+    original.card.title = "Save button"
+    original.card.options = [.init(id: "top", label: "Top", tradeoff: "t"), .init(id: "bottom", label: "Bottom", tradeoff: "t")]
+    let decision = Decision(id: "d", questionId: "q", card: original.card, optionId: "bottom", note: "Keep it", via: .app, decidedAt: Date())
+    let card = Resend.card(from: original, decision: decision, to: "@suzuki")
+    #expect(card.to == "@suzuki")
+    #expect(card.thread.id == "thr_1")
+    #expect(card.priorDecisions == ["Save button → B Bottom"])
+    #expect(Resend.card(from: original, decision: nil, to: "@suzuki").priorDecisions == nil)
+}

@@ -10,6 +10,7 @@ struct OwnQuestionPanel: View {
     let question: Question
     @State private var history: [QuestionHistory.Entry] = []
     @State private var confirmingCancel = false
+    @State private var resending = false
     @State private var message: String?
 
     var body: some View {
@@ -17,6 +18,15 @@ struct OwnQuestionPanel: View {
             HStack {
                 StateBadge(state: question.state)
                 Spacer()
+                Button("Resend to another recipient…") { resending = true }
+                    .popover(isPresented: $resending) {
+                        PersonPicker(
+                            title: "Resend to",
+                            load: { await model.resendTargets(for: question) },
+                            choose: { await model.resend(question, to: $0.handle) },
+                            done: { resending = false }
+                        )
+                    }
                 if QuestionHistory.canCancel(question) {
                     Button("Cancel question…", role: .destructive) { confirmingCancel = true }
                 }

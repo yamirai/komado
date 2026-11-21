@@ -108,6 +108,16 @@ public struct QuestionsService: Sendable {
         }
     }
 
+    /// Sends a card the user wrote in the app; refusals such as an unconnected recipient say why.
+    public func ask(_ card: Components.Schemas.QuestionCard) async throws -> Question {
+        switch try await client.questionsCreate(body: .json(.init(card: card))) {
+        case .created(let created): return try created.body.json
+        case .unprocessableContent, .forbidden: throw Failure.cannotForward
+        case .unauthorized: throw KomadoSession.Failure.signedOut
+        default: throw Failure.failed
+        }
+    }
+
     public func cancel(_ question: Question) async throws {
         switch try await client.questionsCancel(path: .init(id: question.id), body: .json(.init(version: question.version))) {
         case .ok: return

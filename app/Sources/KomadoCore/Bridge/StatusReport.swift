@@ -31,7 +31,7 @@ public enum StatusReport {
     }
 
     /// "Title → B Label" for a choice, "Title → Done" for a task, then the note on its own line.
-    static func answerText(_ decision: Decision) -> String {
+    public static func answerText(_ decision: Decision) -> String {
         let card = decision.card
         var outcome: String?
         if let optionID = decision.optionId, let options = card.options,

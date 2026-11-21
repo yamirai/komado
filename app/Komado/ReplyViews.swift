@@ -60,26 +60,28 @@ struct ReplyComposer: View {
     }
 }
 
-/// Choosing someone to forward a question to.
-struct ForwardPicker: View {
-    let model: InboxModel
-    let questionID: String
+/// Choosing one of the user's connections, to forward or resend a question to.
+struct PersonPicker: View {
+    let title: LocalizedStringKey
+    let load: () async -> [Components.Schemas.UserSummary]
+    /// Sends to the chosen person; nil when it went through, otherwise why not.
+    let choose: (Components.Schemas.UserSummary) async -> String?
     let done: () -> Void
-    @State private var targets: [Components.Schemas.UserSummary] = []
+    @State private var people: [Components.Schemas.UserSummary] = []
     @State private var message: String?
     @State private var sending = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Forward to").font(.headline)
-            if targets.isEmpty {
+            Text(title).font(.headline)
+            if people.isEmpty {
                 Text("None of your connections can take this question.").foregroundStyle(.secondary)
             }
-            ForEach(targets, id: \.userId) { person in
+            ForEach(people, id: \.userId) { person in
                 Button {
                     Task {
                         sending = true
-                        message = await model.forward(questionID, to: person.handle)
+                        message = await choose(person)
                         sending = false
                         if message == nil { done() }
                     }
@@ -93,6 +95,6 @@ struct ForwardPicker: View {
         }
         .padding()
         .frame(width: 280)
-        .task { targets = await model.forwardTargets(for: questionID) }
+        .task { people = await load() }
     }
 }

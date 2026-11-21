@@ -41,7 +41,12 @@ struct DecisionBar: View {
                 }
                 Button("Forward…") { forwarding = true }
                     .popover(isPresented: $forwarding) {
-                        ForwardPicker(model: model, questionID: open.questionID) { forwarding = false }
+                        PersonPicker(
+                            title: "Forward to",
+                            load: { await model.forwardTargets(for: open.questionID) },
+                            choose: { await model.forward(open.questionID, to: $0.handle) },
+                            done: { forwarding = false }
+                        )
                     }
                 Spacer()
                 Button(AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)) {
