@@ -39,8 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        let methods = BridgeMethods(account: account)
         let bridge = BridgeServer(socket: KomadoHome().socket, verifier: CodeSignaturePeerVerifier()) { request in
-            await BridgeMethods.handle(request)
+            await methods.handle(request)
         }
         do {
             try bridge.start()

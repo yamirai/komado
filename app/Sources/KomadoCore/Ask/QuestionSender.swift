@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoAPI
+
+/// Sends a question card from Claude Code (spec 8.1 `komado_ask`): uploads the files it names,
+/// checks the card's shape, and returns the new question's ID without waiting for an answer.
+public struct QuestionSender: Sendable {
+    /// Why the question was not sent, worded for Claude to fix the card and try again.
+    public struct Failure: Error, Equatable {
+        public let message: String
+
+        public init(message: String) {
+            self.message = message
+        }
+    }
+
+    let client: Client
+    let upload: @Sendable (URL, Data, String) async throws -> Void
+
+    public init(client: Client, upload: @escaping @Sendable (URL, Data, String) async throws -> Void = QuestionSender.put) {
+        self.client = client
+        self.upload = upload
+    }
+
+    public func send(card: JSONValue, sessionID: String?) async throws -> String {
+        let resolved = try await replacingFiles(in: card, key: nil)
+        let parsed: Components.Schemas.QuestionCard
+        do {
+            parsed = try JSONDecoder().decode(Components.Schemas.QuestionCard.self, from: JSONEncoder().encode(resolved))
+        } catch {
+            throw Failure(message: "The card does not match the question card format: \(error)")
+        }
+        let output = try await client.questionsCreate(body: .json(.init(card: parsed, sessionId: sessionID)))
+        switch output {
+        case .created(let created): return try created.body.json.id
+        case .badRequest(let r): throw Self.refusal(try? r.body.applicationProblemJson)
+        case .forbidden(let r): throw Self.refusal(try? r.body.applicationProblemJson)
+        case .unprocessableContent(let r): throw Self.refusal(try? r.body.applicationProblemJson)
+        case .tooManyRequests(let r): throw Self.refusal(try? r.body.applicationProblemJson)
+        case .unauthorized: throw KomadoSession.Failure.signedOut
+        default: throw Failure(message: "The komado server did not take the question. Try again later.")
+        }
+    }
+
+    /// Where a card holds a file: explainer, options[].image, options[].html, evidence[].image.
+    static let assetKeys: Set<String> = ["explainer", "image", "html"]
+
+    private func replacingFiles(in value: JSONValue, key: String?) async throws -> JSONValue {
+        switch value {
+        case .object(let fields):
+            if let key, Self.assetKeys.contains(key), fields.count == 1, case .string(let path)? = fields["path"] {
+                return try await uploadFile(at: path)
+            }
+            var replaced: [String: JSONValue] = [:]
+            for (name, field) in fields { replaced[name] = try await replacingFiles(in: field, key: name) }
+            return .object(replaced)
+        case .array(let items):
+            var replaced: [JSONValue] = []
+            for item in items { replaced.append(try await replacingFiles(in: item, key: key)) }
+            return .array(replaced)
+        default:
+            return value
+        }
+    }
+
+    private func uploadFile(at path: String) async throws -> JSONValue {
+        let file: AttachmentFile
+        do { file = try AttachmentFile(path: path) } catch let error as AttachmentFile.Failure { throw Failure(message: error.message) }
+        let request: Components.Schemas.CreateAssetRequest
+        switch file.kind {
+        case .image:
+            guard let mediaType = Components.Schemas.ImageAssetFields.MediaTypePayload(rawValue: file.mediaType) else {
+                throw Failure(message: "\(path) has an unsupported image format")
+            }
+            request = .init(value1: .init(kind: .image, mediaType: mediaType, size: Int32(file.data.count), sha256: file.sha256))
+        case .html:
+            request = .init(value2: .init(kind: .html, mediaType: .textHtml, size: Int32(file.data.count), sha256: file.sha256))
+        }
+        guard case .created(let created) = try await client.assetsCreate(body: .json(request)),
+            let issued = try? created.body.json, let url = URL(string: issued.uploadUrl)
+        else { throw Failure(message: "The komado server did not accept \(path)") }
+        try await upload(url, file.data, file.mediaType)
+        return try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(issued.asset))
+    }
+
+    static func refusal(_ problem: Components.Schemas.Problem?) -> Failure {
+        Failure(message: [problem?.title, problem?.detail].compactMap { $0 }.joined(separator: ": "))
+    }
+
+    /// Uploads through the signed URL, which carries its own authorization.
+    @Sendable
+    public static func put(_ url: URL, _ data: Data, _ mediaType: String) async throws {
+        var request = URLRequest(url: url)
+        request.httpMethod = "PUT"
+        request.setValue(mediaType, forHTTPHeaderField: "Content-Type")
+        let (_, response) = try await URLSession.shared.upload(for: request, from: data)
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw Failure(message: "The upload was not accepted")
+        }
+    }
+}
