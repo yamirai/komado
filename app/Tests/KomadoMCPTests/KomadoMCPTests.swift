@@ -93,7 +93,7 @@ private func connectedClient(
 @Test func offersTheToolsAndRejectsUnknownOnes() async throws {
     let (client, server, app) = try await connectedClient(handler: ping)
     defer { app.stop() }
-    #expect(try await client.listTools().tools.map(\.name) == ["komado_ask", "komado_status"])
+    #expect(try await client.listTools().tools.map(\.name) == ["komado_ask", "komado_status", "komado_cancel"])
     #expect(try await client.callTool(name: "komado_unknown").isError == true)
     await server.stop()
 }
@@ -137,5 +137,19 @@ private func connectedClient(
     #expect(result.isError == true)
     guard case .text(let text, _, _) = result.content.first else { Issue.record("no text"); return }
     #expect(text == "Sign in to the komado app first.")
+    await server.stop()
+}
+
+@Test func cancelsThroughTheApp() async throws {
+    let received = Shared<BridgeRequest?>(nil)
+    let (client, server, app) = try await connectedClient { request in
+        received.value = request
+        return BridgeResponse(id: request.id, result: .string("Cancelled qst_1."))
+    }
+    defer { app.stop() }
+    #expect(try await client.callTool(name: "komado_cancel", arguments: ["questionId": .string("qst_1")]).isError == false)
+    #expect(received.value?.method == "cancel")
+    #expect(received.value?.params == .object(["questionId": .string("qst_1")]))
+    #expect(try await client.callTool(name: "komado_cancel").isError == true)
     await server.stop()
 }

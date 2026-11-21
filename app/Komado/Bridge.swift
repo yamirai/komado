@@ -49,6 +49,8 @@ struct BridgeMethods {
             return .object(["questionId": .string(id)])
         case "status":
             return .string(try await status(request.params))
+        case "cancel":
+            return .string(try await cancel(request.params))
         default:
             throw BridgeError.unknownMethod
         }
@@ -77,4 +79,20 @@ struct BridgeMethods {
         return reports.joined(separator: "\n\n")
     }
     static let notYours = BridgeError(code: "not_found", message: "No question of yours has this ID.")
+
+    /// Cancels one of the user's own questions at its current version (spec 8.1 komado_cancel).
+    private func cancel(_ params: JSONValue?) async throws -> String {
+        guard let me = account.me?.userId else { throw Self.signInFirst }
+        guard let id = params?["questionId"]?.stringValue else { throw BridgeError.invalidParams }
+        let questions = QuestionsService(client: account.session.client)
+        let question = try await questions.detail(id).question
+        guard question.asker.userId == me else { throw Self.notYours }
+        do {
+            try await questions.cancel(question)
+        } catch QuestionsService.Failure.refused(let refusal) {
+            throw BridgeError(code: "refused", message: refusal.cancelMessage)
+        }
+        Task { try? await account.sync?.syncNow() }
+        return "Cancelled \(id). Its recipient no longer sees it."
+    }
 }

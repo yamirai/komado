@@ -40,7 +40,19 @@ public enum KomadoMCPServer {
     }
 
     /// The tools offered to Claude Code.
-    static let tools: [Tool] = [ask, status]
+    static let tools: [Tool] = [ask, status, cancel]
+
+    static let cancel = Tool(
+        name: "komado_cancel",
+        description: "Cancel a question you sent with komado_ask that nobody has decided yet, for example when the work no longer needs it.",
+        inputSchema: .object([
+            "type": .string("object"),
+            "properties": .object([
+                "questionId": .object(["type": .string("string"), "description": .string("A question ID from komado_ask")]),
+            ]),
+            "required": .array([.string("questionId")]),
+        ])
+    )
 
     static let status = Tool(
         name: "komado_status",
@@ -99,6 +111,12 @@ public enum KomadoMCPServer {
                     return failure("komado returned no status.")
                 }
                 return .init(content: [text(report)], isError: false)
+            case cancel.name:
+                guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }
+                guard let message = try connection.call("cancel", params: .object(["questionId": .string(id)])).stringValue else {
+                    return failure("komado did not confirm the cancel.")
+                }
+                return .init(content: [text(message)], isError: false)
             default:
                 return failure("Unknown tool: \(name)")
             }
