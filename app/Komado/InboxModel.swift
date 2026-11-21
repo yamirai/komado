@@ -27,6 +27,7 @@ final class InboxModel {
     var syncRevision: Int { account.syncRevision }
     var lastSyncedAt: Date? { account.lastSyncedAt }
     var isAway: Bool { account.me?.away ?? false }
+    var assets: AssetLoader { account.assets }
 
     var decisions: [Decision] { Inbox.decisions(allDecisions, matching: decisionSearch) }
 

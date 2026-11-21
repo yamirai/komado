@@ -21,6 +21,8 @@ final class AccountModel {
     /// What the app knows from the server; kept in memory until the encrypted cache is settled (D-069).
     private(set) var store = MemoryLocalStore()
     private(set) var sync: SyncEngine?
+    /// Attachments fetched for this sign-in.
+    private(set) var assets: AssetLoader
     /// Changes after each successful sync round and at sign-out, so open windows reread the store.
     private(set) var syncRevision = 0
     private(set) var lastSyncedAt: Date?
@@ -39,6 +41,7 @@ final class AccountModel {
             transport: URLSessionTransport(),
             store: KeychainTokenStore(server: serverURL)
         )
+        assets = AssetLoader(client: session.client)
         Task { await refreshStep() }
     }
 
@@ -116,6 +119,7 @@ final class AccountModel {
         await sync?.stop()
         sync = nil
         store = MemoryLocalStore()
+        assets = AssetLoader(client: session.client)
         me = nil
         lastSyncedAt = nil
         syncRevision += 1

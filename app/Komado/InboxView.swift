@@ -15,7 +15,7 @@ struct InboxView: View {
         } detail: {
             center
                 .inspector(isPresented: $showsPanel) {
-                    RightPanel(question: model.selectedQuestion)
+                    RightPanel(card: (model.selectedQuestion?.card ?? model.selectedDecision?.card), assets: model.assets)
                         .inspectorColumnWidth(min: 220, ideal: 300)
                 }
         }
@@ -124,15 +124,3 @@ private struct QuestionRow: View {
     }
 }
 
-/// Supporting material for the open question; filled in with the explainer and evidence (T-046).
-private struct RightPanel: View {
-    let question: Question?
-
-    var body: some View {
-        if question == nil {
-            ContentUnavailableView("No question selected", systemImage: "doc.text")
-        } else {
-            Text("Evidence").font(.headline).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading).padding()
-        }
-    }
-}
