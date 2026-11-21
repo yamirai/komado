@@ -129,23 +129,14 @@ public enum KomadoMCPServer {
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
                 if let session = context.sessionID { params["sessionId"] = .string(session) }
-                guard let report = try connection.call("status", params: .object(params)).stringValue else {
-                    return failure("komado returned no status.")
-                }
-                return .init(content: [text(report)], isError: false)
+                return try callText("status", params, connection)
             case inbox.name:
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
-                guard let report = try connection.call("inbox", params: .object(params)).stringValue else {
-                    return failure("komado returned no inbox.")
-                }
-                return .init(content: [text(report)], isError: false)
+                return try callText("inbox", params, connection)
             case cancel.name:
                 guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }
-                guard let message = try connection.call("cancel", params: .object(["questionId": .string(id)])).stringValue else {
-                    return failure("komado did not confirm the cancel.")
-                }
-                return .init(content: [text(message)], isError: false)
+                return try callText("cancel", ["questionId": .string(id)], connection)
             default:
                 return failure("Unknown tool: \(name)")
             }
@@ -156,6 +147,14 @@ public enum KomadoMCPServer {
         } catch {
             return failure("komado could not be reached: \(error)")
         }
+    }
+
+    /// Calls an app method that answers with text and passes the text to Claude.
+    static func callText(_ method: String, _ params: [String: JSONValue], _ connection: AppConnection) throws -> CallTool.Result {
+        guard let report = try connection.call(method, params: .object(params)).stringValue else {
+            return failure("komado gave no answer to \(method).")
+        }
+        return .init(content: [text(report)], isError: false)
     }
 
     static func failure(_ message: String) -> CallTool.Result {

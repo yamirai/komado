@@ -12,14 +12,27 @@ public struct StrandedAnswers: Sendable {
 
     /// The user's own decided, undelivered questions from a session, waiting past the patience,
     /// that have not been announced yet.
+    /// The questions that could be stranded: the user's own, decided, from a session, not announced.
+    public func candidates(_ questions: [Question], me: String) -> [Question] {
+        questions.filter {
+            $0.asker.userId == me && $0.state == .decided && $0.sessionId != nil && !notified.contains($0.id)
+        }
+    }
+
     public mutating func due(_ questions: [Question], me: String, decidedAt: (String) -> Date?, now: Date) -> [Question] {
-        let due = questions.filter { question in
-            guard question.asker.userId == me, question.state == .decided, question.sessionId != nil,
-                !notified.contains(question.id), let decided = decidedAt(question.id)
-            else { return false }
+        let due = candidates(questions, me: me).filter { question in
+            guard let decided = decidedAt(question.id) else { return false }
             return now.timeIntervalSince(decided) >= Self.patience
         }
         notified.formUnion(due.map(\.id))
         return due
+    }
+
+    /// The notification for one stranded answer: what was decided and how to resume its session.
+    public static func message(for question: Question) -> (title: String, body: String) {
+        (
+            String(localized: "An answer is waiting for its Claude Code session"),
+            String(localized: "“\(question.card.title)” was decided. Resume the session with claude --resume \(question.sessionId ?? "") to hand it over.")
+        )
     }
 }

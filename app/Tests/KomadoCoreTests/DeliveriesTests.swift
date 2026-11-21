@@ -15,11 +15,18 @@ private func decided() -> Decision {
     )
 }
 
+private func makeDeliveries(_ transport: MockTransport) -> Deliveries {
+    Deliveries(
+        client: signedInSession(transport).client,
+        delivered: DefaultsDeliveredReplies(server: exampleServer, userID: "me", defaults: freshDefaults())
+    )
+}
+
 @Test func handsOverAnAnswerOnceTheServerRecordsIt() async throws {
     let transport = MockTransport { operation, _ in
         operation == "Questions_delivered" ? (200, wireQuestion("delivered")) : (500, "")
     }
-    let deliveries = Deliveries(client: signedInSession(transport).client, delivered: DefaultsDeliveredReplies(server: exampleServer, userID: "me", defaults: freshDefaults()))
+    let deliveries = makeDeliveries(transport)
     let text = await deliveries.take(from: [question("q1", from: "me", to: "sato", state: .decided, at: 0)]) { _ in decided() }
     #expect(text.contains(#"<komado-message kind="answer" from="@sato""#))
     #expect(text.contains("Note: Go with SQLite"))
@@ -30,7 +37,7 @@ private func decided() -> Decision {
     let transport = MockTransport { _, _ in
         (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_delivered"}"#)
     }
-    let deliveries = Deliveries(client: signedInSession(transport).client, delivered: DefaultsDeliveredReplies(server: exampleServer, userID: "me", defaults: freshDefaults()))
+    let deliveries = makeDeliveries(transport)
     let text = await deliveries.take(from: [question("q1", from: "me", to: "sato", state: .decided, at: 0)]) { _ in decided() }
     #expect(text.isEmpty)
 }
@@ -38,7 +45,7 @@ private func decided() -> Decision {
 @Test func handsOverEachClarificationRequestOnce() async throws {
     let detail = #"{"question":\#(wireQuestion("clarifying")),"thread":{"id":"thr_1","title":"t"},"replies":[{"id":"rpl_1","questionId":"q1","kind":"clarification","author":{"userId":"sato","handle":"@sato","displayName":"Sato","away":false},"body":"Which screen?","createdAt":"2026-11-21T00:01:00Z"}]}"#
     let transport = MockTransport { _, _ in (200, detail) }
-    let deliveries = Deliveries(client: signedInSession(transport).client, delivered: DefaultsDeliveredReplies(server: exampleServer, userID: "me", defaults: freshDefaults()))
+    let deliveries = makeDeliveries(transport)
     let waiting = [question("q1", from: "me", to: "sato", state: .clarifying, at: 0)]
     let first = await deliveries.take(from: waiting) { _ in nil }
     #expect(first.contains(#"<komado-message kind="reply" from="@sato""#))

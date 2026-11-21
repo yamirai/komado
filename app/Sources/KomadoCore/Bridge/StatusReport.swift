@@ -22,14 +22,12 @@ public enum StatusReport {
     /// How many of a session's questions komado_status reports at once.
     public static let limit = 20
 
-    /// The user's own questions to report: from this session if it is known, newest first.
-    public static func ownQuestions(_ questions: [Question], me: String, session: String?) -> [Question] {
-        Array(
-            questions
-                .filter { $0.asker.userId == me && (session == nil || $0.sessionId == session) }
-                .sorted { $0.createdAt > $1.createdAt }
-                .prefix(limit)
-        )
+    /// The user's own questions: from this session if it is known, newest first, at most `limit`.
+    public static func ownQuestions(_ questions: [Question], me: String, session: String?, limit: Int? = limit) -> [Question] {
+        let own = questions
+            .filter { $0.asker.userId == me && (session == nil || $0.sessionId == session) }
+            .sorted { $0.createdAt > $1.createdAt }
+        return limit.map { Array(own.prefix($0)) } ?? own
     }
 
     /// "Title → B Label" for a choice, "Title → Done" for a task, then the note on its own line.

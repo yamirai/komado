@@ -89,7 +89,7 @@ struct BridgeMethods {
     private func undelivered(_ params: JSONValue?) async throws -> String {
         guard let me = account.me?.userId else { return "" }
         guard let session = params?["sessionId"]?.stringValue else { throw BridgeError.invalidParams }
-        let own = await account.store.questions().filter { $0.asker.userId == me && $0.sessionId == session }
+        let own = StatusReport.ownQuestions(await account.store.questions(), me: me, session: session, limit: nil)
         guard !own.isEmpty else { return "" }
         let deliveries = Deliveries(
             client: account.session.client,
@@ -97,7 +97,7 @@ struct BridgeMethods {
         )
         let store = account.store
         let text = await deliveries.take(from: own) { await store.decision(for: $0) }
-        if !text.isEmpty { Task { try? await account.sync?.syncNow() } }
+        if !text.isEmpty { account.syncSoon() }
         return text
     }
 
@@ -126,7 +126,7 @@ struct BridgeMethods {
         } catch QuestionsService.Failure.refused(let refusal) {
             throw BridgeError(code: "refused", message: refusal.cancelMessage)
         }
-        Task { try? await account.sync?.syncNow() }
+        account.syncSoon()
         return "Cancelled \(id). Its recipient no longer sees it."
     }
 }

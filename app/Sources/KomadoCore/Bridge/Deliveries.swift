@@ -5,7 +5,7 @@ import KomadoAPI
 /// Replies already handed to a session. The server records delivery only for decisions, so the
 /// clarification requests a hook has passed on are remembered here.
 public protocol DeliveredReplies: Sendable {
-    func contains(_ replyID: String) -> Bool
+    func ids() -> Set<String>
     func insert(_ replyIDs: [String])
 }
 
@@ -20,8 +20,8 @@ public struct DefaultsDeliveredReplies: DeliveredReplies, @unchecked Sendable {
         key = "deliveredReplies \(server.absoluteString) \(userID)"
     }
 
-    public func contains(_ replyID: String) -> Bool {
-        (defaults.stringArray(forKey: key) ?? []).contains(replyID)
+    public func ids() -> Set<String> {
+        Set(defaults.stringArray(forKey: key) ?? [])
     }
 
     public func insert(_ replyIDs: [String]) {
@@ -44,6 +44,7 @@ public struct Deliveries: Sendable {
     /// `sessionQuestions` are the user's own questions from the session, as synced.
     public func take(from sessionQuestions: [Question], decision: @Sendable (String) async -> Decision?) async -> String {
         var parts: [String] = []
+        var handedOver = delivered.ids()
         for question in sessionQuestions {
             switch question.state {
             case .decided:
@@ -55,9 +56,10 @@ public struct Deliveries: Sendable {
                 guard case .ok(let ok) = try? await client.questionsGet(path: .init(id: question.id)),
                     let detail = try? ok.body.json
                 else { continue }
-                let new = detail.replies.filter { $0.kind == .clarification && !delivered.contains($0.id) }
+                let new = detail.replies.filter { $0.kind == .clarification && !handedOver.contains($0.id) }
                 guard !new.isEmpty else { continue }
                 delivered.insert(new.map(\.id))
+                handedOver.formUnion(new.map(\.id))
                 parts.append(StatusReport.render(detail.question, decision: nil, replies: new))
             default:
                 continue

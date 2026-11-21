@@ -26,23 +26,26 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
             content.subtitle = question.asker.displayName
             content.body = question.card.summary
             content.threadIdentifier = question.threadId
-            content.userInfo = ["questionID": question.id]
             if question.card.urgency == .blocking { content.interruptionLevel = .timeSensitive }
-            center.add(UNNotificationRequest(identifier: question.id, content: content, trigger: nil))
+            add(content, id: question.id, opening: question.id)
         }
     }
 
-    /// Shown even while a komado window is in front, since the user may be looking at another question.
     func postStranded(_ questions: [Question]) {
         for question in questions {
             let content = UNMutableNotificationContent()
-            content.title = String(localized: "An answer is waiting for its Claude Code session")
-            content.body = String(localized: "“\(question.card.title)” was decided. Resume the session with claude --resume \(question.sessionId ?? "") to hand it over.")
-            content.userInfo = ["questionID": question.id]
-            center.add(UNNotificationRequest(identifier: "stranded-\(question.id)", content: content, trigger: nil))
+            (content.title, content.body) = StrandedAnswers.message(for: question)
+            add(content, id: "stranded-\(question.id)", opening: question.id)
         }
     }
 
+    /// Posts at once; opening it shows the question in the inbox.
+    private func add(_ content: UNMutableNotificationContent, id: String, opening questionID: String) {
+        content.userInfo = ["questionID": questionID]
+        center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
+    }
+
+    /// Shown even while a komado window is in front, since the user may be looking at another question.
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification

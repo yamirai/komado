@@ -49,6 +49,11 @@ final class AccountModel {
     /// When komado_inbox was last called: the side window's sign of life (spec 8.5).
     private(set) var lastInboxCall: Date?
 
+    /// Starts a sync round without waiting, after a change made from Claude Code.
+    func syncSoon() {
+        Task { try? await sync?.syncNow() }
+    }
+
     func recordInboxCall() {
         lastInboxCall = Date()
     }
@@ -215,7 +220,7 @@ final class AccountModel {
         await updateUnansweredCount(toYou)
         notify(arrivals.arrivals(in: toYou, away: me.away))
         var decidedAt: [String: Date] = [:]
-        for question in questions where question.asker.userId == me.userId && question.state == .decided {
+        for question in stranded.candidates(questions, me: me.userId) {
             decidedAt[question.id] = await store.decision(for: question.id)?.decidedAt
         }
         notifyStranded(stranded.due(questions, me: me.userId, decidedAt: { decidedAt[$0] }, now: Date()))
