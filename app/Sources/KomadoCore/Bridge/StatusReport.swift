@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import KomadoAPI
+
+/// What komado_status tells Claude about the questions it sent (spec 8.1): their state, and the
+/// answers and clarification requests others wrote, each wrapped as data (spec 5).
+public enum StatusReport {
+    public static func render(_ question: Question, decision: Decision?, replies: [Components.Schemas.Reply]) -> String {
+        let to = question.recipient?.handle ?? question.card.to
+        var lines = ["\(question.id) [\(question.state.rawValue)] \(question.card.title) (to \(to))"]
+        for reply in replies {
+            lines.append(KomadoMessage.wrap(reply.body, kind: .reply, from: reply.author.handle ?? reply.author.displayName))
+        }
+        if let decision {
+            // A deleted account leaves the decision without its decider (D-060).
+            let from = decision.decidedBy?.handle ?? "(deleted account)"
+            lines.append(KomadoMessage.wrap(answerText(decision), kind: .answer, from: from, via: decision.via.rawValue))
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// "Title → B Label" for a choice, "Title → Done" for a task, then the note on its own line.
+    public static func answerText(_ decision: Decision) -> String {
+        let card = decision.card
+        var outcome: String?
+        if let optionID = decision.optionId, let options = card.options,
+            let index = options.firstIndex(where: { $0.id == optionID })
+        {
+            outcome = "\(OptionKeys.letter(at: index)) \(options[index].label)"
+        } else if decision.done == true {
+            outcome = "Done"
+        }
+        var text = outcome.map { "\(card.title) → \($0)" } ?? card.title
+        if let note = decision.note { text += "\nNote: \(note)" }
+        return text
+    }
+}

@@ -72,7 +72,7 @@ private final class Count: @unchecked Sendable {
     let client = Client(name: "test", version: "1.0")
     let initialized = try await client.connect(transport: clientTransport)
     #expect(initialized.serverInfo.name == "komado")
-    #expect(try await client.listTools().tools.map(\.name) == ["komado_ask"])
+    #expect(try await client.listTools().tools.map(\.name) == ["komado_ask", "komado_status"])
     let result = try await client.callTool(name: "komado_unknown")
     #expect(result.isError == true)
     await server.stop()
@@ -133,5 +133,27 @@ private final class Received: @unchecked Sendable {
     #expect(result.isError == true)
     guard case .text(let text, _, _) = result.content.first else { Issue.record("no text"); return }
     #expect(text == "Sign in to the komado app first.")
+    await server.stop()
+}
+
+@Test func readsStatusForThisSession() async throws {
+    let url = socketURL()
+    let received = Received()
+    let app = BridgeServer(socket: url, verifier: Allow()) { request in
+        received.params = request.params
+        return BridgeResponse(id: request.id, result: .string("qst_1 [open] Q (to @b)"))
+    }
+    try app.start()
+    defer { app.stop() }
+    let connection = AppConnection(connect: { try BridgeClient(socket: url) }, launch: {}, pause: { _ in })
+    let context = KomadoMCPServer.Context(sessionID: "session-9", workingDirectory: URL(fileURLWithPath: "/work"))
+    let server = await KomadoMCPServer.make(connection: connection, version: "1.0", context: context)
+    let (clientTransport, serverTransport) = await InMemoryTransport.createConnectedPair()
+    try await server.start(transport: serverTransport)
+    let client = Client(name: "test", version: "1.0")
+    _ = try await client.connect(transport: clientTransport)
+    let result = try await client.callTool(name: "komado_status")
+    #expect(result.isError == false)
+    #expect(received.params == .object(["sessionId": .string("session-9")]))
     await server.stop()
 }

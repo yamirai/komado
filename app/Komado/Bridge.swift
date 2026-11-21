@@ -14,6 +14,8 @@ struct BridgeMethods {
             return BridgeResponse(id: request.id, result: try await result(for: request))
         } catch let error as BridgeError {
             return BridgeResponse(id: request.id, error: error)
+        } catch QuestionsService.Failure.gone {
+            return BridgeResponse(id: request.id, error: Self.notYours)
         } catch let error as QuestionSender.Failure {
             return BridgeResponse(id: request.id, error: BridgeError(code: "refused", message: error.message))
         } catch where KomadoSession.requiresSignIn(error) {
@@ -45,8 +47,43 @@ struct BridgeMethods {
             // The new question shows under "From you" after the next sync.
             Task { try? await account.sync?.syncNow() }
             return .object(["questionId": .string(id)])
+        case "status":
+            return .string(try await status(request.params))
         default:
             throw BridgeError.unknownMethod
         }
     }
+
+    /// The user's own questions: one by ID, or this session's most recent (spec 8.1 komado_status).
+    private func status(_ params: JSONValue?) async throws -> String {
+        guard let me = account.me?.userId else { throw Self.signInFirst }
+        var fields: [String: JSONValue] = [:]
+        if case .object(let object)? = params { fields = object }
+        let questions = QuestionsService(client: account.session.client)
+        if case .string(let id)? = fields["questionId"] {
+            let detail = try await questions.detail(id)
+            guard detail.question.asker.userId == me else { throw Self.notYours }
+            return StatusReport.render(detail.question, decision: detail.decision, replies: detail.replies)
+        }
+        var session: String?
+        if case .string(let id)? = fields["sessionId"] { session = id }
+        let own = await account.store.questions()
+            .filter { $0.asker.userId == me && (session == nil || $0.sessionId == session) }
+            .sorted { $0.createdAt > $1.createdAt }
+            .prefix(Self.statusLimit)
+        guard !own.isEmpty else { return "No questions have been sent from this session." }
+        var reports: [String] = []
+        for question in own {
+            // The local store keeps no reply text, so a question with a clarification request is read in full.
+            if question.state == .clarifying, let detail = try? await questions.detail(question.id) {
+                reports.append(StatusReport.render(detail.question, decision: detail.decision, replies: detail.replies))
+            } else {
+                reports.append(StatusReport.render(question, decision: await account.store.decision(for: question.id), replies: []))
+            }
+        }
+        return reports.joined(separator: "\n\n")
+    }
+
+    static let statusLimit = 20
+    static let notYours = BridgeError(code: "not_found", message: "No question of yours has this ID.")
 }
