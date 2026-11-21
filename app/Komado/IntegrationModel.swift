@@ -43,6 +43,12 @@ final class IntegrationModel {
     }
 
     var settingsPath: String { integration.settingsFile.path }
+    /// Parts beyond the hooks and MCP server that the organization's profile turns on when
+    /// connecting (D-083).
+    let managedExtras: [IntegrationItem] = {
+        let managed = ManagedSettings.read().integration ?? []
+        return [IntegrationItem.skill, .guidance].filter(managed.contains)
+    }()
     var preview: String { integration.hookEntryText }
     var command: String { (["claude"] + integration.mcpArguments).joined(separator: " ") }
 
@@ -95,6 +101,9 @@ final class IntegrationModel {
             // Writing files and waiting for claude mcp add happen off the main thread.
             try await Task.detached { try integration.writeSettings() }.value
             UserDefaults.standard.set(true, forKey: Self.registrationPendingKey)
+            let extras = managedExtras
+            try await Task.detached { for item in extras { try integration.set(item, on: true) } }.value
+            want(Set(extras), on: true)
             guard let claude else {
                 // The hooks still help; the MCP server needs the command run by hand.
                 want([.hooks], on: true)

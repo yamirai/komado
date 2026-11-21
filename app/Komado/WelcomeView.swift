@@ -99,7 +99,10 @@ private struct ServerNotice: View {
         Divider()
         HStack {
             Text("Server: \(server.host() ?? server.absoluteString)").font(.caption)
-            Button("Change…") { changing = true }.buttonStyle(.link).font(.caption)
+            // A server set by the organization's profile is not the user's to change (D-083).
+            if ManagedSettings.read().server == nil {
+                Button("Change…") { changing = true }.buttonStyle(.link).font(.caption)
+            }
         }
         .sheet(isPresented: $changing) { changeSheet }
         if KomadoConfig.isSampleServer(server) {

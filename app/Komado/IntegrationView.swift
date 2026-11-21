@@ -21,6 +21,10 @@ struct IntegrationView: View {
                     .frame(maxHeight: 120)
                 Text("2. Register the MCP server:")
                 Text(model.command).font(.caption.monospaced()).textSelection(.enabled)
+                if !model.managedExtras.isEmpty {
+                    Text("3. As your organization set, also turn on: \(model.managedExtras.map(\.title).formatted(.list(type: .and)))")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Button("Connect") { Task { await model.install() } }
                     .keyboardShortcut(.defaultAction)
                     .disabled(model.isInstalling)

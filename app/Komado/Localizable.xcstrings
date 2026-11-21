@@ -179,6 +179,16 @@
         }
       }
     },
+    "3. As your organization set, also turn on: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3. 組織の設定により、次も入れます：%@"
+          }
+        }
+      }
+    },
     "A Claude Code session in ~/.komado checks the questions sent to you every ten minutes and sums each up in one line. It can only read; it answers only when you tell it to, and Claude Code asks you first.": {
       "localizations": {
         "ja": {
