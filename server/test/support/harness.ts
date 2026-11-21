@@ -9,7 +9,7 @@ import { DEFAULT_LIMITS, type Limits } from "../../src/core/limits";
 import type { Schemas } from "../../src/core/contract";
 import type { Database } from "../../src/core/schema";
 
-export type OpenDb = () => Kysely<Database>;
+export type OpenDb = () => Kysely<Database> | Promise<Kysely<Database>>;
 
 export interface Harness {
   readonly db: Kysely<Database>;
@@ -54,7 +54,7 @@ export function useHarness(
   const storage = memoryStorage();
 
   beforeAll(async () => {
-    db = openDb();
+    db = await openDb();
     await migrateToLatest(db);
     app = createApp({
       db,
