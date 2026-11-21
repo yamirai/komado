@@ -7,6 +7,7 @@ import {
   assertNotBlocked,
   connect,
   loadConnection,
+  removeConnection,
   requestConnection,
 } from "../connections";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
@@ -62,5 +63,10 @@ export function connectionRoutes(deps: AppDeps) {
       const id = c.req.param("id");
       await acceptConnection(db, id, me, clock().toISOString());
       return c.json(await loadConnection(db, id, me));
+    })
+    .delete("/:id", async (c) => {
+      const block = c.req.query("block") === "true";
+      await removeConnection(db, c.req.param("id"), c.var.user.id, block, clock().toISOString());
+      return c.body(null, 204);
     });
 }
