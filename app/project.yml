@@ -22,6 +22,8 @@ targets:
         product: KomadoCore
       - package: Komado
         product: KomadoAPI
+      - package: Komado
+        product: KomadoCache
       - package: SwiftTerm
         product: SwiftTerm
       # Claude Code runs it from inside the app bundle (spec 8.1).

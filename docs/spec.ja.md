@@ -56,6 +56,7 @@ komado/
 │   ├── Komado/           # 本体：常駐、インボックス、つながり、設定、セッション表示
 │   ├── komado-mcp/       # stdio の MCP サーバ（アプリに同梱する実行ファイル）
 │   ├── komado-hook/      # hooks から呼ぶ実行ファイル
+│   ├── Vendor/GRDB/      # SQLCipher でビルドする GRDB。scripts/vendor-grdb.sh で更新する
 │   └── resources/        # スキル、CLAUDE.md の追記文、loop.md、settings.json の雛形
 ├── server/               # サーバ（TypeScript）
 │   ├── src/core/         # ルーティングと業務ロジック（Hono）
@@ -331,7 +332,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 - `SMAppService` でログイン時に起動する。Dock に出さず、メニューバーに未回答の件数を表示する。
 - 決定は必ずメインウィンドウで行う。メニューバーから決める画面は作らない。
 - 自分宛ての質問が届くと macOS の通知を出す。「離席」をオンにすると通知を止め、質問者にも伝わる。
-- ローカルに SQLCipher で暗号化した SQLite のキャッシュ（`~/.komado/cache.db`、GRDB で扱う）を持ち、オフラインでも過去の質問と決定を読める。鍵はキーチェーンに置く。キャッシュは接続先ごとに分ける。
+- ローカルに、ファイル全体を SQLCipher で暗号化した SQLite のキャッシュ（`~/.komado/cache.db`、GRDB で扱う）を持ち、オフラインでも過去の質問と決定を読める。鍵はキーチェーンに置く。キャッシュは 1 つの接続先と 1 人の利用者だけのもので、どちらかが変われば空にし、サインアウトで鍵と一緒に消す。GRDB は `app/Vendor/GRDB` に取り込み、SQLCipher でビルドするための `Package.swift` だけを変える。それ以外が上流のタグと一致することを CI で確かめる。SQLCipher をリンクするのはアプリだけで、`komado-mcp` と `komado-hook` はキャッシュを読まない。
 - 取り消し待ち（10 秒）の回答と Claude が作った下書きは、その Mac のローカルに保存する。取り消し待ちの間にアプリが終了したら、次の起動時に送る。
 - クラッシュ報告は送らない。
 

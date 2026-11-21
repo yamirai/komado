@@ -2,3 +2,12 @@ komado
 Copyright 2026 yamirai
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes GRDB (https://github.com/groue/GRDB.swift),
+Copyright (C) 2015-2025 Gwendal Roué, licensed under the MIT License
+(see app/Vendor/GRDB/LICENSE).
+
+This product includes SQLCipher (https://www.zetetic.net/sqlcipher/),
+Copyright (c) 2025, ZETETIC LLC, licensed under the SQLCipher Community
+Edition Open Source License (BSD-style; see
+https://github.com/sqlcipher/SQLCipher.swift/blob/main/LICENSE.md).

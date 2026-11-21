@@ -101,6 +101,8 @@ jobs:
             app/.build/checkouts
             app/.build/repositories
           key: swiftpm-deps-${{ runner.os }}-${{ hashFiles('app/Package.resolved') }}
+      # The vendored GRDB must match its upstream tag except for the patched Package.swift (D-091).
+      - run: ../scripts/vendor-grdb.sh --check
       # Builds the client generated from spec/generated/openapi.yaml, so a contract mismatch fails here.
       - run: swift test
       # The app shell is generated from project.yml (D-043); package plugins run without the GUI prompt.

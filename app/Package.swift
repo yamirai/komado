@@ -8,6 +8,7 @@ let package = Package(
     products: [
         .library(name: "KomadoAPI", targets: ["KomadoAPI"]),
         .library(name: "KomadoCore", targets: ["KomadoCore"]),
+        .library(name: "KomadoCache", targets: ["KomadoCache"]),
         .library(name: "KomadoMCP", targets: ["KomadoMCP"]),
         .library(name: "KomadoHook", targets: ["KomadoHook"]),
         .executable(name: "komado-mcp", targets: ["komado-mcp"]),
@@ -19,6 +20,8 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-openapi-urlsession", from: "1.4.0"),
         .package(url: "https://github.com/LebJe/TOMLKit", from: "0.6.0"),
         .package(url: "https://github.com/modelcontextprotocol/swift-sdk", from: "0.12.1"),
+        // GRDB built with SQLCipher, vendored by scripts/vendor-grdb.sh (D-091).
+        .package(path: "Vendor/GRDB"),
     ],
     targets: [
         // Client and types generated at build time from spec/generated/openapi.yaml (D-044).
@@ -40,6 +43,9 @@ let package = Package(
                 .product(name: "TOMLKit", package: "TOMLKit"),
             ]
         ),
+        // The encrypted local cache, used by the app only so komado-mcp and komado-hook do not link
+        // SQLCipher (spec 7.1, D-046, D-091).
+        .target(name: "KomadoCache", dependencies: ["KomadoCore", "KomadoAPI", .product(name: "GRDB", package: "GRDB")]),
         // The MCP server Claude Code starts (spec 8.1, D-045); the executable only runs it.
         .target(
             name: "KomadoMCP",
@@ -50,6 +56,7 @@ let package = Package(
         .target(name: "KomadoHook", dependencies: ["KomadoCore"]),
         .executableTarget(name: "komado-hook", dependencies: ["KomadoHook"], path: "Tools/komado-hook"),
         .testTarget(name: "KomadoAPITests", dependencies: ["KomadoAPI"]),
+        .testTarget(name: "KomadoCacheTests", dependencies: ["KomadoCache", "KomadoCore", "KomadoAPI"]),
         .testTarget(name: "KomadoMCPTests", dependencies: ["KomadoMCP", "KomadoCore"]),
         .testTarget(name: "KomadoHookTests", dependencies: ["KomadoHook", "KomadoCore"]),
         .testTarget(

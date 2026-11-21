@@ -1,0 +1,146 @@
+// SPDX-License-Identifier: Apache-2.0
+import Foundation
+import GRDB
+import KomadoAPI
+import KomadoCore
+
+/// The local cache in one whole-file SQLCipher database (spec 7.1, D-046, D-091). It holds one
+/// server's data for one user; opening it for anyone else empties it first. The columns besides
+/// `json` are there for ordering, searching and counting in SQL.
+public final class SQLCipherLocalStore: LocalStore {
+    private let queue: DatabaseQueue
+    private static let encoder = JSONEncoder()
+    private static let decoder = JSONDecoder()
+
+    /// Opens or creates the database at `file` with `key`; throws when the key does not open it.
+    public init(file: URL, key: Data, server: URL, userID: String) throws {
+        var configuration = Configuration()
+        configuration.prepareDatabase { db in try db.usePassphrase(key) }
+        queue = try DatabaseQueue(path: file.path, configuration: configuration)
+        try Self.migrator.migrate(queue)
+        let owner = "\(server.absoluteString) \(userID)"
+        try queue.write { db in
+            guard try Self.meta(db, "owner") != owner else { return }
+            for table in ["questions", "decisions", "connections", "replies", "meta"] {
+                try db.execute(sql: "DELETE FROM \(table)")
+            }
+            try Self.setMeta(db, "owner", owner)
+        }
+    }
+
+    private static var migrator: DatabaseMigrator {
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("v1") { db in
+            try db.execute(sql: """
+                CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+                CREATE TABLE questions (
+                    id TEXT PRIMARY KEY, state TEXT NOT NULL, title TEXT NOT NULL,
+                    updated_at DATETIME NOT NULL, json BLOB NOT NULL);
+                CREATE TABLE decisions (question_id TEXT PRIMARY KEY, decided_at DATETIME NOT NULL, json BLOB NOT NULL);
+                CREATE TABLE connections (id TEXT PRIMARY KEY, state TEXT NOT NULL, json BLOB NOT NULL);
+                CREATE TABLE replies (
+                    id TEXT PRIMARY KEY, question_id TEXT NOT NULL, created_at DATETIME NOT NULL, json BLOB NOT NULL);
+                CREATE INDEX replies_by_question ON replies (question_id, created_at);
+                """)
+        }
+        return migrator
+    }
+
+    private static func meta(_ db: Database, _ key: String) throws -> String? {
+        try String.fetchOne(db, sql: "SELECT value FROM meta WHERE key = ?", arguments: [key])
+    }
+
+    private static func setMeta(_ db: Database, _ key: String, _ value: String) throws {
+        try db.execute(sql: "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", arguments: [key, value])
+    }
+
+    private static func save(_ question: Question, _ db: Database) throws {
+        try db.execute(
+            sql: "INSERT OR REPLACE INTO questions (id, state, title, updated_at, json) VALUES (?, ?, ?, ?, ?)",
+            arguments: [question.id, question.state.rawValue, question.card.title, question.updatedAt, encoder.encode(question)]
+        )
+    }
+
+    private func read<T: Decodable>(_ type: T.Type, _ sql: String, _ arguments: StatementArguments = []) -> [T] {
+        // A cache that cannot be read shows nothing; the next sync from a fresh cursor fills it.
+        let rows = (try? queue.read { db in try Data.fetchAll(db, sql: sql, arguments: arguments) }) ?? []
+        return rows.compactMap { try? Self.decoder.decode(T.self, from: $0) }
+    }
+
+    public func cursor() -> String? {
+        try? queue.read { db in try Self.meta(db, "cursor") }
+    }
+
+    public func apply(_ events: [Components.Schemas.V1_SyncEvent], cursor: String) throws {
+        // One transaction, so the cursor moves only with the events it covers.
+        try queue.write { db in
+            for event in events {
+                switch event {
+                case .question(let changed):
+                    try Self.save(changed.question, db)
+                case .decision(let recorded):
+                    let decision = recorded.decision
+                    try db.execute(
+                        sql: "INSERT OR REPLACE INTO decisions (question_id, decided_at, json) VALUES (?, ?, ?)",
+                        arguments: [decision.questionId, decision.decidedAt, Self.encoder.encode(decision)]
+                    )
+                case .questionDeleted(let deleted):
+                    for table in ["replies", "decisions"] {
+                        try db.execute(sql: "DELETE FROM \(table) WHERE question_id = ?", arguments: [deleted.questionId])
+                    }
+                    try db.execute(sql: "DELETE FROM questions WHERE id = ?", arguments: [deleted.questionId])
+                case .connection(let changed):
+                    try Self.saveConnection(changed.connection, db)
+                case .connectionRemoved(let removed):
+                    try db.execute(sql: "DELETE FROM connections WHERE id = ?", arguments: [removed.connectionId])
+                case .reply(let added):
+                    let reply = added.reply
+                    try db.execute(
+                        sql: "INSERT OR REPLACE INTO replies (id, question_id, created_at, json) VALUES (?, ?, ?, ?)",
+                        arguments: [reply.id, reply.questionId, reply.createdAt, Self.encoder.encode(reply)]
+                    )
+                }
+            }
+            try Self.setMeta(db, "cursor", cursor)
+        }
+    }
+
+    private static func saveConnection(_ connection: Connection, _ db: Database) throws {
+        try db.execute(
+            sql: "INSERT OR REPLACE INTO connections (id, state, json) VALUES (?, ?, ?)",
+            arguments: [connection.id, connection.state.rawValue, encoder.encode(connection)]
+        )
+    }
+
+    public func questions() -> [Question] { read(Question.self, "SELECT json FROM questions") }
+
+    public func decision(for questionID: String) -> Decision? {
+        read(Decision.self, "SELECT json FROM decisions WHERE question_id = ?", [questionID]).first
+    }
+
+    public func decisions() -> [Decision] { read(Decision.self, "SELECT json FROM decisions") }
+
+    public func remember(_ question: Question) {
+        // Only a head start on the next sync, which brings the question anyway.
+        try? queue.write { db in try Self.save(question, db) }
+    }
+
+    public func connections() -> [Connection] { read(Connection.self, "SELECT json FROM connections") }
+
+    public func replaceConnections(_ connections: [Connection]) {
+        // The list is read again by the next sync without a cursor if this write fails.
+        try? queue.write { db in
+            try db.execute(sql: "DELETE FROM connections")
+            for connection in connections { try Self.saveConnection(connection, db) }
+        }
+    }
+
+    public func replies(for questionID: String) -> [Components.Schemas.Reply] {
+        read(Components.Schemas.Reply.self, "SELECT json FROM replies WHERE question_id = ? ORDER BY created_at", [questionID])
+    }
+
+    /// The SQLCipher version, or nil when the database is plain SQLite.
+    public func cipherVersion() throws -> String? {
+        try queue.read { db in try String.fetchOne(db, sql: "PRAGMA cipher_version") }
+    }
+}

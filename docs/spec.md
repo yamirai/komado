@@ -56,6 +56,7 @@ komado/
 │   ├── Komado/           # Main app: menu bar, inbox, connections, settings, session view
 │   ├── komado-mcp/       # stdio MCP server (an executable bundled with the app)
 │   ├── komado-hook/      # Executable called from hooks
+│   ├── Vendor/GRDB/      # GRDB built with SQLCipher, refreshed by scripts/vendor-grdb.sh
 │   └── resources/        # Skill, CLAUDE.md addition, loop.md, settings.json template
 ├── server/               # Server (TypeScript)
 │   ├── src/core/         # Routing and business logic (Hono)
@@ -331,7 +332,7 @@ Added to make the design document work:
 - Launch at login with `SMAppService`. Do not show in the Dock; show the number of unanswered questions in the menu bar.
 - Decisions are always made in the main window. There is no screen for deciding from the menu bar.
 - When a question addressed to the user arrives, show a macOS notification. Turning on "Away" stops notifications and tells askers too.
-- Keep a local SQLite cache encrypted with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. The key is kept in the Keychain. Keep a separate cache per connected server.
+- Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
 - Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, send the answer at the next launch.
 - The app sends no crash reports.
 

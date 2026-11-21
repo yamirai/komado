@@ -23,7 +23,7 @@ public protocol LocalStore: Sendable {
     func replies(for questionID: String) async -> [Components.Schemas.Reply]
 }
 
-/// The store in memory. The encrypted cache.db (D-046, D-069) replaces it once its storage is settled.
+/// The store in memory, for before sign-in, for when the encrypted cache (KomadoCache, D-091) cannot be opened, and for tests.
 public actor MemoryLocalStore: LocalStore {
     private var storedCursor: String?
     private var questionsByID: [String: Question] = [:]

@@ -2,6 +2,7 @@
 import AuthenticationServices
 import Foundation
 import KomadoAPI
+import KomadoCache
 import KomadoCore
 import OpenAPIURLSession
 import SwiftUI
@@ -20,8 +21,10 @@ final class AccountModel {
     private(set) var step: Step = .terms
     var errorMessage: String?
     let session: KomadoSession
-    /// What the app knows from the server; kept in memory until the encrypted cache is settled (D-069).
-    private(set) var store = MemoryLocalStore()
+    /// What the app knows from the server: the encrypted cache.db once someone is signed in with an
+    /// ID, and memory before that or when the cache cannot be opened (spec 7.1).
+    private(set) var store: any LocalStore = MemoryLocalStore()
+    private let cacheFile = KomadoHome().cacheFile
     private(set) var sync: SyncEngine?
     /// Attachments fetched for this sign-in.
     private(set) var assets: AssetLoader
@@ -101,7 +104,7 @@ final class AccountModel {
                 self.me = me
                 step = me.handle == nil ? .setUp : .done
                 if step == .done {
-                    startSync()
+                    await startSync(for: me.userId)
                     onSignedIn()
                     if deliveries == nil {
                         deliveries = Deliveries(
@@ -207,6 +210,7 @@ final class AccountModel {
         await sync?.stop()
         sync = nil
         store = MemoryLocalStore()
+        try? LocalCache.remove(file: cacheFile, keyItem: LocalCache.keyItem(for: cacheFile))
         assets = AssetLoader(client: session.client)
         if accountDeleted {
             await answers?.cancelAll()
@@ -241,8 +245,15 @@ final class AccountModel {
         try? await sync?.syncNow()
     }
 
-    private func startSync() {
+    private func startSync(for userID: String) async {
         guard sync == nil else { return }
+        // Opening derives the key from the passphrase, which is slow enough to keep off the main actor.
+        let (file, server) = (cacheFile, serverURL)
+        let opened = await Task.detached {
+            try? LocalCache.open(file: file, server: server, userID: userID, keyItem: LocalCache.keyItem(for: file))
+        }.value
+        guard sync == nil else { return }
+        if let opened { store = opened }
         requestNotificationPermission()
         let engine = SyncEngine(
             session: session,

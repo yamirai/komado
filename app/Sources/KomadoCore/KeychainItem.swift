@@ -3,19 +3,24 @@ import Foundation
 import Security
 
 /// One generic-password item in the login Keychain, readable only on this Mac while it is unlocked.
-struct KeychainItem: Sendable {
+public struct KeychainItem: Sendable {
     let service: String
     let account: String
 
-    struct Failure: Error {
-        let status: OSStatus
+    public init(service: String, account: String) {
+        self.service = service
+        self.account = account
+    }
+
+    public struct Failure: Error {
+        public let status: OSStatus
     }
 
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: account]
     }
 
-    func read() throws -> Data? {
+    public func read() throws -> Data? {
         var item: CFTypeRef?
         var search = query
         search[kSecReturnData as String] = true
@@ -26,7 +31,7 @@ struct KeychainItem: Sendable {
         return data
     }
 
-    func write(_ data: Data) throws {
+    public func write(_ data: Data) throws {
         let update = SecItemUpdate(query as CFDictionary, [kSecValueData as String: data] as CFDictionary)
         if update == errSecSuccess { return }
         guard update == errSecItemNotFound else { throw Failure(status: update) }
@@ -37,7 +42,7 @@ struct KeychainItem: Sendable {
         guard status == errSecSuccess else { throw Failure(status: status) }
     }
 
-    func delete() throws {
+    public func delete() throws {
         let status = SecItemDelete(query as CFDictionary)
         guard status == errSecSuccess || status == errSecItemNotFound else { throw Failure(status: status) }
     }

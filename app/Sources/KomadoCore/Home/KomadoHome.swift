@@ -109,6 +109,8 @@ public struct KomadoHome: Sendable {
 
     public var configFile: URL { root.appending(path: "config.toml") }
     public var runDirectory: URL { root.appending(path: "run") }
+    /// The encrypted local cache (spec 7.1).
+    public var cacheFile: URL { root.appending(path: "cache.db") }
     /// Where komado-mcp and komado-hook reach the app (spec 8.1).
     public var socket: URL { runDirectory.appending(path: "komado.sock") }
 
