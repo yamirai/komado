@@ -42,6 +42,7 @@ final class AccountModel {
     var notify: @MainActor ([Question]) -> Void = { _ in }
     /// Asks macOS to allow notifications, once there is a signed-in user to notify.
     var requestNotificationPermission: @MainActor () -> Void = {}
+    private(set) var isDeletingAccount = false
     /// Why the last Away change failed, shown in the menu.
     private(set) var awayError: String?
 
@@ -228,14 +229,25 @@ final class AccountModel {
 
     /// Deletes the account on the server, then forgets everything this sign-in kept (spec 6.3).
     func deleteAccount() async {
+        guard !isDeletingAccount else { return }
+        isDeletingAccount = true
+        defer { isDeletingAccount = false }
         errorMessage = nil
+        // Nothing else may sign out halfway and keep this account's answers.
+        await sync?.stop()
+        await answers?.stop()
         do {
             try await AccountDeletion.delete(client: session.client)
-            await signedOut(accountDeleted: true)
         } catch where KomadoSession.requiresSignIn(error) {
-            await signedOut()
+            // Either the account is already gone or the session expired; the user asked for its
+            // data to go, so it does.
         } catch {
             errorMessage = String(localized: "The account could not be deleted. Try again.")
+            // Still signed in: start syncing again and send the saved answers.
+            (sync, answers) = (nil, nil)
+            await refreshStep()
+            return
         }
+        await signedOut(accountDeleted: true)
     }
 }

@@ -39,7 +39,6 @@ struct WelcomeView: View {
                 }
             case .unreachable:
                 Text("The komado server cannot be reached").font(.title2)
-                Text(account.serverURL.absoluteString)
                 Button("Try again") { Task { await account.refreshStep() } }
                     .keyboardShortcut(.defaultAction)
             }
@@ -47,7 +46,7 @@ struct WelcomeView: View {
             if let problem = account.configProblem {
                 Text(problem).foregroundStyle(.orange)
             }
-            if let message = account.errorMessage {
+            if account.step != .done, let message = account.errorMessage {
                 Text(message).foregroundStyle(.red)
             }
         }
@@ -74,7 +73,12 @@ private struct DeleteAccountSection: View {
                 Button("Delete account", role: .destructive) {
                     Task { await account.deleteAccount() }
                 }
-                .disabled(!AccountDeletion.confirms(typed, handle: handle))
+                .disabled(!AccountDeletion.confirms(typed, handle: handle) || account.isDeletingAccount)
+                if account.isDeletingAccount { ProgressView().controlSize(.small) }
+            }
+            .disabled(account.isDeletingAccount)
+            if let message = account.errorMessage {
+                Text(message).foregroundStyle(.red)
             }
         } else {
             Button("Delete account…", role: .destructive) { confirming = true }

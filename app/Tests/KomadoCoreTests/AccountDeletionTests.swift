@@ -21,3 +21,13 @@ import Testing
         try await AccountDeletion.delete(client: signedInSession(failing).client)
     }
 }
+
+@Test func treatsARefusedSessionAsSignedOut() async throws {
+    let expired = MockTransport { _, _ in (401, problem(401, "invalid_token")) }
+    do {
+        try await AccountDeletion.delete(client: signedInSession(expired).client)
+        Issue.record("expected sign-in to be required")
+    } catch {
+        #expect(KomadoSession.requiresSignIn(error))
+    }
+}
