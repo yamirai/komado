@@ -20,6 +20,8 @@ commits are linked by IDs such as `T-012` and `D-003`.
 | `docs/decisions.md` | Decisions (`D-NNN`) | yes |
 | `docs/glossary.md` | Terms and their names in code | yes |
 | `docs/backlog.md` | Tasks (`T-NNN`) | no, maintainer-local |
+| `docs/guide/` | For developers and self-hosting operators: step-by-step explanations of how komado works, how to develop it and how to run a server. It explains and does not decide; `docs/spec.md`, `docs/decisions.md` and `docs/glossary.md` stay the sources of truth | yes |
+| `docs/guide/ja/` | Japanese version of docs/guide/ with the same files. Update it in the same commit as docs/guide/ | yes |
 | `app/resources/ClaudePlugins/plugins/komado/skills/komado/SKILL.md` | The komado skill: content the app ships to Claude Code in its plugin (spec 8.3), not documentation for this repository | yes |
 
 - Keep operational documentation to the files in this table. At the repository root, the only Markdown
