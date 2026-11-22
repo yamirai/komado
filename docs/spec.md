@@ -535,7 +535,7 @@ Handling `/loop` expiry (7 days):
 Four layers against sending by mistake:
 
 1. The side window's CLAUDE.md and the skill instruct it to send only when the user says to send.
-2. The ask rule in `settings.json` shows the confirmation screen every time.
+2. In the side window, the ask rule in `settings.json` shows the confirmation screen every time. In other sessions, which get the tools from the komado plugin, Claude Code's own permission confirmation is the gate; komado adds no rule there, and users should not allow `komado_answer` and `komado_reply` permanently (D-101).
 3. Even for a direct send, the app waits 10 seconds before sending to the server. During that time it can be undone from the notification.
 4. Record the answer route (`via`) in the decision log.
 
