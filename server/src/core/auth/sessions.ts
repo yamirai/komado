@@ -55,6 +55,14 @@ export async function refreshSession(
   return Number(result.numUpdatedRows) === 1 ? tokens : undefined;
 }
 
+/** Deletes the sign-in holding `refreshToken`, live or not; an unknown token changes nothing. */
+export async function endSession(db: Kysely<Database>, refreshToken: string): Promise<void> {
+  await db
+    .deleteFrom("sessions")
+    .where("refresh_hash", "=", await hashToken(refreshToken))
+    .execute();
+}
+
 /** The user holding a live access token, read together with the session in one query. */
 export async function userForAccessToken(
   db: Kysely<Database>,

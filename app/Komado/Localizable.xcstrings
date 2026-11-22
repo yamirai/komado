@@ -1689,6 +1689,16 @@
         }
       }
     },
+    "Sign out": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログアウト"
+          }
+        }
+      }
+    },
     "Sign-in did not complete. Try again.": {
       "localizations": {
         "ja": {

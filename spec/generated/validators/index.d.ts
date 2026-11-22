@@ -21,5 +21,6 @@ export declare const validateCreateQuestionRequest: Validator<components["schema
 export declare const validateForwardRequest: Validator<components["schemas"]["ForwardRequest"]>;
 export declare const validateQuestionCard: Validator<components["schemas"]["QuestionCard"]>;
 export declare const validateReplyRequest: Validator<components["schemas"]["ReplyRequest"]>;
+export declare const validateRevokeRequest: Validator<components["schemas"]["RevokeRequest"]>;
 export declare const validateTokenRequest: Validator<components["schemas"]["TokenRequest"]>;
 export declare const validateUpdateMeRequest: Validator<components["schemas"]["UpdateMeRequest"]>;

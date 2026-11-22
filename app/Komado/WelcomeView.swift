@@ -35,6 +35,7 @@ struct WelcomeView: View {
                 Text("You are signed in.").font(.title2)
                 if let me = account.me, let handle = me.handle {
                     Text([me.displayName, handle].compactMap { $0 }.joined(separator: " "))
+                    Button("Sign out") { Task { await account.signOut() } }
                     DeleteAccountSection(account: account, handle: handle)
                 }
             case .unreachable:

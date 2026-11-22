@@ -414,6 +414,13 @@ model RefreshTokenGrant {
   refreshToken: string;
 }
 
+/** The refresh token of the sign-in to end (D-106). */
+@jsonSchema
+model RevokeRequest {
+  @maxLength(256)
+  refreshToken: string;
+}
+
 /** Exchange a Google ID token, or a refresh token, for a komado access token (D-024). */
 @jsonSchema
 @oneOf
@@ -511,6 +518,15 @@ namespace V1 {
   @post
   @useAuth(NoAuth)
   op exchangeToken(@body body: TokenRequest): TokenResponse | ProblemResponse;
+
+  /**
+   * Ends the sign-in holding this refresh token, so neither of its tokens works any more. Answers
+   * 204 whether or not the token was live, as RFC 7009 does (D-106).
+   */
+  @route("/auth/revoke")
+  @post
+  @useAuth(NoAuth)
+  op revokeToken(@body body: RevokeRequest): NoContentResponse | ProblemResponse;
 
   @route("/me")
   interface MeOps {

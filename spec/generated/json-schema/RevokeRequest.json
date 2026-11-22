@@ -1,0 +1,15 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "RevokeRequest.json",
+    "type": "object",
+    "properties": {
+        "refreshToken": {
+            "type": "string",
+            "maxLength": 256
+        }
+    },
+    "required": [
+        "refreshToken"
+    ],
+    "description": "The refresh token of the sign-in to end (D-106)."
+}

@@ -232,6 +232,12 @@ final class AccountModel {
         }
     }
 
+    /// The user signs out; the server forgets the sign-in before what was synced is dropped.
+    func signOut() async {
+        await session.revokeAndSignOut()
+        await signedOut()
+    }
+
     /// The server no longer accepts the tokens.
     func sessionExpired() async {
         await signedOut()

@@ -94,6 +94,20 @@ export function authContract(openDb: OpenDb): void {
     expect(reused.status).toBe(401);
   });
 
+  it("ends a sign-in by its refresh token, without an access token (D-106)", async () => {
+    const revoke = (body: unknown) => h.call("POST", "/v1/auth/revoke", { body });
+    const issued = await json<Tokens>(await token({ idToken: "valid:dave" }));
+    const other = await json<Tokens>(await token({ idToken: "valid:dave" }));
+    expect((await revoke({ refreshToken: issued.refreshToken })).status).toBe(204);
+    expect((await whoami(issued.accessToken)).status).toBe(401);
+    expect((await token({ refreshToken: issued.refreshToken })).status).toBe(401);
+    // Another sign-in of the same user goes on; an unknown or ended token is not an error.
+    expect((await whoami(other.accessToken)).status).toBe(200);
+    expect((await revoke({ refreshToken: issued.refreshToken })).status).toBe(204);
+    expect((await revoke({ refreshToken: "unknown" })).status).toBe(204);
+    expect((await revoke({})).status).toBe(422);
+  });
+
   it("expires access tokens after an hour and refresh tokens after 30 days", async () => {
     const issued = await json<Tokens>(await token({ idToken: "valid:carol" }));
     h.setNow(new Date(start.getTime() + 3600 * 1000 + 1));

@@ -55,6 +55,17 @@ public actor KomadoSession {
         cached = .some(nil)
     }
 
+    /// Signs the user out and asks the server to end the sign-in, so a copy of the refresh token
+    /// stops working too (D-106). The tokens are forgotten first and even when the server cannot be
+    /// reached, so no request starts with them meanwhile.
+    public func revokeAndSignOut() async {
+        let refreshToken = ((try? tokens()) ?? nil)?.refreshToken
+        try? signOut()
+        guard let refreshToken else { return }
+        _ = try? await Client(serverURL: serverURL, transport: transport)
+            .v1RevokeToken(body: .json(.init(refreshToken: refreshToken)))
+    }
+
     private func tokens() throws -> StoredTokens? {
         if let cached { return cached }
         let loaded = try store.load()

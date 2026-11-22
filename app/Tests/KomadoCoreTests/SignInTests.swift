@@ -88,6 +88,26 @@ private let configuration = OIDCAuthorization.Configuration.google(
     #expect(try store.load() == nil)
 }
 
+@Test func endsTheSignInOnTheServerWhenSigningOut() async throws {
+    let transport = MockTransport { _, _ in (204, "") }
+    let store = MemoryTokenStore(StoredTokens(accessToken: "a", refreshToken: "r1", accessExpiresAt: .distantFuture))
+    let session = signedInSession(transport, store: store)
+    await session.revokeAndSignOut()
+    #expect(try store.load() == nil)
+    #expect(transport.sent.map(\.operationID) == ["V1_revokeToken"])
+    let body = try #require(transport.sent.first?.body)
+    #expect(try JSONSerialization.jsonObject(with: body) as? [String: String] == ["refreshToken": "r1"])
+}
+
+@Test func forgetsTheTokensEvenWhenTheServerCannotBeReached() async throws {
+    let transport = MockTransport { _, _ in (500, problem(500, "internal")) }
+    let store = MemoryTokenStore(StoredTokens(accessToken: "a", refreshToken: "r1", accessExpiresAt: .distantFuture))
+    let session = signedInSession(transport, store: store)
+    await session.revokeAndSignOut()
+    #expect(try store.load() == nil)
+    #expect(await !session.isSignedIn)
+}
+
 @Test func checksTheIDBeforeAskingAndReportsATakenID() async throws {
     #expect(ProfileSetup.isValidHandle("@tanaka_1"))
     #expect(!ProfileSetup.isValidHandle("tanaka"))

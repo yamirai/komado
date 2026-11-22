@@ -272,6 +272,7 @@ Added to make the design document work:
 | Method | Path | Description | Basis |
 |---|---|---|---|
 | `POST` | `/auth/token` | Exchange a Google ID token for a komado access token. Also refreshes it | Sign-in flow |
+| `POST` | `/auth/revoke` | End a sign-in by its refresh token, so its tokens stop working (D-106) | Signing out |
 | `GET` / `PATCH` / `DELETE` | `/me` | Get own profile, set the ID and display name the first time, away, findable by ID, delete the account | Away, setting the ID, deleting the account |
 | `GET` | `/users/{handle}` | Find a user by ID (users who turned off findability are not returned) | "Find by ID" |
 | `GET` | `/connections` | List the connections the user can see (sent and received requests, connections, and users they blocked), oldest first | Connection list |
