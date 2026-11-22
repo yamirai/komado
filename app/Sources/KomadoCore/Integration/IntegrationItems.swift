@@ -46,11 +46,8 @@ extension ClaudeIntegration {
         switch item {
         case .plugin:
             let commands = Self.display(turningOn ? installCommands : uninstallCommands)
-            guard turningOn else { return (String(localized: "Claude Code's user configuration"), commands) }
-            return (
-                String(localized: "Claude Code's user configuration"),
-                commands + "\n\n" + String(localized: "The plugin holds the komado skill, the MCP server and the hooks. Claude Code reads it from \(pluginPath).")
-            )
+            let contents = String(localized: "The plugin holds the komado skill, the MCP server and the hooks. Claude Code reads it from \(pluginPath).")
+            return (String(localized: "Claude Code's user configuration"), turningOn ? commands + "\n\n" + contents : commands)
         case .guidance:
             return (
                 guidanceFile.path,

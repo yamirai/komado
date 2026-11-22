@@ -15,9 +15,6 @@ final class IntegrationModel {
     /// Asks the menu bar to open the window; changed once after the first sign-in.
     private(set) var offerRequest = 0
     private static let offeredKey = "claudeIntegrationOffered"
-    /// Set once komado installed its plugin, cleared when it removed it; the state shown until
-    /// Claude Code has been asked.
-    private static let pluginInstalledKey = "claudePluginInstalled"
     /// Each item's state as last read (spec 7.7).
     private(set) var states: [IntegrationItem: Bool] = [:]
     /// The parts the user turned on, which the check expects to stay in place.
@@ -52,7 +49,8 @@ final class IntegrationModel {
 
     /// Reads each part's state and what is wrong with the parts the user turned on.
     func refresh() {
-        let installed = pluginState.map { $0 == .installed } ?? UserDefaults.standard.bool(forKey: Self.pluginInstalledKey)
+        // Until Claude Code has been asked, the plugin is shown as the user last left it.
+        let installed = pluginState.map { $0 == .installed } ?? Self.wanted.contains(.plugin)
         states = integration.states(pluginInstalled: installed)
         isInstalled = !connectParts.isEmpty && connectParts.allSatisfy { states[$0] == true }
         problems = IntegrationHealth.problems(
@@ -101,9 +99,7 @@ final class IntegrationModel {
         defer { isInstalling = false }
         do {
             if connectParts.contains(.guidance) {
-                let integration = integration
-                try await Task.detached { try integration.setGuidance(on: true) }.value
-                want([.guidance], on: true)
+                try await setGuidance(on: true)
             }
             if connectParts.contains(.plugin) {
                 try await setPlugin(on: true)
@@ -134,9 +130,7 @@ final class IntegrationModel {
             case .plugin:
                 try await setPlugin(on: on)
             case .guidance:
-                let integration = integration
-                try await Task.detached { try integration.setGuidance(on: on) }.value
-                want([.guidance], on: on)
+                try await setGuidance(on: on)
             }
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
@@ -157,9 +151,14 @@ final class IntegrationModel {
             let run = { (arguments: [String]) in try ClaudeIntegration.run(claude, arguments) }
             if on { try integration.installPlugin(run: run) } else { try integration.uninstallPlugin(run: run) }
         }.value
-        UserDefaults.standard.set(on, forKey: Self.pluginInstalledKey)
         pluginState = on ? .installed : .absent
         want([.plugin], on: on)
+    }
+
+    private func setGuidance(on: Bool) async throws {
+        let integration = integration
+        try await Task.detached { try integration.setGuidance(on: on) }.value
+        want([.guidance], on: on)
     }
 
     private func want(_ items: Set<IntegrationItem>, on: Bool) {
@@ -193,14 +192,14 @@ final class IntegrationModel {
             return
         }
         let integration = integration
-        let (version, state) = await Task.detached {
-            let version = try? ClaudeIntegration.run(claude, ["--version"], timeout: 10)
-            let listed = try? ClaudeIntegration.run(claude, ClaudeIntegration.listArguments, timeout: 30)
-            return (
-                version.flatMap { $0.status == 0 ? $0.output : nil },
-                listed.flatMap { $0.status == 0 ? integration.pluginState(inList: $0.output) : nil }
-            )
+        // Two separate commands, run side by side.
+        async let version = Task.detached {
+            (try? ClaudeIntegration.run(claude, ["--version"], timeout: 10)).flatMap { $0.status == 0 ? $0.output : nil }
         }.value
-        (claudeVersionOutput, pluginState) = (version, state)
+        async let state = Task.detached {
+            (try? ClaudeIntegration.run(claude, ClaudeIntegration.listArguments, timeout: 30))
+                .flatMap { $0.status == 0 ? integration.pluginState(inList: $0.output) : nil }
+        }.value
+        (claudeVersionOutput, pluginState) = await (version, state)
     }
 }

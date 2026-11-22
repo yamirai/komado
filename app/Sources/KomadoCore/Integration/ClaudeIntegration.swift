@@ -43,10 +43,11 @@ public struct ClaudeIntegration: Sendable {
         commands.map { (["claude"] + $0).map(quotedIfNeeded).joined(separator: " ") }.joined(separator: "\n")
     }
 
+    /// Quoted for the shell unless every character is one a shell reads literally.
     private static func quotedIfNeeded(_ argument: String) -> String {
-        argument.contains(where: { $0 == " " || $0 == "'" || $0 == "\"" })
-            ? "'" + argument.replacingOccurrences(of: "'", with: "'\\''") + "'"
-            : argument
+        let plain = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "@%+=:,./_-"))
+        guard argument.unicodeScalars.contains(where: { !plain.contains($0) }) else { return argument }
+        return "'" + argument.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
     public enum PluginState: Equatable, Sendable {
@@ -71,12 +72,8 @@ public struct ClaudeIntegration: Sendable {
             let listed = try? JSONDecoder().decode([ListedPlugin].self, from: Data(output[start...].utf8))
         else { return nil }
         guard let entry = listed.first(where: { $0.id == Self.plugin }) else { return .absent }
-        if let folder = entry.readFromFolder, Self.canonical(folder) != Self.canonical(pluginPath) { return .elsewhere }
+        if let folder = entry.readFromFolder, !SideWindowWatch.samePath(folder, pluginPath) { return .elsewhere }
         return entry.enabled == false ? .disabled : .installed
-    }
-
-    private static func canonical(_ path: String) -> String {
-        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
     }
 
     /// Installs the plugin from this copy of the app and checks that Claude Code lists it.
@@ -106,25 +103,6 @@ public struct ClaudeIntegration: Sendable {
     private func listedState(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws -> PluginState? {
         let result = try run(Self.listArguments)
         return result.status == 0 ? pluginState(inList: result.output) : nil
-    }
-
-    /// A file of the user's that komado edits, as it is now: nil when there is none. One that exists
-    /// but cannot be read is never treated as empty and overwritten.
-    static func readExisting(_ url: URL, shownAs shown: URL) throws -> Data? {
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        guard let data = try? Data(contentsOf: url) else {
-            throw Failure(message: String(localized: "\(shown.path) could not be read, so it was left as it is."))
-        }
-        return data
-    }
-
-    /// Writes a file of the user's in place. It keeps its permissions but never more open than 0644,
-    /// so a file the user kept private stays private; a new file gets `newMode`.
-    static func replace(_ url: URL, with data: Data, newMode: Int) throws {
-        let files = FileManager.default
-        try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
-        let existing = (try? files.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue
-        try write(data, to: url, mode: (existing ?? newMode) & 0o644)
     }
 
     /// Where the user's login shell finds `claude` (spec 7.6), once `locateClaude` has run; an app
@@ -188,29 +166,5 @@ public struct ClaudeIntegration: Sendable {
         process.waitUntilExit()
         stop.cancel()
         return (process.terminationStatus, String(decoding: output, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines))
-    }
-
-    /// Written to a file created with `mode` and moved into place, so it is never readable by others.
-    static func write(_ data: Data, to url: URL, mode: Int) throws {
-        let temporary = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).komado-\(UUID().uuidString)")
-        let failed = Failure(message: String(localized: "\(url.path) could not be written."))
-        // Created with its mode before any byte is written, so the content is never readable by others.
-        let fd = open(temporary.path, O_WRONLY | O_CREAT | O_EXCL, mode_t(mode))
-        guard fd >= 0 else { throw failed }
-        let written = data.withUnsafeBytes { buffer in
-            var offset = 0
-            while offset < buffer.count {
-                let count = Foundation.write(fd, buffer.baseAddress! + offset, buffer.count - offset)
-                if count < 0, errno == EINTR { continue }
-                guard count > 0 else { return false }
-                offset += count
-            }
-            return fsync(fd) == 0
-        }
-        close(fd)
-        guard written, rename(temporary.path, url.path) == 0 else {
-            unlink(temporary.path)
-            throw failed
-        }
     }
 }
