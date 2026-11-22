@@ -506,7 +506,7 @@ When a design or spec decision is needed, do not decide on your own; use the kom
 
 - Start: `claude --bg --name komado` with `~/.komado` as the working directory. Open it inside the app.
 - Checking for new items: `/loop 10m`. The interval is fixed. The app passes it as the startup prompt (`claude --bg … -- "/loop 10m"`), also when continuing with `claude --resume`. When the side window still runs but `/loop` has ended, the app puts `/loop 10m` on the clipboard for the user to paste.
-- `settings.json`: limit the available tools to komado's MCP tools and reading. Deny editing, Bash, and reading `config.toml` and `cache.db`. Put an ask rule on `komado_answer` and `komado_reply`.
+- `settings.json`: limit the available tools to komado's MCP tools and reading. Deny editing, Bash, and reading `config.toml` and `cache.db`. Put an ask rule on `komado_answer` and `komado_reply`. The rules name the tools both as the side window's own server (`mcp__komado__*`) and as the komado plugin's (`mcp__plugin_komado_komado__*`).
 
 loop.md:
 

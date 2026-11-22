@@ -32,7 +32,8 @@ public enum SideWindowFiles {
     /// komado's reading tools and files inside ~/.komado run without asking; sending an answer or a
     /// clarification request always asks; changing files, running commands, the network, subagents,
     /// asking or cancelling questions, komado's own config and cache, and the usual places of
-    /// secrets are denied. Other MCP servers are left out when the side window is started (T-097).
+    /// secrets are denied. Other MCP servers are left out when the side window is started (T-097);
+    /// the rules also name the komado plugin's tools, in case Claude Code ever loads plugin servers too.
     public static let settings = """
         {
           "permissions" : {
@@ -44,11 +45,15 @@ public enum SideWindowFiles {
             ],
             "ask" : [
               "mcp__komado__komado_answer",
-              "mcp__komado__komado_reply"
+              "mcp__komado__komado_reply",
+              "mcp__plugin_komado_komado__komado_answer",
+              "mcp__plugin_komado_komado__komado_reply"
             ],
             "deny" : [
               "mcp__komado__komado_ask",
               "mcp__komado__komado_cancel",
+              "mcp__plugin_komado_komado__komado_ask",
+              "mcp__plugin_komado_komado__komado_cancel",
               "Agent",
               "Bash",
               "Edit",

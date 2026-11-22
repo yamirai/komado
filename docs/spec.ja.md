@@ -506,7 +506,7 @@ wording = "@tanaka"
 
 - 起動：`~/.komado` を作業ディレクトリに `claude --bg --name komado`。アプリの中で開く。
 - 新着の確認：`/loop 10m`。間隔は固定にする。アプリは起動時のプロンプトとして渡す（`claude --bg … -- "/loop 10m"`）。`claude --resume` で続けるときも同じ。小窓が動いたまま `/loop` だけ切れたときは、`/loop 10m` をクリップボードに置き、利用者が貼り付ける。
-- `settings.json`：使えるツールを komado の MCP ツールと読み取りに絞る。編集と Bash、`config.toml` と `cache.db` の読み取りは拒否する。`komado_answer` と `komado_reply` には ask ルールを入れる。
+- `settings.json`：使えるツールを komado の MCP ツールと読み取りに絞る。編集と Bash、`config.toml` と `cache.db` の読み取りは拒否する。`komado_answer` と `komado_reply` には ask ルールを入れる。規則は、小窓自身のサーバの名前（`mcp__komado__*`）と、komado プラグインの名前（`mcp__plugin_komado_komado__*`）の両方で書く。
 
 loop.md：
 

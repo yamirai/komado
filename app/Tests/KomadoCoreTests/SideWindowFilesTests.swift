@@ -7,7 +7,13 @@ import Testing
 @Test func sideWindowSettingsLeaveOnlyReadingAndAskBeforeAnswering() throws {
     let object = try JSONSerialization.jsonObject(with: Data(SideWindowFiles.settings.utf8)) as? [String: Any]
     let permissions = try #require(object?["permissions"] as? [String: [String]])
-    #expect(permissions["ask"] == ["mcp__komado__komado_answer", "mcp__komado__komado_reply"])
+    #expect(permissions["ask"] == [
+        "mcp__komado__komado_answer", "mcp__komado__komado_reply",
+        "mcp__plugin_komado_komado__komado_answer", "mcp__plugin_komado_komado__komado_reply",
+    ])
+    for denied in ["mcp__plugin_komado_komado__komado_ask", "mcp__plugin_komado_komado__komado_cancel"] {
+        #expect(permissions["deny"]?.contains(denied) == true, "\(denied)")
+    }
     let deny = try #require(permissions["deny"])
     for denied in ["Bash", "Edit", "Write", "Read(./config.toml)", "Read(./cache.db*)", "Read(~/.ssh/**)", "mcp__komado__komado_ask"] {
         #expect(deny.contains(denied), "\(denied)")
