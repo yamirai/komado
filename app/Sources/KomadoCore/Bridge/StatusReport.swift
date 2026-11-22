@@ -7,7 +7,7 @@ import KomadoAPI
 public enum StatusReport {
     public static func render(_ question: Question, decision: Decision?, replies: [Components.Schemas.Reply]) -> String {
         let to = ServerText.handle(question.recipient?.handle ?? question.card.to)
-        var lines = ["\(ServerText.id(question.id)) [\(question.state.rawValue)] \(question.card.title) (to \(to))"]
+        var lines = ["\(ServerText.id(question.id)) [\(question.state.rawValue)] \(ServerText.line(question.card.title)) (to \(to))"]
         for reply in replies {
             lines.append(KomadoMessage.wrap(reply.body, kind: .reply, from: ServerText.handle(reply.author.handle)))
         }

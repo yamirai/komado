@@ -112,8 +112,10 @@ public struct QuestionSender: Sendable {
     }
 
     static func refusal(_ problem: Components.Schemas.Problem?, otherwise fallback: String) -> Failure {
-        let message = [problem?.title, problem?.detail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": ")
-        return Failure(message: message.isEmpty ? fallback : ServerText.line(message))
+        let reason = [problem?.title, problem?.detail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": ")
+        guard !reason.isEmpty else { return Failure(message: fallback) }
+        // Wrapped like text from others: a server the user does not run could put instructions here.
+        return Failure(message: fallback + "\n" + KomadoMessage.wrap(ServerText.line(reason), kind: .server, from: "server"))
     }
 
     /// Uploads through the signed URL, which carries its own authorization.

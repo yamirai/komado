@@ -200,8 +200,8 @@ Note: keep the label "Save"
 ```
 
 - Escape every `<` in the body as `&lt;` before wrapping, so nothing in it can close the wrapper or open another, however the tag is spelled.
-- What the app writes outside the wrapper from the server is checked first: IDs and user IDs must have their form, or a placeholder is written instead, and a server's error message is cut to one line with `<` escaped. The app may talk to servers it does not control.
-- `kind` is `answer` (answer), `reply` (clarification request or supplement) or `question` (a question passed to the side window).
+- What the app writes outside the wrapper from the server is checked first: IDs and user IDs must have their form, or a placeholder is written instead, and a question's title is cut to one line with `<` escaped. A server's reason for refusing a question is wrapped with the kind `server`. The app may talk to servers it does not control.
+- `kind` is `answer` (answer), `reply` (clarification request or supplement), `question` (a question passed to the side window) or `server` (a server's reason for refusing a question).
 
 ---
 
@@ -610,6 +610,6 @@ These are points not in the design document that this spec fills in and settles.
 3. **Delivering the connection list and connection requests**: the list through `GET /connections`, and changes to it through `/sync`.
 4. **State identifiers**: `open`, `clarifying`, `decided`, `delivered`, `cancelled`.
 5. **Where the reason for a recommendation goes**: add `options[].recommendReason`.
-6. **`kind` of `<komado-message>`**: `answer`, `reply`, `question`.
+6. **`kind` of `<komado-message>`**: `answer`, `reply`, `question`, `server`.
 7. **Hooks executable**: bundle it as `komado-hook`.
 8. **Version of `questions`**: a `version` column to prevent concurrent answers.
