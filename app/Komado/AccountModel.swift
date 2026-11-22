@@ -102,9 +102,12 @@ final class AccountModel {
     func refreshStep() async {
         if !consent.isAccepted { step = .terms; return }
         guard await session.isSignedIn else { step = .signIn; return }
-        await openLastCache()
+        // Opening the cache and asking /me overlap; the cache is needed whichever way /me answers.
+        async let lastCacheOpened: Void = openLastCache()
+        let response = await Task { try await session.client.meOpsGet() }.result
+        await lastCacheOpened
         do {
-            switch try await session.client.meOpsGet() {
+            switch try response.get() {
             case .ok(let ok):
                 meIsFromCache = false
                 await enter(try ok.body.json)
@@ -157,6 +160,10 @@ final class AccountModel {
         guard case .ok(let ok) = try? await session.client.meOpsGet(), let fresh = try? ok.body.json else { return }
         // The cache was for another user than the tokens, so what was shown and synced is not theirs.
         guard fresh.userId == me?.userId else { await signedOut(); return }
+        keep(fresh)
+    }
+
+    private func keep(_ fresh: Components.Schemas.Me) {
         me = fresh
         cache?.saveMe(fresh)
     }
@@ -274,23 +281,27 @@ final class AccountModel {
         try? await sync?.syncNow()
     }
 
-    /// Opening derives the key from the passphrase, which is slow enough to keep off the main actor.
+    /// Opens the cache for `userID`, or as the last user left it; opening derives the key from the
+    /// passphrase, which is slow enough to keep off the main actor.
+    private func openCache(for userID: String?) async -> SQLCipherLocalStore? {
+        let (file, server) = (cacheFile, serverURL)
+        return await Task.detached {
+            let keyItem = LocalCache.keyItem(for: file)
+            guard let userID else { return LocalCache.openLast(file: file, server: server, keyItem: keyItem) }
+            return try? LocalCache.open(file: file, server: server, userID: userID, keyItem: keyItem)
+        }.value
+    }
+
     private func openLastCache() async {
         guard cache == nil else { return }
-        let (file, server) = (cacheFile, serverURL)
-        let opened = await Task.detached {
-            LocalCache.openLast(file: file, server: server, keyItem: LocalCache.keyItem(for: file))
-        }.value
+        let opened = await openCache(for: nil)
         if cache == nil { cache = opened }
     }
 
     private func startSync(for userID: String) async {
         guard sync == nil else { return }
         if cache?.userID != userID {
-            let (file, server) = (cacheFile, serverURL)
-            let opened = await Task.detached {
-                try? LocalCache.open(file: file, server: server, userID: userID, keyItem: LocalCache.keyItem(for: file))
-            }.value
+            let opened = await openCache(for: userID)
             guard sync == nil else { return }
             cache = opened
         }
@@ -355,10 +366,7 @@ final class AccountModel {
         awayError = nil
         do {
             switch try await session.client.meOpsUpdate(body: .json(.init(away: away))) {
-            case .ok(let ok):
-                let fresh = try ok.body.json
-                me = fresh
-                cache?.saveMe(fresh)
+            case .ok(let ok): keep(try ok.body.json)
             default: awayError = String(localized: "Away could not be changed. Try again.")
             }
         } catch {

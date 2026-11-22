@@ -24,9 +24,8 @@ public final class SQLCipherLocalStore: LocalStore {
         try Self.migrator.migrate(queue)
         self.userID = try queue.write { db in
             let stored = try Self.meta(db, "user")
-            if try Self.meta(db, "server") == server.absoluteString, userID == nil || userID == stored {
-                return stored
-            }
+            let sameServer = try Self.meta(db, "server") == server.absoluteString
+            if sameServer, userID == nil || userID == stored { return stored }
             for table in ["questions", "decisions", "connections", "replies", "meta"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
@@ -116,18 +115,22 @@ public final class SQLCipherLocalStore: LocalStore {
 
     /// When events were last applied, shown while the server cannot be reached.
     public func syncedAt() -> Date? {
-        (try? queue.read { db in try Self.meta(db, "synced_at") }).flatMap { TimeInterval($0) }.map { Date(timeIntervalSince1970: $0) }
+        guard let stored = try? queue.read({ db in try Self.meta(db, "synced_at") }), let seconds = TimeInterval(stored) else {
+            return nil
+        }
+        return Date(timeIntervalSince1970: seconds)
     }
 
-    /// Keeps the signed-in user as /me returned it, to sign in from when the server cannot be reached.
+    /// Keeps the signed-in user as /me returned it, to sign in from when the server cannot be reached;
+    /// without it an offline launch shows the server as unreachable. Only the cache's own user is kept.
     public func saveMe(_ me: Components.Schemas.Me) {
-        guard me.userId == userID else { return }
-        // Without it the app shows the server as unreachable at an offline launch.
+        guard me.userId == userID, me != savedMe() else { return }
         try? queue.write { db in try Self.setMeta(db, "me", String(decoding: Self.encoder.encode(me), as: UTF8.self)) }
     }
 
     public func savedMe() -> Components.Schemas.Me? {
-        (try? queue.read { db in try Self.meta(db, "me") }).flatMap { try? Self.decoder.decode(Components.Schemas.Me.self, from: Data($0.utf8)) }
+        guard let stored = try? queue.read({ db in try Self.meta(db, "me") }) else { return nil }
+        return try? Self.decoder.decode(Components.Schemas.Me.self, from: Data(stored.utf8))
     }
 
     private static func saveConnection(_ connection: Connection, _ db: Database) throws {
