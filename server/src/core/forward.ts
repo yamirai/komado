@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
-import { assertNotBlocked, connectedUserId } from "./connections";
+import { assertMayExchange, assertNotBlocked, connectedUserId } from "./connections";
 import { ProblemError, questionNotFound } from "./problem";
 import type { Database } from "./schema";
 import { transition, undoTransition } from "./transitions";
@@ -37,6 +37,8 @@ export async function forwardQuestion(
     }
     throw new ProblemError(403, "not_recipient", "Only the recipient can do this");
   }
+  // A recipient the asker blocked or disconnected may no longer answer, so may not hand it on either.
+  if (question.asker_id) await assertMayExchange(db, questionId, question.asker_id, userId);
   const targetId = await connectedUserId(db, userId, to);
   if (!targetId) {
     throw new ProblemError(

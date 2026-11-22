@@ -241,7 +241,7 @@ Note: keep the label "Save"
 - The server rejects questions, answers and clarification requests to users who are not connected.
 - Either side can remove a connection or block. The server enforces blocks.
 - A QR code carries an invite token, not the ID.
-- A question can be forwarded only to a user the forwarder is connected to. The person it was forwarded to can exchange with the asker only about that question.
+- A question can be forwarded only to a user the forwarder is connected to. The person it was forwarded to can exchange with the asker only about that question. A recipient the asker blocked or is no longer connected with can neither answer nor forward the question.
 - On a self-hosted server, only users of that server can connect with each other.
 - Users can delete their account from the app. Deleting it also deletes their connections and the posts they sent. Questions sent to them stay for the asker and show an invalid recipient. Decisions they recorded stay in the asker's decision log, with the decider and the note removed.
 - An ID (`@tanaka`) is unique across the server and cannot be changed later. The ID of a deleted account cannot be used again. It is `@` followed by 3 to 30 lowercase letters, digits or `_`.
