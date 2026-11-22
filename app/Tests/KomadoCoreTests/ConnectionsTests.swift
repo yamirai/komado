@@ -21,13 +21,14 @@ import Testing
     #expect(try QRCode.read(from: image) == [text])
 }
 
-@Test func keepsFavoritesOnThisMac() {
+@Test func keepsFavoritesOnThisMacForEachUser() {
     let defaults = freshDefaults()
-    let favorites = Favorites(defaults: defaults)
+    let favorites = Favorites(server: exampleServer, userID: "usr_me", defaults: defaults)
     favorites.toggle("usr_b")
     favorites.toggle("usr_a")
     favorites.toggle("usr_b")
-    #expect(Favorites(defaults: defaults).userIDs == ["usr_a"])
+    #expect(Favorites(server: exampleServer, userID: "usr_me", defaults: defaults).userIDs == ["usr_a"])
+    #expect(Favorites(server: exampleServer, userID: "usr_other", defaults: defaults).userIDs.isEmpty)
 }
 
 private func service(status: Int, json: String) -> (ConnectionsService, MockTransport) {

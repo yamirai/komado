@@ -165,7 +165,7 @@ struct BridgeMethods {
             topic: topic,
             audience: directory.map { ProjectAudience.load(from: URL(fileURLWithPath: $0, isDirectory: true)) } ?? [:],
             sent: await account.store.questions().filter { $0.asker.userId == me },
-            favorites: Favorites().userIDs,
+            favorites: Favorites(server: account.serverURL, userID: me).userIDs,
             connections: people,
             now: Date()
         )

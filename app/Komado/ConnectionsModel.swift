@@ -9,7 +9,6 @@ import KomadoCore
 @Observable
 final class ConnectionsModel {
     private let account: AccountModel
-    private let favorites = Favorites()
     private(set) var connections: [Connection] = []
     private(set) var invite: ConnectionsService.Invite?
     /// The invite's QR code, drawn once when the invite is made.
@@ -23,7 +22,10 @@ final class ConnectionsModel {
 
     init(account: AccountModel) {
         self.account = account
-        favoriteIDs = favorites.userIDs
+    }
+
+    private var favorites: Favorites? {
+        account.me.map { Favorites(server: account.serverURL, userID: $0.userId) }
     }
 
     private var service: ConnectionsService {
@@ -35,6 +37,7 @@ final class ConnectionsModel {
 
     func showStored() async {
         if account.me == nil { (invite, inviteImage) = (nil, nil) }
+        favoriteIDs = favorites?.userIDs ?? []
         connections = await account.store.connections().sorted { $0.user.handle < $1.user.handle }
     }
 
@@ -98,6 +101,7 @@ final class ConnectionsModel {
     }
 
     func toggleFavorite(_ connection: Connection) {
+        guard let favorites else { return }
         favorites.toggle(connection.user.userId)
         favoriteIDs = favorites.userIDs
     }
