@@ -421,7 +421,7 @@ Show what will be run or written before installing. The app carries the plugin i
 ### 7.9 Distribution
 
 - Sign and notarize with Developer ID for distribution (the App Store is not used).
-- Distribution channels are downloads from komado.dev and Homebrew Cask. Automatic updates use Sparkle.
+- The only distribution channel is the download from komado.dev. The site serves `/download/` from an R2 bucket kept for downloads, apart from the bucket for attachments. Automatic updates use Sparkle, whose update feed is in the same bucket.
 - `komado-ops` builds official builds from fixed tags of `komado`.
 
 ---

@@ -421,7 +421,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 ### 7.9 配布
 
 - Developer ID で署名・公証して配布する（App Store は使わない）。
-- 配布経路は komado.dev からのダウンロードと Homebrew Cask。自動更新は Sparkle。
+- 配布経路は komado.dev からのダウンロードだけ。サイトは `/download/` の下を、添付ファイルの bucket とは別の、ダウンロード用の R2 の bucket から返す。自動更新は Sparkle で、更新情報も同じ bucket に置く。
 - 公式ビルドは `komado-ops` が `komado` の決まったタグから作る。
 
 ---
