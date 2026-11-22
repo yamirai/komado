@@ -4,7 +4,7 @@
 import type { Kysely, Selectable } from "kysely";
 import { sha256Hex } from "../hash";
 import { newId } from "../ids";
-import { checkHourlyRate, type Limits } from "../limits";
+import { checkHourlyRate, checkUploadQuota, type Limits } from "../limits";
 import { ProblemError } from "../problem";
 import { rejectSecrets } from "../secrets";
 import type { AssetTable, Database } from "../schema";
@@ -22,6 +22,7 @@ export async function createAsset(
   now: Date,
 ): Promise<string> {
   await checkHourlyRate(db, "uploads", limits.uploadsPerHour, ownerId, now);
+  await checkUploadQuota(db, limits, ownerId, file.size, now);
   const id = newId("ast");
   await db
     .insertInto("assets")

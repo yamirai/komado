@@ -15,6 +15,10 @@ export const DEFAULT_LIMITS = {
   questionsPerSessionPer10Minutes: 20,
   answersPerHour: 300,
   uploadsPerHour: 120,
+  /** Uploads not yet attached to a question that one user may hold (D-100). */
+  unattachedUploads: 50,
+  /** Bytes one user may declare for uploads in 24 hours (D-100). */
+  uploadBytesPerDay: 200 * 1024 * 1024,
   /** Identical questions within this many seconds are merged into the first. */
   duplicateWindowSeconds: 10 * 60,
 };
@@ -92,4 +96,28 @@ export async function checkHourlyRate(
           .where("created_at", ">", since)
           .executeTakeFirstOrThrow();
   if (Number(n) >= limit) throw rateLimited(HOUR);
+}
+
+/**
+ * Bounds what one user keeps in storage, which the hourly count alone does not (D-100): uploads
+ * not attached to a question, and the bytes declared in the last 24 hours including this one.
+ */
+export async function checkUploadQuota(
+  db: Kysely<Database>,
+  limits: Limits,
+  ownerId: string,
+  size: number,
+  now: Date,
+): Promise<void> {
+  const dayAgo = isoBefore(now, 24 * HOUR);
+  const totals = await db
+    .selectFrom("assets")
+    .select([
+      sql<number>`sum(case when question_id is null then 1 else 0 end)`.as("unattached"),
+      sql<number>`sum(case when created_at > ${dayAgo} then size else 0 end)`.as("bytes"),
+    ])
+    .where("owner_id", "=", ownerId)
+    .executeTakeFirstOrThrow();
+  if (Number(totals.unattached ?? 0) >= limits.unattachedUploads) throw rateLimited(HOUR);
+  if (Number(totals.bytes ?? 0) + size > limits.uploadBytesPerDay) throw rateLimited(24 * HOUR);
 }

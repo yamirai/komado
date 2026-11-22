@@ -318,7 +318,7 @@ Added to make the design document work:
 
 ### 6.7 Abuse prevention
 
-- Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user.
+- Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user, at most 50 uploads not yet attached to a question, and at most 200 MiB declared in 24 hours per user.
 - Every JSON request body is limited to 1 MiB and refused before it is read (413 `too_large`), including on the token route before sign-in. File contents keep their own per-file limits. Free strings in request bodies have length limits, such as 8192 characters for an ID token and 2048 for a link URL.
 - Merge identical questions that arrive within 10 minutes into one.
 - Detect and reject secrets in known formats (API key prefixes, private keys and so on).

@@ -107,6 +107,36 @@ export function limitsContract(openDb: OpenDb): void {
   });
 }
 
+/** What one user keeps in storage: unattached uploads and bytes per day (D-100). */
+export function uploadQuotaContract(openDb: OpenDb): void {
+  const h = useHarness(openDb, { limits: { unattachedUploads: 2, uploadBytesPerDay: 100 } });
+  const declare = (token: string, size: number) =>
+    h.call("POST", "/v1/assets", {
+      token,
+      body: { kind: "html", mediaType: "text/html", size, sha256: "0".repeat(64) },
+    });
+
+  it("limits unattached uploads and the bytes declared in a day", async () => {
+    h.setNow(start);
+    const owner = await member(h, "owner_q1");
+    expect((await declare(owner.token, 10)).status).toBe(201);
+    expect((await declare(owner.token, 10)).status).toBe(201);
+    const unattached = await declare(owner.token, 10);
+    expect(unattached.status).toBe(429);
+    expect(await unattached.json()).toMatchObject({ code: "rate_limited" });
+
+    const other = await member(h, "owner_q2");
+    expect((await declare(other.token, 60)).status).toBe(201);
+    const overDay = await declare(other.token, 41);
+    expect(overDay.status).toBe(429);
+    expect(overDay.headers.get("retry-after")).toBe(String(24 * 60 * 60));
+    // A day later the bytes count again, while the unattached upload still counts.
+    h.setNow(later(24 * 60 * 60 + 1));
+    const signedInAgain = await h.signIn("owner_q2");
+    expect((await declare(signedInAgain, 41)).status).toBe(201);
+  });
+}
+
 /** Secrets in known formats are refused wherever people send text (spec 6.7, 9). */
 export function secretsContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
