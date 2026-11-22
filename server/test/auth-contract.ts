@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, it } from "vitest";
-import { API_VERSIONS } from "../src/core/app";
+import { API_VERSIONS, MAX_JSON_BODY_BYTES } from "../src/core/app";
 import { SignInDomainNotAllowed } from "../src/core/auth/oidc";
 import type { Schemas } from "../src/core/contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
@@ -118,5 +118,19 @@ export function authContract(openDb: OpenDb): void {
   it("rejects requests without a bearer token", async () => {
     expect((await h.call("GET", "/v1/me")).status).toBe(401);
     expect((await whoami("unknown")).status).toBe(401);
+  });
+
+  it("refuses a body over the JSON limit before reading it, even before sign-in (D-099)", async () => {
+    const tooLarge = await h.call("POST", "/v1/auth/token", {
+      body: { idToken: "a".repeat(MAX_JSON_BODY_BYTES) },
+    });
+    expect(tooLarge.status).toBe(413);
+    expect(await tooLarge.json()).toMatchObject({ code: "too_large" });
+    const tooLong = await h.call("POST", "/v1/auth/token", { body: { idToken: "a".repeat(8193) } });
+    expect(tooLong.status).toBe(422);
+    const refresh = await h.call("POST", "/v1/auth/token", {
+      body: { refreshToken: "a".repeat(257) },
+    });
+    expect(refresh.status).toBe(422);
   });
 }

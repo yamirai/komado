@@ -15,7 +15,8 @@
             "type": "object",
             "properties": {
                 "inviteToken": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 256
                 }
             },
             "required": [

@@ -136,6 +136,7 @@ model Evidence {
 }
 
 model AttachedLink {
+  @maxLength(2048)
   url: url;
   kind: "artifact" | "github" | "figma" | "doc" | "other";
 
@@ -404,10 +405,12 @@ model TokenResponse {
 
 model IdTokenGrant {
   /** A Google ID token from the sign-in flow. */
+  @maxLength(8192)
   idToken: string;
 }
 
 model RefreshTokenGrant {
+  @maxLength(256)
   refreshToken: string;
 }
 
@@ -435,6 +438,7 @@ model UpdateMeRequest {
 }
 
 model InviteTokenConnection {
+  @maxLength(256)
   inviteToken: string;
 }
 
@@ -455,6 +459,7 @@ model CreateQuestionRequest {
   card: QuestionCard;
 
   /** CLAUDE_CODE_SESSION_ID of the asking session. */
+  @maxLength(128)
   sessionId?: string;
 }
 

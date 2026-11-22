@@ -16,6 +16,7 @@
             "properties": {
                 "idToken": {
                     "type": "string",
+                    "maxLength": 8192,
                     "description": "A Google ID token from the sign-in flow."
                 }
             },
@@ -27,7 +28,8 @@
             "type": "object",
             "properties": {
                 "refreshToken": {
-                    "type": "string"
+                    "type": "string",
+                    "maxLength": 256
                 }
             },
             "required": [

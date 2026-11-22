@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Hono } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import type { AppDeps, AppEnv } from "./env";
 import { DEFAULT_LIMITS } from "./limits";
 import { ProblemError, problemResponse } from "./problem";
@@ -16,6 +17,9 @@ import { decisionRoutes } from "./routes/decisions";
 /** API versions this server serves, newest first; the previous one stays usable (D-020, D-054). */
 export const API_VERSIONS = ["v1"];
 
+/** The largest JSON request body (D-099); a question card is far smaller. File contents have their own limits. */
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
+
 export function createApp(
   options: Omit<AppDeps, "clock" | "limits"> & Partial<AppDeps>,
 ): Hono<AppEnv> {
@@ -29,6 +33,17 @@ export function createApp(
     console.error(err);
     return problemResponse(c, new ProblemError(500, "internal", "Internal error"));
   });
+
+  // Bodies are refused before they are read, also on the token route that runs before sign-in.
+  const limitJsonBody = bodyLimit({
+    maxSize: MAX_JSON_BODY_BYTES,
+    onError: () => {
+      throw new ProblemError(413, "too_large", "The request body is too large");
+    },
+  });
+  app.use("/v1/*", (c, next) =>
+    /^\/v1\/assets\/[^/]+\/content$/.test(c.req.path) ? next() : limitJsonBody(c, next),
+  );
 
   // Unversioned, so an app of any version can learn which versions and sign-in this server uses.
   app.get("/.well-known/komado", (c) => c.json({ apiVersions: API_VERSIONS, oidc: deps.oidc }));

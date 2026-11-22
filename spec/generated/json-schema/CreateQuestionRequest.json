@@ -8,6 +8,7 @@
         },
         "sessionId": {
             "type": "string",
+            "maxLength": 128,
             "description": "CLAUDE_CODE_SESSION_ID of the asking session."
         }
     },

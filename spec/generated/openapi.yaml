@@ -1907,6 +1907,7 @@ components:
         url:
           type: string
           format: uri
+          maxLength: 2048
         kind:
           type: string
           enum:
@@ -1980,6 +1981,7 @@ components:
           $ref: '#/components/schemas/QuestionCard'
         sessionId:
           type: string
+          maxLength: 128
           description: CLAUDE_CODE_SESSION_ID of the asking session.
     Decision:
       type: object
@@ -2115,6 +2117,7 @@ components:
       properties:
         idToken:
           type: string
+          maxLength: 8192
           description: A Google ID token from the sign-in flow.
     ImageAssetFields:
       type: object
@@ -2195,6 +2198,7 @@ components:
       properties:
         inviteToken:
           type: string
+          maxLength: 256
     Me:
       type: object
       required:
@@ -2405,6 +2409,7 @@ components:
       properties:
         refreshToken:
           type: string
+          maxLength: 256
     Reply:
       type: object
       required:

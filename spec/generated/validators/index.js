@@ -1749,22 +1749,33 @@ function validate29(data, { instancePath = "", parentData, parentDataProperty, r
       errors++;
     }
     if (data.inviteToken !== void 0) {
-      if (typeof data.inviteToken !== "string") {
-        const err1 = { instancePath: instancePath + "/inviteToken", schemaPath: "#/$defs/InviteTokenConnection/properties/inviteToken/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      let data0 = data.inviteToken;
+      if (typeof data0 === "string") {
+        if (func1(data0) > 256) {
+          const err1 = { instancePath: instancePath + "/inviteToken", schemaPath: "#/$defs/InviteTokenConnection/properties/inviteToken/maxLength", keyword: "maxLength", params: { limit: 256 }, message: "must NOT have more than 256 characters" };
+          if (vErrors === null) {
+            vErrors = [err1];
+          } else {
+            vErrors.push(err1);
+          }
+          errors++;
+        }
+      } else {
+        const err2 = { instancePath: instancePath + "/inviteToken", schemaPath: "#/$defs/InviteTokenConnection/properties/inviteToken/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err1];
+          vErrors = [err2];
         } else {
-          vErrors.push(err1);
+          vErrors.push(err2);
         }
         errors++;
       }
     }
   } else {
-    const err2 = { instancePath, schemaPath: "#/$defs/InviteTokenConnection/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err3 = { instancePath, schemaPath: "#/$defs/InviteTokenConnection/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err2];
+      vErrors = [err3];
     } else {
-      vErrors.push(err2);
+      vErrors.push(err3);
     }
     errors++;
   }
@@ -1795,11 +1806,11 @@ function validate29(data, { instancePath = "", parentData, parentDataProperty, r
     }
   }
   if (!valid0) {
-    const err3 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+    const err4 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
     if (vErrors === null) {
-      vErrors = [err3];
+      vErrors = [err4];
     } else {
-      vErrors.push(err3);
+      vErrors.push(err4);
     }
     errors++;
   } else {
@@ -2584,8 +2595,8 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
             if (data14.url !== void 0) {
               let data15 = data14.url;
               if (typeof data15 === "string") {
-                if (!formats0(data15)) {
-                  const err34 = { instancePath: instancePath + "/links/" + i4 + "/url", schemaPath: "#/$defs/AttachedLink/properties/url/format", keyword: "format", params: { format: "uri" }, message: 'must match format "uri"' };
+                if (func1(data15) > 2048) {
+                  const err34 = { instancePath: instancePath + "/links/" + i4 + "/url", schemaPath: "#/$defs/AttachedLink/properties/url/maxLength", keyword: "maxLength", params: { limit: 2048 }, message: "must NOT have more than 2048 characters" };
                   if (vErrors === null) {
                     vErrors = [err34];
                   } else {
@@ -2593,12 +2604,21 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                   }
                   errors++;
                 }
+                if (!formats0(data15)) {
+                  const err35 = { instancePath: instancePath + "/links/" + i4 + "/url", schemaPath: "#/$defs/AttachedLink/properties/url/format", keyword: "format", params: { format: "uri" }, message: 'must match format "uri"' };
+                  if (vErrors === null) {
+                    vErrors = [err35];
+                  } else {
+                    vErrors.push(err35);
+                  }
+                  errors++;
+                }
               } else {
-                const err35 = { instancePath: instancePath + "/links/" + i4 + "/url", schemaPath: "#/$defs/AttachedLink/properties/url/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err36 = { instancePath: instancePath + "/links/" + i4 + "/url", schemaPath: "#/$defs/AttachedLink/properties/url/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err35];
+                  vErrors = [err36];
                 } else {
-                  vErrors.push(err35);
+                  vErrors.push(err36);
                 }
                 errors++;
               }
@@ -2609,16 +2629,7 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
               let valid16 = false;
               const _errs40 = errors;
               if (typeof data16 !== "string") {
-                const err36 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-                if (vErrors === null) {
-                  vErrors = [err36];
-                } else {
-                  vErrors.push(err36);
-                }
-                errors++;
-              }
-              if ("artifact" !== data16) {
-                const err37 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/0/const", keyword: "const", params: { allowedValue: "artifact" }, message: "must be equal to constant" };
+                const err37 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err37];
                 } else {
@@ -2626,11 +2637,8 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              var _valid1 = _errs40 === errors;
-              valid16 = valid16 || _valid1;
-              const _errs42 = errors;
-              if (typeof data16 !== "string") {
-                const err38 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/1/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if ("artifact" !== data16) {
+                const err38 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/0/const", keyword: "const", params: { allowedValue: "artifact" }, message: "must be equal to constant" };
                 if (vErrors === null) {
                   vErrors = [err38];
                 } else {
@@ -2638,8 +2646,11 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              if ("github" !== data16) {
-                const err39 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/1/const", keyword: "const", params: { allowedValue: "github" }, message: "must be equal to constant" };
+              var _valid1 = _errs40 === errors;
+              valid16 = valid16 || _valid1;
+              const _errs42 = errors;
+              if (typeof data16 !== "string") {
+                const err39 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/1/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err39];
                 } else {
@@ -2647,11 +2658,8 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              var _valid1 = _errs42 === errors;
-              valid16 = valid16 || _valid1;
-              const _errs44 = errors;
-              if (typeof data16 !== "string") {
-                const err40 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/2/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if ("github" !== data16) {
+                const err40 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/1/const", keyword: "const", params: { allowedValue: "github" }, message: "must be equal to constant" };
                 if (vErrors === null) {
                   vErrors = [err40];
                 } else {
@@ -2659,8 +2667,11 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              if ("figma" !== data16) {
-                const err41 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/2/const", keyword: "const", params: { allowedValue: "figma" }, message: "must be equal to constant" };
+              var _valid1 = _errs42 === errors;
+              valid16 = valid16 || _valid1;
+              const _errs44 = errors;
+              if (typeof data16 !== "string") {
+                const err41 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/2/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err41];
                 } else {
@@ -2668,11 +2679,8 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              var _valid1 = _errs44 === errors;
-              valid16 = valid16 || _valid1;
-              const _errs46 = errors;
-              if (typeof data16 !== "string") {
-                const err42 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/3/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if ("figma" !== data16) {
+                const err42 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/2/const", keyword: "const", params: { allowedValue: "figma" }, message: "must be equal to constant" };
                 if (vErrors === null) {
                   vErrors = [err42];
                 } else {
@@ -2680,8 +2688,11 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              if ("doc" !== data16) {
-                const err43 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/3/const", keyword: "const", params: { allowedValue: "doc" }, message: "must be equal to constant" };
+              var _valid1 = _errs44 === errors;
+              valid16 = valid16 || _valid1;
+              const _errs46 = errors;
+              if (typeof data16 !== "string") {
+                const err43 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/3/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err43];
                 } else {
@@ -2689,11 +2700,8 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              var _valid1 = _errs46 === errors;
-              valid16 = valid16 || _valid1;
-              const _errs48 = errors;
-              if (typeof data16 !== "string") {
-                const err44 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/4/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+              if ("doc" !== data16) {
+                const err44 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/3/const", keyword: "const", params: { allowedValue: "doc" }, message: "must be equal to constant" };
                 if (vErrors === null) {
                   vErrors = [err44];
                 } else {
@@ -2701,8 +2709,11 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              if ("other" !== data16) {
-                const err45 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/4/const", keyword: "const", params: { allowedValue: "other" }, message: "must be equal to constant" };
+              var _valid1 = _errs46 === errors;
+              valid16 = valid16 || _valid1;
+              const _errs48 = errors;
+              if (typeof data16 !== "string") {
+                const err45 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/4/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
                   vErrors = [err45];
                 } else {
@@ -2710,14 +2721,23 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
                 }
                 errors++;
               }
-              var _valid1 = _errs48 === errors;
-              valid16 = valid16 || _valid1;
-              if (!valid16) {
-                const err46 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+              if ("other" !== data16) {
+                const err46 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf/4/const", keyword: "const", params: { allowedValue: "other" }, message: "must be equal to constant" };
                 if (vErrors === null) {
                   vErrors = [err46];
                 } else {
                   vErrors.push(err46);
+                }
+                errors++;
+              }
+              var _valid1 = _errs48 === errors;
+              valid16 = valid16 || _valid1;
+              if (!valid16) {
+                const err47 = { instancePath: instancePath + "/links/" + i4 + "/kind", schemaPath: "#/$defs/AttachedLink/properties/kind/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+                if (vErrors === null) {
+                  vErrors = [err47];
+                } else {
+                  vErrors.push(err47);
                 }
                 errors++;
               } else {
@@ -2735,20 +2755,20 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
               let data17 = data14.title;
               if (typeof data17 === "string") {
                 if (func1(data17) > 100) {
-                  const err47 = { instancePath: instancePath + "/links/" + i4 + "/title", schemaPath: "#/$defs/AttachedLink/properties/title/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
+                  const err48 = { instancePath: instancePath + "/links/" + i4 + "/title", schemaPath: "#/$defs/AttachedLink/properties/title/maxLength", keyword: "maxLength", params: { limit: 100 }, message: "must NOT have more than 100 characters" };
                   if (vErrors === null) {
-                    vErrors = [err47];
+                    vErrors = [err48];
                   } else {
-                    vErrors.push(err47);
+                    vErrors.push(err48);
                   }
                   errors++;
                 }
               } else {
-                const err48 = { instancePath: instancePath + "/links/" + i4 + "/title", schemaPath: "#/$defs/AttachedLink/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err49 = { instancePath: instancePath + "/links/" + i4 + "/title", schemaPath: "#/$defs/AttachedLink/properties/title/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err48];
+                  vErrors = [err49];
                 } else {
-                  vErrors.push(err48);
+                  vErrors.push(err49);
                 }
                 errors++;
               }
@@ -2757,40 +2777,40 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
               let data18 = data14.note;
               if (typeof data18 === "string") {
                 if (func1(data18) > 200) {
-                  const err49 = { instancePath: instancePath + "/links/" + i4 + "/note", schemaPath: "#/$defs/AttachedLink/properties/note/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
+                  const err50 = { instancePath: instancePath + "/links/" + i4 + "/note", schemaPath: "#/$defs/AttachedLink/properties/note/maxLength", keyword: "maxLength", params: { limit: 200 }, message: "must NOT have more than 200 characters" };
                   if (vErrors === null) {
-                    vErrors = [err49];
+                    vErrors = [err50];
                   } else {
-                    vErrors.push(err49);
+                    vErrors.push(err50);
                   }
                   errors++;
                 }
               } else {
-                const err50 = { instancePath: instancePath + "/links/" + i4 + "/note", schemaPath: "#/$defs/AttachedLink/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+                const err51 = { instancePath: instancePath + "/links/" + i4 + "/note", schemaPath: "#/$defs/AttachedLink/properties/note/type", keyword: "type", params: { type: "string" }, message: "must be string" };
                 if (vErrors === null) {
-                  vErrors = [err50];
+                  vErrors = [err51];
                 } else {
-                  vErrors.push(err50);
+                  vErrors.push(err51);
                 }
                 errors++;
               }
             }
           } else {
-            const err51 = { instancePath: instancePath + "/links/" + i4, schemaPath: "#/$defs/AttachedLink/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+            const err52 = { instancePath: instancePath + "/links/" + i4, schemaPath: "#/$defs/AttachedLink/type", keyword: "type", params: { type: "object" }, message: "must be object" };
             if (vErrors === null) {
-              vErrors = [err51];
+              vErrors = [err52];
             } else {
-              vErrors.push(err51);
+              vErrors.push(err52);
             }
             errors++;
           }
         }
       } else {
-        const err52 = { instancePath: instancePath + "/links", schemaPath: "#/properties/links/type", keyword: "type", params: { type: "array" }, message: "must be array" };
+        const err53 = { instancePath: instancePath + "/links", schemaPath: "#/properties/links/type", keyword: "type", params: { type: "array" }, message: "must be array" };
         if (vErrors === null) {
-          vErrors = [err52];
+          vErrors = [err53];
         } else {
-          vErrors.push(err52);
+          vErrors.push(err53);
         }
         errors++;
       }
@@ -2799,20 +2819,20 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
       let data19 = data.to;
       if (typeof data19 === "string") {
         if (!pattern13.test(data19)) {
-          const err53 = { instancePath: instancePath + "/to", schemaPath: "#/$defs/Handle/pattern", keyword: "pattern", params: { pattern: "^@[a-z0-9_]{3,30}$" }, message: 'must match pattern "^@[a-z0-9_]{3,30}$"' };
+          const err54 = { instancePath: instancePath + "/to", schemaPath: "#/$defs/Handle/pattern", keyword: "pattern", params: { pattern: "^@[a-z0-9_]{3,30}$" }, message: 'must match pattern "^@[a-z0-9_]{3,30}$"' };
           if (vErrors === null) {
-            vErrors = [err53];
+            vErrors = [err54];
           } else {
-            vErrors.push(err53);
+            vErrors.push(err54);
           }
           errors++;
         }
       } else {
-        const err54 = { instancePath: instancePath + "/to", schemaPath: "#/$defs/Handle/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+        const err55 = { instancePath: instancePath + "/to", schemaPath: "#/$defs/Handle/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err54];
+          vErrors = [err55];
         } else {
-          vErrors.push(err54);
+          vErrors.push(err55);
         }
         errors++;
       }
@@ -2823,16 +2843,7 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
       let valid19 = false;
       const _errs60 = errors;
       if (typeof data20 !== "string") {
-        const err55 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
-        if (vErrors === null) {
-          vErrors = [err55];
-        } else {
-          vErrors.push(err55);
-        }
-        errors++;
-      }
-      if ("blocking" !== data20) {
-        const err56 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/0/const", keyword: "const", params: { allowedValue: "blocking" }, message: "must be equal to constant" };
+        const err56 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/0/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
           vErrors = [err56];
         } else {
@@ -2840,11 +2851,8 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
         }
         errors++;
       }
-      var _valid2 = _errs60 === errors;
-      valid19 = valid19 || _valid2;
-      const _errs62 = errors;
-      if (typeof data20 !== "string") {
-        const err57 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/1/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      if ("blocking" !== data20) {
+        const err57 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/0/const", keyword: "const", params: { allowedValue: "blocking" }, message: "must be equal to constant" };
         if (vErrors === null) {
           vErrors = [err57];
         } else {
@@ -2852,8 +2860,11 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
         }
         errors++;
       }
-      if ("soon" !== data20) {
-        const err58 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/1/const", keyword: "const", params: { allowedValue: "soon" }, message: "must be equal to constant" };
+      var _valid2 = _errs60 === errors;
+      valid19 = valid19 || _valid2;
+      const _errs62 = errors;
+      if (typeof data20 !== "string") {
+        const err58 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/1/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
           vErrors = [err58];
         } else {
@@ -2861,11 +2872,8 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
         }
         errors++;
       }
-      var _valid2 = _errs62 === errors;
-      valid19 = valid19 || _valid2;
-      const _errs64 = errors;
-      if (typeof data20 !== "string") {
-        const err59 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/2/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      if ("soon" !== data20) {
+        const err59 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/1/const", keyword: "const", params: { allowedValue: "soon" }, message: "must be equal to constant" };
         if (vErrors === null) {
           vErrors = [err59];
         } else {
@@ -2873,8 +2881,11 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
         }
         errors++;
       }
-      if ("whenever" !== data20) {
-        const err60 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/2/const", keyword: "const", params: { allowedValue: "whenever" }, message: "must be equal to constant" };
+      var _valid2 = _errs62 === errors;
+      valid19 = valid19 || _valid2;
+      const _errs64 = errors;
+      if (typeof data20 !== "string") {
+        const err60 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/2/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
           vErrors = [err60];
         } else {
@@ -2882,14 +2893,23 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
         }
         errors++;
       }
-      var _valid2 = _errs64 === errors;
-      valid19 = valid19 || _valid2;
-      if (!valid19) {
-        const err61 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+      if ("whenever" !== data20) {
+        const err61 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf/2/const", keyword: "const", params: { allowedValue: "whenever" }, message: "must be equal to constant" };
         if (vErrors === null) {
           vErrors = [err61];
         } else {
           vErrors.push(err61);
+        }
+        errors++;
+      }
+      var _valid2 = _errs64 === errors;
+      valid19 = valid19 || _valid2;
+      if (!valid19) {
+        const err62 = { instancePath: instancePath + "/urgency", schemaPath: "#/$defs/Urgency/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
+        if (vErrors === null) {
+          vErrors = [err62];
+        } else {
+          vErrors.push(err62);
         }
         errors++;
       } else {
@@ -2904,11 +2924,11 @@ function validate33(data, { instancePath = "", parentData, parentDataProperty, r
       }
     }
   } else {
-    const err62 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err63 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err62];
+      vErrors = [err63];
     } else {
-      vErrors.push(err62);
+      vErrors.push(err63);
     }
     errors++;
   }
@@ -2944,22 +2964,33 @@ function validate32(data, { instancePath = "", parentData, parentDataProperty, r
       }
     }
     if (data.sessionId !== void 0) {
-      if (typeof data.sessionId !== "string") {
-        const err1 = { instancePath: instancePath + "/sessionId", schemaPath: "#/properties/sessionId/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      let data1 = data.sessionId;
+      if (typeof data1 === "string") {
+        if (func1(data1) > 128) {
+          const err1 = { instancePath: instancePath + "/sessionId", schemaPath: "#/properties/sessionId/maxLength", keyword: "maxLength", params: { limit: 128 }, message: "must NOT have more than 128 characters" };
+          if (vErrors === null) {
+            vErrors = [err1];
+          } else {
+            vErrors.push(err1);
+          }
+          errors++;
+        }
+      } else {
+        const err2 = { instancePath: instancePath + "/sessionId", schemaPath: "#/properties/sessionId/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err1];
+          vErrors = [err2];
         } else {
-          vErrors.push(err1);
+          vErrors.push(err2);
         }
         errors++;
       }
     }
   } else {
-    const err2 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err3 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err2];
+      vErrors = [err3];
     } else {
-      vErrors.push(err2);
+      vErrors.push(err3);
     }
     errors++;
   }
@@ -3191,22 +3222,33 @@ function validate47(data, { instancePath = "", parentData, parentDataProperty, r
       errors++;
     }
     if (data.idToken !== void 0) {
-      if (typeof data.idToken !== "string") {
-        const err1 = { instancePath: instancePath + "/idToken", schemaPath: "#/$defs/IdTokenGrant/properties/idToken/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      let data0 = data.idToken;
+      if (typeof data0 === "string") {
+        if (func1(data0) > 8192) {
+          const err1 = { instancePath: instancePath + "/idToken", schemaPath: "#/$defs/IdTokenGrant/properties/idToken/maxLength", keyword: "maxLength", params: { limit: 8192 }, message: "must NOT have more than 8192 characters" };
+          if (vErrors === null) {
+            vErrors = [err1];
+          } else {
+            vErrors.push(err1);
+          }
+          errors++;
+        }
+      } else {
+        const err2 = { instancePath: instancePath + "/idToken", schemaPath: "#/$defs/IdTokenGrant/properties/idToken/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err1];
+          vErrors = [err2];
         } else {
-          vErrors.push(err1);
+          vErrors.push(err2);
         }
         errors++;
       }
     }
   } else {
-    const err2 = { instancePath, schemaPath: "#/$defs/IdTokenGrant/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err3 = { instancePath, schemaPath: "#/$defs/IdTokenGrant/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err2];
+      vErrors = [err3];
     } else {
-      vErrors.push(err2);
+      vErrors.push(err3);
     }
     errors++;
   }
@@ -3220,31 +3262,42 @@ function validate47(data, { instancePath = "", parentData, parentDataProperty, r
   const _errs6 = errors;
   if (data && typeof data == "object" && !Array.isArray(data)) {
     if (data.refreshToken === void 0) {
-      const err3 = { instancePath, schemaPath: "#/$defs/RefreshTokenGrant/required", keyword: "required", params: { missingProperty: "refreshToken" }, message: "must have required property 'refreshToken'" };
+      const err4 = { instancePath, schemaPath: "#/$defs/RefreshTokenGrant/required", keyword: "required", params: { missingProperty: "refreshToken" }, message: "must have required property 'refreshToken'" };
       if (vErrors === null) {
-        vErrors = [err3];
+        vErrors = [err4];
       } else {
-        vErrors.push(err3);
+        vErrors.push(err4);
       }
       errors++;
     }
     if (data.refreshToken !== void 0) {
-      if (typeof data.refreshToken !== "string") {
-        const err4 = { instancePath: instancePath + "/refreshToken", schemaPath: "#/$defs/RefreshTokenGrant/properties/refreshToken/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      let data1 = data.refreshToken;
+      if (typeof data1 === "string") {
+        if (func1(data1) > 256) {
+          const err5 = { instancePath: instancePath + "/refreshToken", schemaPath: "#/$defs/RefreshTokenGrant/properties/refreshToken/maxLength", keyword: "maxLength", params: { limit: 256 }, message: "must NOT have more than 256 characters" };
+          if (vErrors === null) {
+            vErrors = [err5];
+          } else {
+            vErrors.push(err5);
+          }
+          errors++;
+        }
+      } else {
+        const err6 = { instancePath: instancePath + "/refreshToken", schemaPath: "#/$defs/RefreshTokenGrant/properties/refreshToken/type", keyword: "type", params: { type: "string" }, message: "must be string" };
         if (vErrors === null) {
-          vErrors = [err4];
+          vErrors = [err6];
         } else {
-          vErrors.push(err4);
+          vErrors.push(err6);
         }
         errors++;
       }
     }
   } else {
-    const err5 = { instancePath, schemaPath: "#/$defs/RefreshTokenGrant/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err7 = { instancePath, schemaPath: "#/$defs/RefreshTokenGrant/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err5];
+      vErrors = [err7];
     } else {
-      vErrors.push(err5);
+      vErrors.push(err7);
     }
     errors++;
   }
@@ -3263,11 +3316,11 @@ function validate47(data, { instancePath = "", parentData, parentDataProperty, r
     }
   }
   if (!valid0) {
-    const err6 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
+    const err8 = { instancePath, schemaPath: "#/oneOf", keyword: "oneOf", params: { passingSchemas: passing0 }, message: "must match exactly one schema in oneOf" };
     if (vErrors === null) {
-      vErrors = [err6];
+      vErrors = [err8];
     } else {
-      vErrors.push(err6);
+      vErrors.push(err8);
     }
     errors++;
   } else {
