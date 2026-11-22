@@ -8,6 +8,8 @@
 set -euo pipefail
 
 GRDB_TAG=v7.12.0
+# The commit GRDB_TAG pointed to when it was vendored; a moved tag stops the script.
+GRDB_COMMIT=92a554cd0d5e8d67cb18993c6054e73fe42c066c
 
 cd "$(git rev-parse --show-toplevel)"
 dest=app/Vendor/GRDB
@@ -16,6 +18,11 @@ trap 'rm -rf "$work"' EXIT
 
 git -c advice.detachedHead=false clone --quiet --depth 1 --branch "$GRDB_TAG" \
   https://github.com/groue/GRDB.swift.git "$work/src"
+commit=$(git -C "$work/src" rev-parse HEAD)
+if [[ $commit != "$GRDB_COMMIT" ]]; then
+  echo "GRDB $GRDB_TAG is $commit, not $GRDB_COMMIT; check the tag before updating GRDB_COMMIT" >&2
+  exit 1
+fi
 mkdir -p "$work/out/Sources"
 cp -R "$work/src/GRDB" "$work/out/GRDB"
 rm -rf "$work/out/GRDB/Documentation.docc"

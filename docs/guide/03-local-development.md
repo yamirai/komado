@@ -35,7 +35,7 @@ brew install xcodegen   # once, for the app
 | App | `cd app && swift test` | Builds every SwiftPM target, including the generated API client, and runs the Swift Testing suites |
 | App | `cd app && xcodegen generate` | Generates `Komado.xcodeproj` from `project.yml` |
 | App | `cd app && xcodebuild -project Komado.xcodeproj -scheme Komado -destination 'platform=macOS' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build` | Builds the app the way CI does |
-| App | `scripts/vendor-grdb.sh --check` | Checks that `app/Vendor/GRDB` matches the upstream tag plus `app/Vendor/GRDB.patch` |
+| App | `scripts/vendor-grdb.sh --check` | Checks that the upstream tag is still at the commit the script records, and that `app/Vendor/GRDB` matches it plus `app/Vendor/GRDB.patch` |
 | Repository | `scripts/check-spdx.sh` | Lists source files without the `SPDX-License-Identifier: Apache-2.0` header |
 
 Notes:
@@ -115,6 +115,13 @@ changed, and only those jobs run:
 Changes to the workflow, the actions or `ci-changes.sh` run every job. Changes to the root
 JavaScript files (`package.json`, `pnpm-lock.yaml` and the lint and format settings) run `spec`
 and `server`.
+
+The actions the workflow uses are locked to commits in
+[`.github/workflows/actions.lock`](../../.github/workflows/actions.lock) (D-103). After adding or
+changing a `uses:` line, run `gh actions-lock` (the `github/gh-actions-lock` extension) and commit
+the lockfile with it; `gh actions-lock --verify` checks it without writing. The repository's own
+action is referenced as `$/.github/actions/setup-pnpm`, so it is locked too. Container images, in
+the workflow and in `server/Dockerfile`, are pinned by digest.
 
 ## In one sentence
 

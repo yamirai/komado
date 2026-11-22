@@ -1,4 +1,6 @@
 /.output/
+.env
+.env.*
 /docs/backlog.md
 /docs/backlog/
 node_modules/

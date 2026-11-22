@@ -34,7 +34,7 @@ brew install xcodegen   # アプリ用に 1 回だけ実行する
 | アプリ | `cd app && swift test` | 生成した API クライアントを含む SwiftPM のターゲットをすべてビルドし、Swift Testing のスイートを実行する |
 | アプリ | `cd app && xcodegen generate` | `project.yml` から `Komado.xcodeproj` を生成する |
 | アプリ | `cd app && xcodebuild -project Komado.xcodeproj -scheme Komado -destination 'platform=macOS' -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build` | CI と同じ方法でアプリをビルドする |
-| アプリ | `scripts/vendor-grdb.sh --check` | `app/Vendor/GRDB` が上流のタグに `app/Vendor/GRDB.patch` を当てたものと一致するか確かめる |
+| アプリ | `scripts/vendor-grdb.sh --check` | 上流のタグがスクリプトに書いた commit のままか、`app/Vendor/GRDB` がそれに `app/Vendor/GRDB.patch` を当てたものと一致するかを確かめる |
 | リポジトリ | `scripts/check-spdx.sh` | `SPDX-License-Identifier: Apache-2.0` のヘッダがないソースファイルを一覧にする |
 
 補足：
@@ -89,6 +89,8 @@ claude plugin marketplace add --scope user "$PWD/app/resources/ClaudePlugins"
 | `ci-ok` | 常に | 必須の唯一のチェック。スキップされたジョブは成功とみなす |
 
 ワークフロー、アクション、`ci-changes.sh` を変えると全ジョブが動く。ルートの JavaScript ファイル（`package.json`、`pnpm-lock.yaml`、lint と format の設定）を変えると `spec` と `server` が動く。
+
+ワークフローが使うアクションは、[`.github/workflows/actions.lock`](../../../.github/workflows/actions.lock) で commit に固定している（D-103）。`uses:` の行を足したり変えたりしたら、`gh actions-lock`（拡張 `github/gh-actions-lock`）を実行し、lockfile も一緒にコミットする。書き込まずに確かめるには `gh actions-lock --verify` を使う。リポジトリの中のアクションは `$/.github/actions/setup-pnpm` と書くので、これも固定される。コンテナのイメージは、ワークフローでも `server/Dockerfile` でもダイジェストで固定する。
 
 ## 一文で言うと
 

@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # The self-hosted komado server (D-079). Build from the repository root:
 #   docker build -f server/Dockerfile -t komado-server .
-FROM node:26-bookworm-slim AS build
+FROM node:26-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS build
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Node 25 and later ship without corepack, so install the pnpm that package.json names.
@@ -13,14 +13,12 @@ COPY spec/generated spec/generated
 COPY server/src server/src
 COPY server/migrations server/migrations
 RUN pnpm --dir server build
-# Only the packages left outside the bundle, at the versions the lockfile chose.
-RUN mkdir /out && cp server/dist/node.mjs /out/ \
-    && node -e 'const v = n => require(`/repo/server/node_modules/${n}/package.json`).version; \
-      require("fs").writeFileSync("/out/package.json", JSON.stringify({ type: "module", private: true, \
-      dependencies: { "better-sqlite3": v("better-sqlite3"), pg: v("pg") } }))' \
-    && cd /out && npm install --omit=dev --ignore-scripts --no-audit --no-fund
+# The bundle leaves better-sqlite3 and pg outside; pnpm deploy installs the production
+# dependencies with everything they depend on at the versions and hashes in pnpm-lock.yaml.
+RUN pnpm --filter @komado/server deploy --prod --ignore-scripts /deploy \
+    && mkdir /out && cp server/dist/node.mjs /out/ && cp -R /deploy/node_modules /out/node_modules
 
-FROM node:26-bookworm-slim
+FROM node:26-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1
 ENV NODE_ENV=production \
     PORT=8787 \
     SQLITE_PATH=/data/komado.db \
