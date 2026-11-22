@@ -164,4 +164,5 @@
 | Retention period | How long posts and events are kept: 90 days on komado.dev, and without limit on a self-hosted server that does not set one. | - | - | - |
 | Self-hosted server | A komado server that an organization runs itself. | - | community edition | - |
 | Sync | The app fetching changes at a fixed interval: 30 seconds in the foreground and 1 minute in the background. | `/sync` | - | - |
+| Update feed | The Sparkle update information at `komado.dev/download/appcast.xml` that only official builds check. | `UpdateFeed`, `SUFeedURL` | appcast URL | - |
 | ZDR | Zero Data Retention, a Claude for Enterprise setting under which Anthropic does not retain Claude Code inference data, supported for organizations from v0.4. | - | - | - |

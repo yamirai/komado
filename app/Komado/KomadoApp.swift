@@ -10,7 +10,7 @@ struct KomadoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(account: delegate.account, sideWindow: delegate.sideWindow)
+            MenuContent(account: delegate.account, sideWindow: delegate.sideWindow, updates: delegate.updates)
         } label: {
             MenuLabel(
                 account: delegate.account,
@@ -61,6 +61,7 @@ struct KomadoApp: App {
 private struct MenuContent: View {
     let account: AccountModel
     let sideWindow: SideWindowModel
+    let updates: Updates
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -82,6 +83,9 @@ private struct MenuContent: View {
             Button("Side window stops within a day: reopen…") { show("side") }
         }
         Button("Account…") { show("welcome") }
+        if updates.isAvailable {
+            Button("Check for Updates…") { updates.checkForUpdates() }
+        }
         if account.me != nil {
             Button("Export my data…") { Task { await DataExportPanel.run(account) } }
         }

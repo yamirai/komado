@@ -130,4 +130,5 @@
 | 保持期間 | 投稿と出来事を残す期間。komado.dev では 90 日、設定しない自前のサーバでは期限なし。 | - | - | - |
 | 自前のサーバ | 利用する組織が自分で動かす komado サーバ。 | - | community 版 | - |
 | 定期取得 | アプリが一定の間隔（前面 30 秒、裏 1 分）で差分を取りに行くこと。 | `/sync` | - | - |
+| 更新情報 | 公式ビルドだけが確かめる、`komado.dev/download/appcast.xml` にある Sparkle の更新の情報。 | `UpdateFeed`、`SUFeedURL` | appcast の URL | - |
 | ZDR | Claude for Enterprise の組織で Claude Code の推論のデータを Anthropic が保持しない設定（Zero Data Retention）で、組織向けの対応は v0.4。 | - | - | - |

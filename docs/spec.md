@@ -421,7 +421,9 @@ Show what will be run or written before installing. The app carries the plugin i
 ### 7.9 Distribution
 
 - Sign and notarize with Developer ID for distribution (the App Store is not used).
-- The only distribution channel is the download from komado.dev. The site serves `/download/` from an R2 bucket kept for downloads, apart from the bucket for attachments. Automatic updates use Sparkle, whose update feed is in the same bucket.
+- The only distribution channel is the download from komado.dev. The site serves `/download/` from an R2 bucket kept for downloads, apart from the bucket for attachments. Automatic updates use Sparkle, whose update feed is in the same bucket (`https://komado.dev/download/appcast.xml`).
+- Only an official build checks for updates, by itself and from **Check for Updates…** in the menu: `komado-ops` builds in the public half of its update signing key (`SUPublicEDKey`). A build from source has no key, so it never checks and is not replaced by the official app.
+- The version numbers (`CFBundleShortVersionString`, `CFBundleVersion`) come from `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`, which `komado-ops` sets from the `app-vX.Y.Z` tag. Sparkle is linked into the app only, not into `komado-mcp` or `komado-hook`.
 - `komado-ops` builds official builds from fixed tags of `komado`.
 
 ---

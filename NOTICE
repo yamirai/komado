@@ -11,3 +11,11 @@ This product includes SQLCipher (https://www.zetetic.net/sqlcipher/),
 Copyright (c) 2025, ZETETIC LLC, licensed under the SQLCipher Community
 Edition Open Source License (BSD-style; see
 https://github.com/sqlcipher/SQLCipher.swift/blob/main/LICENSE.md).
+
+This product includes Sparkle (https://sparkle-project.org),
+Copyright (c) 2006-2013 Andy Matuschak and the other authors named in its
+license, licensed under the MIT License. Sparkle includes parts from bsdiff
+(Copyright 2003-2005 Colin Percival, BSD-style), sais-lite (Copyright (c)
+2008-2010 Yuta Mori, MIT License), ed25519 (Copyright (c) 2015 Orson Peters,
+zlib License) and SUSignatureVerifier (Copyright (c) 2011 Mark Hamlin,
+BSD-style); see https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE.

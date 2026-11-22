@@ -12,6 +12,9 @@ packages:
   SwiftTerm:
     url: https://github.com/migueldeicaza/SwiftTerm
     from: 1.99.3
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: 2.10.1
 targets:
   Komado:
     type: application
@@ -31,6 +34,9 @@ targets:
         product: KomadoCache
       - package: SwiftTerm
         product: SwiftTerm
+      # Updates for official builds; the app only, never komado-mcp or komado-hook (D-098).
+      - package: Sparkle
+        product: Sparkle
       # Claude Code runs it from inside the app bundle (spec 8.1).
       - target: komado-mcp
         embed: true
@@ -53,6 +59,13 @@ targets:
           - CFBundleURLName: dev.komado.app.invite
             CFBundleURLSchemes: [komado]
         NSCameraUsageDescription: komado uses the camera only to read a connection's QR code.
+        # komado-ops sets the versions from the app tag; Sparkle compares CFBundleVersion (D-098).
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        SUFeedURL: https://komado.dev/download/appcast.xml
+        # komado-ops sets it for official builds; without it the app never checks for updates.
+        SUPublicEDKey: $(KOMADO_SPARKLE_PUBLIC_KEY)
+        SUEnableAutomaticChecks: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.komado.app
@@ -60,6 +73,7 @@ targets:
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
         KOMADO_GOOGLE_CLIENT_ID: ""
+        KOMADO_SPARKLE_PUBLIC_KEY: ""
         SWIFT_EMIT_LOC_STRINGS: YES
         LOCALIZATION_PREFERS_STRING_CATALOGS: YES
   komado-mcp:
