@@ -192,14 +192,14 @@ final class IntegrationModel {
             return
         }
         let integration = integration
-        // Two separate commands, run side by side.
-        async let version = Task.detached {
-            (try? ClaudeIntegration.run(claude, ["--version"], timeout: 10)).flatMap { $0.status == 0 ? $0.output : nil }
+        let (version, state) = await Task.detached {
+            let version = try? ClaudeIntegration.run(claude, ["--version"], timeout: 10)
+            let listed = try? ClaudeIntegration.run(claude, ClaudeIntegration.listArguments, timeout: 30)
+            return (
+                version.flatMap { $0.status == 0 ? $0.output : nil },
+                listed.flatMap { $0.status == 0 ? integration.pluginState(inList: $0.output) : nil }
+            )
         }.value
-        async let state = Task.detached {
-            (try? ClaudeIntegration.run(claude, ClaudeIntegration.listArguments, timeout: 30))
-                .flatMap { $0.status == 0 ? integration.pluginState(inList: $0.output) : nil }
-        }.value
-        (claudeVersionOutput, pluginState) = await (version, state)
+        (claudeVersionOutput, pluginState) = (version, state)
     }
 }

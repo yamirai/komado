@@ -72,7 +72,7 @@ public struct ClaudeIntegration: Sendable {
             let listed = try? JSONDecoder().decode([ListedPlugin].self, from: Data(output[start...].utf8))
         else { return nil }
         guard let entry = listed.first(where: { $0.id == Self.plugin }) else { return .absent }
-        if let folder = entry.readFromFolder, !SideWindowWatch.samePath(folder, pluginPath) { return .elsewhere }
+        if let folder = entry.readFromFolder, !URL.samePath(folder, pluginPath) { return .elsewhere }
         return entry.enabled == false ? .disabled : .installed
     }
 

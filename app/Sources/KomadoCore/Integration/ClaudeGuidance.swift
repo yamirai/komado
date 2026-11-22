@@ -67,7 +67,7 @@ public enum ClaudeGuidance {
 
     /// A file of the user's that komado edits, as it is now: nil when there is none. One that exists
     /// but cannot be read is never treated as empty and overwritten.
-    static func readExisting(_ url: URL, shownAs shown: URL) throws -> Data? {
+    private static func readExisting(_ url: URL, shownAs shown: URL) throws -> Data? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
         guard let data = try? Data(contentsOf: url) else {
             throw ClaudeIntegration.Failure(message: String(localized: "\(shown.path) could not be read, so it was left as it is."))
@@ -77,7 +77,7 @@ public enum ClaudeGuidance {
 
     /// Writes a file of the user's in place. It keeps its permissions but never more open than 0644,
     /// so a file the user kept private stays private; a new file gets `newMode`.
-    static func replace(_ url: URL, with data: Data, newMode: Int) throws {
+    private static func replace(_ url: URL, with data: Data, newMode: Int) throws {
         let files = FileManager.default
         try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let existing = (try? files.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue
@@ -85,7 +85,7 @@ public enum ClaudeGuidance {
     }
 
     /// Written to a file created with `mode` and moved into place, so it is never readable by others.
-    static func write(_ data: Data, to url: URL, mode: Int) throws {
+    private static func write(_ data: Data, to url: URL, mode: Int) throws {
         let temporary = url.deletingLastPathComponent().appending(path: ".\(url.lastPathComponent).komado-\(UUID().uuidString)")
         let failed = ClaudeIntegration.Failure(message: String(localized: "\(url.path) could not be written."))
         // Created with its mode before any byte is written, so the content is never readable by others.

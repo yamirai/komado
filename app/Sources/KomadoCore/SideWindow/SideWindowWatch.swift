@@ -71,13 +71,8 @@ public struct SideWindowWatch: Equatable, Sendable {
 
     /// A komado_inbox call from a session in the side window's directory, its sign of life.
     public static func recordInboxCall(from directory: String?, home: KomadoHome, at date: Date, in defaults: UserDefaults = .standard) {
-        guard let directory, samePath(directory, home.root.path) else { return }
+        guard let directory, URL.samePath(directory, home.root.path) else { return }
         defaults.set(date, forKey: lastInboxCallKey)
-    }
-
-    /// Paths compared through symbolic links, since Claude Code may report either form.
-    static func samePath(_ a: String, _ b: String) -> Bool {
-        URL(fileURLWithPath: a).resolvingSymlinksInPath().path == URL(fileURLWithPath: b).resolvingSymlinksInPath().path
     }
 
     /// Whether the expiry is close enough to tell the user.
@@ -101,7 +96,7 @@ public struct SideWindowWatch: Equatable, Sendable {
     /// komado's name.
     public static func isListed(in sessions: [ClaudeSession], directory: URL) -> Bool {
         sessions.contains { session in
-            session.name == SideWindowLauncher.sessionName && session.directory.map { samePath($0, directory.path) } == true
+            session.name == SideWindowLauncher.sessionName && session.directory.map { URL.samePath($0, directory.path) } == true
         }
     }
 }
