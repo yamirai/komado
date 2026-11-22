@@ -250,7 +250,7 @@ struct BridgeMethods {
             let sent = try await questions.reply(to: question, body: body)
             account.syncSoon()
             return sent.kind == .clarification
-                ? "Asked \(question.asker.handle) for clarification on \(id)."
+                ? "Asked \(ServerText.handle(question.asker.handle)) for clarification on \(ServerText.id(id))."
                 : "Added a supplement to \(id); it is waiting for an answer again."
         } catch QuestionsService.Failure.refused(let refusal) {
             throw BridgeError(code: "refused", message: refusal.message)

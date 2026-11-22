@@ -200,6 +200,7 @@ Note: keep the label "Save"
 ```
 
 - Escape every `<` in the body as `&lt;` before wrapping, so nothing in it can close the wrapper or open another, however the tag is spelled.
+- What the app writes outside the wrapper from the server is checked first: IDs and user IDs must have their form, or a placeholder is written instead, and a server's error message is cut to one line with `<` escaped. The app may talk to servers it does not control.
 - `kind` is `answer` (answer), `reply` (clarification request or supplement) or `question` (a question passed to the side window).
 
 ---

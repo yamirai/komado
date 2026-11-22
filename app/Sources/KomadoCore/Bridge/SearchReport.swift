@@ -18,7 +18,7 @@ public enum SearchReport {
         } else {
             parts.append("Past decisions, newest first:")
             for decision in decisions {
-                let from = decision.decidedBy?.handle ?? "(deleted account)"
+                let from = ServerText.handle(decision.decidedBy?.handle, missing: "(deleted account)")
                 parts.append(KomadoMessage.wrap(StatusReport.answerText(decision), kind: .answer, from: from, via: decision.via.rawValue))
             }
         }
@@ -29,7 +29,7 @@ public enum SearchReport {
     /// IDs only: they follow a fixed pattern, unlike display names, which people write freely.
     static func recipients(_ suggestions: [Components.Schemas.UserSummary]) -> String {
         guard !suggestions.isEmpty else { return "No recipient to suggest: connect with someone in the komado app first." }
-        let names = suggestions.map { $0.away ? "\($0.handle) (away)" : $0.handle }
+        let names = suggestions.map { $0.away ? "\(ServerText.handle($0.handle)) (away)" : ServerText.handle($0.handle) }
         return "Suggested recipients, most likely first: " + names.joined(separator: ", ")
     }
 }

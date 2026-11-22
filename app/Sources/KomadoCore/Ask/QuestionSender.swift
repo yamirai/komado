@@ -113,7 +113,7 @@ public struct QuestionSender: Sendable {
 
     static func refusal(_ problem: Components.Schemas.Problem?, otherwise fallback: String) -> Failure {
         let message = [problem?.title, problem?.detail].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: ": ")
-        return Failure(message: message.isEmpty ? fallback : message)
+        return Failure(message: message.isEmpty ? fallback : ServerText.line(message))
     }
 
     /// Uploads through the signed URL, which carries its own authorization.

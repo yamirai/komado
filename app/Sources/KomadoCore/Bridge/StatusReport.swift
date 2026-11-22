@@ -6,14 +6,14 @@ import KomadoAPI
 /// answers and clarification requests others wrote, each wrapped as data (spec 5).
 public enum StatusReport {
     public static func render(_ question: Question, decision: Decision?, replies: [Components.Schemas.Reply]) -> String {
-        let to = question.recipient?.handle ?? question.card.to
-        var lines = ["\(question.id) [\(question.state.rawValue)] \(question.card.title) (to \(to))"]
+        let to = ServerText.handle(question.recipient?.handle ?? question.card.to)
+        var lines = ["\(ServerText.id(question.id)) [\(question.state.rawValue)] \(question.card.title) (to \(to))"]
         for reply in replies {
-            lines.append(KomadoMessage.wrap(reply.body, kind: .reply, from: reply.author.handle ?? reply.author.displayName))
+            lines.append(KomadoMessage.wrap(reply.body, kind: .reply, from: ServerText.handle(reply.author.handle)))
         }
         if let decision {
             // A deleted account leaves the decision without its decider (D-060).
-            let from = decision.decidedBy?.handle ?? "(deleted account)"
+            let from = ServerText.handle(decision.decidedBy?.handle, missing: "(deleted account)")
             lines.append(KomadoMessage.wrap(answerText(decision), kind: .answer, from: from, via: decision.via.rawValue))
         }
         return lines.joined(separator: "\n")
@@ -22,7 +22,7 @@ public enum StatusReport {
     /// Told after a clarification request handed to the asking session, outside the wrapped text.
     public static func clarificationNote(_ questionID: String) -> String {
         "The question waits for a supplement. Agree with the engineer on what to add, then write it"
-            + " with komado_reply on \(questionID)."
+            + " with komado_reply on \(ServerText.id(questionID))."
     }
 
     /// How many of a session's questions komado_status reports at once.

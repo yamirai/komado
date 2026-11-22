@@ -10,7 +10,7 @@ public enum InboxReport {
         guard !waiting.isEmpty else { return "No questions are waiting for you." }
         return waiting.map { question in
             let summary = "\(question.card.urgency.rawValue) · \(question.card.title)\n\(question.card.summary)"
-            return "\(question.id)\n" + KomadoMessage.wrap(summary, kind: .question, from: asker(question))
+            return "\(ServerText.id(question.id))\n" + KomadoMessage.wrap(summary, kind: .question, from: asker(question))
         }
         .joined(separator: "\n\n")
     }
@@ -36,11 +36,11 @@ public enum InboxReport {
         if let links = card.links, !links.isEmpty {
             lines += ["", "Links:"] + links.map { "- \($0.title): \($0.url)" }
         }
-        let header = "\(question.id) [\(card.kind.rawValue)] from \(asker(question))"
+        let header = "\(ServerText.id(question.id)) [\(card.kind.rawValue)] from \(asker(question))"
         return header + "\n" + KomadoMessage.wrap(lines.joined(separator: "\n"), kind: .question, from: asker(question))
     }
 
     static func asker(_ question: Question) -> String {
-        question.asker.handle ?? question.asker.displayName
+        ServerText.handle(question.asker.handle)
     }
 }
