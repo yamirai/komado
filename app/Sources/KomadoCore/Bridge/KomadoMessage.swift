@@ -30,15 +30,24 @@ public enum KomadoMessage {
     /// Every "<" in the body becomes "&lt;", so no spelling of a tag (other case, spacing,
     /// invisible characters between "<" and the name) can end the wrapper or start another.
     static func escape(_ body: String) -> String {
-        body.replacingOccurrences(of: "<", with: "&lt;")
+        replacingScalars(in: body, ["<": "&lt;"])
     }
 
     static func attribute(_ value: String) -> String {
-        value
-            .replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "\"", with: "&quot;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
-            .replacingOccurrences(of: "\n", with: " ")
+        replacingScalars(in: value, ["&": "&amp;", "\"": "&quot;", "<": "&lt;", ">": "&gt;", "\n": " ", "\r": " "])
+    }
+
+    /// Replaces Unicode scalars, not Characters: a "<" followed by a combining mark is one
+    /// Character, which a String replacement would pass over while Claude still reads the "<".
+    private static func replacingScalars(in text: String, _ replacements: [Unicode.Scalar: String]) -> String {
+        var scalars = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            if let replacement = replacements[scalar] {
+                scalars.append(contentsOf: replacement.unicodeScalars)
+            } else {
+                scalars.append(scalar)
+            }
+        }
+        return String(scalars)
     }
 }
