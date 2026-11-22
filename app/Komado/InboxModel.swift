@@ -21,8 +21,6 @@ final class InboxModel {
         var decision: Decision? = nil
     }
 
-    /// The answer just made, which can be undone until it is sent.
-
     /// An option's HTML sample opened with "Try it out".
     struct Sample: Identifiable {
         let questionID: String
@@ -326,7 +324,7 @@ final class InboxModel {
         let sent = await account.store.questions().filter { $0.asker.userId == me }
         let ranked = RecipientSuggestions.rank(
             threadID: question.threadId, topic: nil, audience: [:], sent: sent,
-            favorites: Favorites(server: account.serverURL, userID: me).userIDs, connections: people, now: Date()
+            favorites: account.favorites?.userIDs ?? [], connections: people, now: Date()
         )
         return ranked + people.filter { person in !ranked.contains { $0.userId == person.userId } }
     }

@@ -20,7 +20,7 @@ public enum AnswerRefusal: Equatable, Sendable {
         switch code {
         case "already_decided":
             // The server's detail is "@handle has already decided".
-            let handle = detail?.split(separator: " ").first.map(String.init).flatMap { ServerText.isHandle($0) ? $0 : nil }
+            let handle = detail?.split(separator: " ").first.map(String.init).flatMap { ProfileSetup.isValidHandle($0) ? $0 : nil }
             self = .alreadyDecided(by: handle)
         case "cancelled": self = .cancelled
         case "forwarded": self = .forwarded

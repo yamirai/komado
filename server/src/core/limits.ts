@@ -72,53 +72,73 @@ export async function checkQuestionRate(
  */
 export async function checkHourlyRate(
   db: Kysely<Database>,
-  what: "answers" | "uploads" | "invites" | "connectionRequests",
+  what: HourlyRate,
   limit: number,
   userId: string,
   now: Date,
 ): Promise<void> {
-  const since = isoBefore(now, HOUR);
-  const { n } =
-    what === "answers"
-      ? await db
-          .selectNoFrom((eb) =>
-            eb(
-              eb
-                .selectFrom("decisions")
-                .select((s) => s.fn.countAll<number>().as("n"))
-                .where("decided_by", "=", userId)
-                .where("decided_at", ">", since),
-              "+",
-              eb
-                .selectFrom("replies")
-                .select((s) => s.fn.countAll<number>().as("n"))
-                .where("author_id", "=", userId)
-                .where("created_at", ">", since),
-            ).as("n"),
-          )
-          .executeTakeFirstOrThrow()
-      : what === "uploads"
-        ? await db
-            .selectFrom("assets")
-            .select((eb) => eb.fn.countAll<number>().as("n"))
-            .where("owner_id", "=", userId)
-            .where("created_at", ">", since)
-            .executeTakeFirstOrThrow()
-        : what === "invites"
-          ? await db
-              .selectFrom("invites")
-              .select((eb) => eb.fn.countAll<number>().as("n"))
-              .where("user_id", "=", userId)
-              .where("created_at", ">", since)
-              .executeTakeFirstOrThrow()
-          : await db
-              .selectFrom("connections")
-              .select((eb) => eb.fn.countAll<number>().as("n"))
-              .where("requester_id", "=", userId)
-              .where("state", "=", "requested")
-              .where("created_at", ">", since)
-              .executeTakeFirstOrThrow();
+  const n = await countSince(db, what, userId, isoBefore(now, HOUR));
   if (Number(n) >= limit) throw rateLimited(HOUR);
+}
+
+type HourlyRate = "answers" | "uploads" | "invites" | "connectionRequests";
+
+async function countSince(
+  db: Kysely<Database>,
+  what: HourlyRate,
+  userId: string,
+  since: string,
+): Promise<number | null> {
+  switch (what) {
+    case "answers": {
+      const { n } = await db
+        .selectNoFrom((eb) =>
+          eb(
+            eb
+              .selectFrom("decisions")
+              .select((s) => s.fn.countAll<number>().as("n"))
+              .where("decided_by", "=", userId)
+              .where("decided_at", ">", since),
+            "+",
+            eb
+              .selectFrom("replies")
+              .select((s) => s.fn.countAll<number>().as("n"))
+              .where("author_id", "=", userId)
+              .where("created_at", ">", since),
+          ).as("n"),
+        )
+        .executeTakeFirstOrThrow();
+      return n;
+    }
+    case "uploads": {
+      const { n } = await db
+        .selectFrom("assets")
+        .select((eb) => eb.fn.countAll<number>().as("n"))
+        .where("owner_id", "=", userId)
+        .where("created_at", ">", since)
+        .executeTakeFirstOrThrow();
+      return n;
+    }
+    case "invites": {
+      const { n } = await db
+        .selectFrom("invites")
+        .select((eb) => eb.fn.countAll<number>().as("n"))
+        .where("user_id", "=", userId)
+        .where("created_at", ">", since)
+        .executeTakeFirstOrThrow();
+      return n;
+    }
+    case "connectionRequests": {
+      const { n } = await db
+        .selectFrom("connections")
+        .select((eb) => eb.fn.countAll<number>().as("n"))
+        .where("requester_id", "=", userId)
+        .where("state", "=", "requested")
+        .where("created_at", ">", since)
+        .executeTakeFirstOrThrow();
+      return n;
+    }
+  }
 }
 
 /**

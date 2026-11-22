@@ -24,10 +24,6 @@ final class ConnectionsModel {
         self.account = account
     }
 
-    private var favorites: Favorites? {
-        account.me.map { Favorites(server: account.serverURL, userID: $0.userId) }
-    }
-
     private var service: ConnectionsService {
         ConnectionsService(client: account.session.client)
     }
@@ -37,7 +33,7 @@ final class ConnectionsModel {
 
     func showStored() async {
         if account.me == nil { (invite, inviteImage) = (nil, nil) }
-        favoriteIDs = favorites?.userIDs ?? []
+        favoriteIDs = account.favorites?.userIDs ?? []
         connections = await account.store.connections().sorted { $0.user.handle < $1.user.handle }
     }
 
@@ -101,7 +97,7 @@ final class ConnectionsModel {
     }
 
     func toggleFavorite(_ connection: Connection) {
-        guard let favorites else { return }
+        guard let favorites = account.favorites else { return }
         favorites.toggle(connection.user.userId)
         favoriteIDs = favorites.userIDs
     }

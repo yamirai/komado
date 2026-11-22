@@ -75,6 +75,10 @@ final class AccountModel {
     private(set) var lastSyncedAt: Date?
     /// The signed-in user, as /me last returned it.
     private(set) var me: Components.Schemas.Me?
+    /// The signed-in user's favorites on this server.
+    var favorites: Favorites? {
+        me.map { Favorites(server: serverURL, userID: $0.userId) }
+    }
     private let consent = TermsConsent()
     /// Questions waiting for the user, shown as a count in the menu bar (spec 7.1).
     private(set) var unansweredCount = 0
@@ -174,8 +178,10 @@ final class AccountModel {
             answers = queue
             // Answers this user left waiting when the app last quit (spec 7.1): the user may not
             // have seen their undo window, so each gets a new one and a notification (D-108).
-            for draft in await queue.resume() {
-                let question = await store.questions().first { $0.id == draft.questionID }
+            let resumed = await queue.resume()
+            let known = resumed.isEmpty ? [] : await store.questions()
+            for draft in resumed {
+                let question = known.first { $0.id == draft.questionID }
                 let label = question.map { AnswerDraft.buttonLabel(card: $0.card, optionID: draft.optionID) }
                     ?? String(localized: "Your answer")
                 holdForUndo(draft, label: label)

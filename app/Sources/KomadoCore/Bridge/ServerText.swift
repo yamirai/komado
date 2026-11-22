@@ -15,17 +15,13 @@ public enum ServerText {
     /// have that form.
     public static func handle(_ value: String?, missing: String = "(unknown user)") -> String {
         guard let value else { return missing }
-        return isHandle(value) ? value : "(invalid user ID)"
-    }
-
-    static func isHandle(_ value: String) -> Bool {
-        value.wholeMatch(of: /@[a-z0-9_]{3,30}/) != nil
+        return ProfileSetup.isValidHandle(value) ? value : "(invalid user ID)"
     }
 
     /// A server's error message as one short line, with "<" escaped like wrapped text.
-    public static func line(_ value: String, limit: Int = 300) -> String {
+    public static func line(_ value: String) -> String {
         let flat = value.split(whereSeparator: \.isNewline).joined(separator: " ")
-        let short = flat.count > limit ? flat.prefix(limit) + "…" : flat
+        let short = flat.count > 300 ? flat.prefix(300) + "…" : flat
         return KomadoMessage.escape(short)
     }
 }

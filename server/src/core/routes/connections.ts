@@ -41,7 +41,7 @@ export function connectionRoutes(deps: AppDeps) {
           "connectionRequests",
           limits.connectionRequestsPerHour,
           me,
-          clock(),
+          new Date(now),
         );
         const id = await requestConnection(db, me, target.id, now);
         return c.json(await loadConnection(db, id, me), 201);
