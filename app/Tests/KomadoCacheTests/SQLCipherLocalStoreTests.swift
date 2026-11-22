@@ -144,3 +144,33 @@ private final class MemoryKeyItem: CacheKeyItem, @unchecked Sendable {
     #expect(await store.cursor() == nil)
     #expect(await store.questions().isEmpty)
 }
+
+@Test func opensAsTheLastUserOnTheSameServerBeforeTheServerIsReached() async throws {
+    let file = try cacheFile()
+    let store = try SQLCipherLocalStore(file: file, key: key, server: server, userID: "usr_a")
+    try await store.apply(events(questionEvent("qst_1")), cursor: "5")
+    let me = Components.Schemas.Me(userId: "usr_a", handle: "@a_user", displayName: "A", away: false, discoverable: true)
+    store.saveMe(me)
+    // Only the user the cache belongs to is kept.
+    store.saveMe(.init(userId: "usr_b", handle: "@b_user", away: false, discoverable: true))
+
+    let last = try SQLCipherLocalStore(file: file, key: key, server: server)
+    #expect(last.userID == "usr_a")
+    #expect(last.savedMe() == me)
+    #expect(last.syncedAt() != nil)
+    #expect(await last.questions().map(\.id) == ["qst_1"])
+
+    let elsewhere = try SQLCipherLocalStore(file: file, key: key, server: URL(string: "https://other.example.com")!)
+    #expect(elsewhere.userID == nil)
+    #expect(elsewhere.savedMe() == nil)
+    #expect(elsewhere.syncedAt() == nil)
+    #expect(await elsewhere.questions().isEmpty)
+}
+
+@Test func opensNoLastCacheWithoutAKey() throws {
+    let file = try cacheFile()
+    #expect(LocalCache.openLast(file: file, server: server, keyItem: MemoryKeyItem()) == nil)
+    #expect(!FileManager.default.fileExists(atPath: file.path))
+    _ = try LocalCache.open(file: file, server: server, userID: "usr_a", keyItem: MemoryKeyItem(key))
+    #expect(LocalCache.openLast(file: file, server: server, keyItem: MemoryKeyItem(key))?.userID == "usr_a")
+}

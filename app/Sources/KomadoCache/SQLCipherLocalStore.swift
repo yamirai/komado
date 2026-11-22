@@ -9,22 +9,30 @@ import KomadoCore
 /// `json` are there for ordering, searching and counting in SQL.
 public final class SQLCipherLocalStore: LocalStore {
     private let queue: DatabaseQueue
+    /// Whose data this is; nil until the database has been opened for a user.
+    public let userID: String?
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
 
     /// Opens or creates the database at `file` with `key`; throws when the key does not open it.
-    public init(file: URL, key: Data, server: URL, userID: String) throws {
+    /// Without `userID` it opens as the last user on `server` left it, before the server says who
+    /// is signed in.
+    public init(file: URL, key: Data, server: URL, userID: String? = nil) throws {
         var configuration = Configuration()
         configuration.prepareDatabase { db in try db.usePassphrase(key) }
         queue = try DatabaseQueue(path: file.path, configuration: configuration)
         try Self.migrator.migrate(queue)
-        let owner = "\(server.absoluteString) \(userID)"
-        try queue.write { db in
-            guard try Self.meta(db, "owner") != owner else { return }
+        self.userID = try queue.write { db in
+            let stored = try Self.meta(db, "user")
+            if try Self.meta(db, "server") == server.absoluteString, userID == nil || userID == stored {
+                return stored
+            }
             for table in ["questions", "decisions", "connections", "replies", "meta"] {
                 try db.execute(sql: "DELETE FROM \(table)")
             }
-            try Self.setMeta(db, "owner", owner)
+            try Self.setMeta(db, "server", server.absoluteString)
+            if let userID { try Self.setMeta(db, "user", userID) }
+            return userID
         }
     }
 
@@ -102,7 +110,24 @@ public final class SQLCipherLocalStore: LocalStore {
                 }
             }
             try Self.setMeta(db, "cursor", cursor)
+            try Self.setMeta(db, "synced_at", String(Date().timeIntervalSince1970))
         }
+    }
+
+    /// When events were last applied, shown while the server cannot be reached.
+    public func syncedAt() -> Date? {
+        (try? queue.read { db in try Self.meta(db, "synced_at") }).flatMap { TimeInterval($0) }.map { Date(timeIntervalSince1970: $0) }
+    }
+
+    /// Keeps the signed-in user as /me returned it, to sign in from when the server cannot be reached.
+    public func saveMe(_ me: Components.Schemas.Me) {
+        guard me.userId == userID else { return }
+        // Without it the app shows the server as unreachable at an offline launch.
+        try? queue.write { db in try Self.setMeta(db, "me", String(decoding: Self.encoder.encode(me), as: UTF8.self)) }
+    }
+
+    public func savedMe() -> Components.Schemas.Me? {
+        (try? queue.read { db in try Self.meta(db, "me") }).flatMap { try? Self.decoder.decode(Components.Schemas.Me.self, from: Data($0.utf8)) }
     }
 
     private static func saveConnection(_ connection: Connection, _ db: Database) throws {

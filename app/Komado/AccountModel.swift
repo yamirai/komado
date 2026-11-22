@@ -24,6 +24,11 @@ final class AccountModel {
     /// What the app knows from the server: the encrypted cache.db once someone is signed in with an
     /// ID, and memory before that or when the cache cannot be opened (spec 7.1).
     private(set) var store: any LocalStore = MemoryLocalStore()
+    /// The encrypted cache once opened, first as the last user left it and then for the user /me names.
+    private var cache: SQLCipherLocalStore?
+    /// True while `me` comes from the cache because /me could not be reached; /me is read again
+    /// after the first sync round that succeeds.
+    private var meIsFromCache = false
     private let cacheFile = KomadoHome().cacheFile
     private(set) var sync: SyncEngine?
     /// Attachments fetched for this sign-in.
@@ -97,41 +102,63 @@ final class AccountModel {
     func refreshStep() async {
         if !consent.isAccepted { step = .terms; return }
         guard await session.isSignedIn else { step = .signIn; return }
+        await openLastCache()
         do {
             switch try await session.client.meOpsGet() {
             case .ok(let ok):
-                let me = try ok.body.json
-                self.me = me
-                step = me.handle == nil ? .setUp : .done
-                if step == .done {
-                    await startSync(for: me.userId)
-                    onSignedIn()
-                    if deliveries == nil {
-                        deliveries = Deliveries(
-                            client: session.client,
-                            delivered: DefaultsIDSet("deliveredReplies", server: serverURL, userID: me.userId)
-                        )
-                        stranded = StrandedAnswers(announced: DefaultsIDSet("strandedAnswers", server: serverURL, userID: me.userId))
-                        neglected = NeglectedQuestions(announced: DefaultsIDSet("neglectedQuestions", server: serverURL, userID: me.userId))
-                    }
-                    if claudeDrafts == nil {
-                        claudeDrafts = ClaudeDrafts(store: KeychainWaitingAnswerStore.drafts(server: serverURL, userID: me.userId))
-                    }
-                    if answers == nil {
-                        let queue = makeAnswerQueue(for: me.userId)
-                        answers = queue
-                        // Answers this user left waiting when the app last quit (spec 7.1).
-                        await queue.resume()
-                    }
-                }
+                meIsFromCache = false
+                await enter(try ok.body.json)
             case .unauthorized:
                 await signedOut()
             default:
-                step = .unreachable
+                await enterFromCache()
             }
         } catch {
-            if KomadoSession.requiresSignIn(error) { await signedOut() } else { step = .unreachable }
+            if KomadoSession.requiresSignIn(error) { await signedOut() } else { await enterFromCache() }
         }
+    }
+
+    /// Without the server, the user the cache was last synced for is shown with what it holds
+    /// (spec 7.1); the sync rounds keep trying the server.
+    private func enterFromCache() async {
+        guard let saved = cache?.savedMe(), saved.handle != nil else { step = .unreachable; return }
+        meIsFromCache = true
+        await enter(saved)
+    }
+
+    private func enter(_ me: Components.Schemas.Me) async {
+        self.me = me
+        step = me.handle == nil ? .setUp : .done
+        guard step == .done else { return }
+        await startSync(for: me.userId)
+        cache?.saveMe(me)
+        onSignedIn()
+        if deliveries == nil {
+            deliveries = Deliveries(
+                client: session.client,
+                delivered: DefaultsIDSet("deliveredReplies", server: serverURL, userID: me.userId)
+            )
+            stranded = StrandedAnswers(announced: DefaultsIDSet("strandedAnswers", server: serverURL, userID: me.userId))
+            neglected = NeglectedQuestions(announced: DefaultsIDSet("neglectedQuestions", server: serverURL, userID: me.userId))
+        }
+        if claudeDrafts == nil {
+            claudeDrafts = ClaudeDrafts(store: KeychainWaitingAnswerStore.drafts(server: serverURL, userID: me.userId))
+        }
+        if answers == nil {
+            let queue = makeAnswerQueue(for: me.userId)
+            answers = queue
+            // Answers this user left waiting when the app last quit (spec 7.1).
+            await queue.resume()
+        }
+    }
+
+    /// Reads /me again once the server answers after a launch that used the cached user.
+    private func refreshMe() async {
+        guard case .ok(let ok) = try? await session.client.meOpsGet(), let fresh = try? ok.body.json else { return }
+        // The cache was for another user than the tokens, so what was shown and synced is not theirs.
+        guard fresh.userId == me?.userId else { await signedOut(); return }
+        me = fresh
+        cache?.saveMe(fresh)
     }
 
     func acceptTerms() async {
@@ -210,6 +237,8 @@ final class AccountModel {
         await sync?.stop()
         sync = nil
         store = MemoryLocalStore()
+        cache = nil
+        meIsFromCache = false
         try? LocalCache.remove(file: cacheFile, keyItem: LocalCache.keyItem(for: cacheFile))
         assets = AssetLoader(client: session.client)
         if accountDeleted {
@@ -245,15 +274,30 @@ final class AccountModel {
         try? await sync?.syncNow()
     }
 
-    private func startSync(for userID: String) async {
-        guard sync == nil else { return }
-        // Opening derives the key from the passphrase, which is slow enough to keep off the main actor.
+    /// Opening derives the key from the passphrase, which is slow enough to keep off the main actor.
+    private func openLastCache() async {
+        guard cache == nil else { return }
         let (file, server) = (cacheFile, serverURL)
         let opened = await Task.detached {
-            try? LocalCache.open(file: file, server: server, userID: userID, keyItem: LocalCache.keyItem(for: file))
+            LocalCache.openLast(file: file, server: server, keyItem: LocalCache.keyItem(for: file))
         }.value
+        if cache == nil { cache = opened }
+    }
+
+    private func startSync(for userID: String) async {
         guard sync == nil else { return }
-        if let opened { store = opened }
+        if cache?.userID != userID {
+            let (file, server) = (cacheFile, serverURL)
+            let opened = await Task.detached {
+                try? LocalCache.open(file: file, server: server, userID: userID, keyItem: LocalCache.keyItem(for: file))
+            }.value
+            guard sync == nil else { return }
+            cache = opened
+        }
+        if let cache {
+            store = cache
+            lastSyncedAt = lastSyncedAt ?? cache.syncedAt()
+        }
         requestNotificationPermission()
         let engine = SyncEngine(
             session: session,
@@ -269,6 +313,10 @@ final class AccountModel {
         guard let error else {
             syncRevision += 1
             lastSyncedAt = Date()
+            if meIsFromCache {
+                meIsFromCache = false
+                await refreshMe()
+            }
             await countArrivals()
             return
         }
@@ -307,7 +355,10 @@ final class AccountModel {
         awayError = nil
         do {
             switch try await session.client.meOpsUpdate(body: .json(.init(away: away))) {
-            case .ok(let ok): me = try ok.body.json
+            case .ok(let ok):
+                let fresh = try ok.body.json
+                me = fresh
+                cache?.saveMe(fresh)
             default: awayError = String(localized: "Away could not be changed. Try again.")
             }
         } catch {

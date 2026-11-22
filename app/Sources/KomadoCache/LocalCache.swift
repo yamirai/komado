@@ -41,6 +41,13 @@ public enum LocalCache {
         }
     }
 
+    /// Opens the cache as the last user on `server` left it, before the server is reached; nil when
+    /// there is no key or the cache cannot be opened, since then there is nothing to show.
+    public static func openLast(file: URL, server: URL, keyItem: any CacheKeyItem) -> SQLCipherLocalStore? {
+        guard let key = try? keyItem.read() else { return nil }
+        return try? SQLCipherLocalStore(file: file, key: key, server: server)
+    }
+
     /// Deletes the cache and its key, as at sign-out.
     public static func remove(file: URL, keyItem: any CacheKeyItem) throws {
         removeFiles(file)
