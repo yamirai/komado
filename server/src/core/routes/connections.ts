@@ -13,6 +13,7 @@ import {
   requestConnection,
 } from "../connections";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
+import { checkHourlyRate } from "../limits";
 import { ProblemError } from "../problem";
 import { readBody } from "../validate";
 
@@ -20,7 +21,7 @@ const inviteNotFound = () =>
   new ProblemError(404, "invite_not_found", "The invite is invalid, expired or already used");
 
 export function connectionRoutes(deps: AppDeps) {
-  const { db, clock } = deps;
+  const { db, clock, limits } = deps;
   return new Hono<AppEnv>()
     .use(...requireMember(deps))
     .get("/", async (c) => c.json({ connections: await listConnections(db, c.var.user.id) }))
@@ -35,6 +36,13 @@ export function connectionRoutes(deps: AppDeps) {
         if (target.id === me) {
           throw new ProblemError(422, "self_connection", "You cannot connect with yourself");
         }
+        await checkHourlyRate(
+          db,
+          "connectionRequests",
+          limits.connectionRequestsPerHour,
+          me,
+          clock(),
+        );
         const id = await requestConnection(db, me, target.id, now);
         return c.json(await loadConnection(db, id, me), 201);
       }

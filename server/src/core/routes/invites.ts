@@ -2,6 +2,7 @@
 import { Hono } from "hono";
 import { hashToken, newToken } from "../auth/tokens";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
+import { checkHourlyRate } from "../limits";
 import { isoAfter } from "../time";
 
 const INVITE_SECONDS = 7 * 24 * 60 * 60;
@@ -10,6 +11,7 @@ export function inviteRoutes(deps: AppDeps) {
   const { db, clock } = deps;
   return new Hono<AppEnv>().use(...requireMember(deps)).post("/", async (c) => {
     const now = clock();
+    await checkHourlyRate(db, "invites", deps.limits.invitesPerHour, c.var.user.id, now);
     const token = newToken();
     const expiresAt = isoAfter(now, INVITE_SECONDS);
     await db

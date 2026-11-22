@@ -176,6 +176,8 @@ and Node.js restarts ([`limits.ts`](../../server/src/core/limits.ts)). A request
 | Uploads per hour | 120 |
 | Uploads not yet attached to a question, per user | 50 |
 | Bytes of uploads declared in 24 hours, per user | 200 MiB |
+| Invites per hour | 30 |
+| Connection requests by ID per hour, while pending | 30 |
 | Window for merging an identical card | 600 seconds |
 
 Each can be changed with a `LIMIT_…` environment variable (chapter 8).

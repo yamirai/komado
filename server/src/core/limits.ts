@@ -15,6 +15,10 @@ export const DEFAULT_LIMITS = {
   questionsPerSessionPer10Minutes: 20,
   answersPerHour: 300,
   uploadsPerHour: 120,
+  /** Invites one user may create in an hour (D-105). */
+  invitesPerHour: 30,
+  /** Connection requests by ID one user may leave pending from the last hour (D-105). */
+  connectionRequestsPerHour: 30,
   /** Uploads not yet attached to a question that one user may hold (D-100). */
   unattachedUploads: 50,
   /** Bytes one user may declare for uploads in 24 hours (D-100). */
@@ -61,10 +65,14 @@ export async function checkQuestionRate(
   if (Number(counts.day ?? 0) >= limits.questionsPerDay) throw rateLimited(24 * HOUR);
 }
 
-/** Rejects the next answer, reply or upload past the hourly limit; answers and replies count together. */
+/**
+ * Rejects the next answer, reply, upload, invite or connection request past the hourly limit;
+ * answers and replies count together. Requests count while they are pending, so accepted ones and
+ * connections made through invites do not use up the limit.
+ */
 export async function checkHourlyRate(
   db: Kysely<Database>,
-  what: "answers" | "uploads",
+  what: "answers" | "uploads" | "invites" | "connectionRequests",
   limit: number,
   userId: string,
   now: Date,
@@ -89,12 +97,27 @@ export async function checkHourlyRate(
             ).as("n"),
           )
           .executeTakeFirstOrThrow()
-      : await db
-          .selectFrom("assets")
-          .select((eb) => eb.fn.countAll<number>().as("n"))
-          .where("owner_id", "=", userId)
-          .where("created_at", ">", since)
-          .executeTakeFirstOrThrow();
+      : what === "uploads"
+        ? await db
+            .selectFrom("assets")
+            .select((eb) => eb.fn.countAll<number>().as("n"))
+            .where("owner_id", "=", userId)
+            .where("created_at", ">", since)
+            .executeTakeFirstOrThrow()
+        : what === "invites"
+          ? await db
+              .selectFrom("invites")
+              .select((eb) => eb.fn.countAll<number>().as("n"))
+              .where("user_id", "=", userId)
+              .where("created_at", ">", since)
+              .executeTakeFirstOrThrow()
+          : await db
+              .selectFrom("connections")
+              .select((eb) => eb.fn.countAll<number>().as("n"))
+              .where("requester_id", "=", userId)
+              .where("state", "=", "requested")
+              .where("created_at", ">", since)
+              .executeTakeFirstOrThrow();
   if (Number(n) >= limit) throw rateLimited(HOUR);
 }
 

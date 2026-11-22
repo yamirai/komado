@@ -9,7 +9,12 @@ import { dbContract } from "../db-contract";
 import { decisionsContract } from "../decisions-contract";
 import { forwardContract } from "../forward-contract";
 import { deliveredContract } from "../delivered-contract";
-import { limitsContract, secretsContract, uploadQuotaContract } from "../limits-contract";
+import {
+  connectionRateContract,
+  limitsContract,
+  secretsContract,
+  uploadQuotaContract,
+} from "../limits-contract";
 import { meContract } from "../me-contract";
 import { metricsContract } from "../metrics-contract";
 import { questionsContract } from "../questions-contract";
@@ -48,6 +53,7 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("scope", () => scopeContract(openDb));
     describe("limits", () => limitsContract(openDb));
     describe("upload quota", () => uploadQuotaContract(openDb));
+    describe("connection rate", () => connectionRateContract(openDb));
     describe("secrets", () => secretsContract(openDb));
     describe("retention", () => retentionContract(openDb));
   });
