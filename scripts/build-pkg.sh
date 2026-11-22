@@ -3,7 +3,7 @@
 # Builds an unsigned installer package that puts Komado.app in /Applications:
 #   scripts/build-pkg.sh <output.pkg>
 # Signing it with the Developer ID Installer certificate and notarizing it happen in komado-ops
-# (D-001); this package is for testing the installer and for builds from source.
+# (D-095); this package is for testing the installer and for builds from source.
 set -euo pipefail
 
 output="${1:?usage: scripts/build-pkg.sh <output.pkg>}"

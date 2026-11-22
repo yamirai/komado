@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Local development and tests only; komado-ops holds the deployed configuration (D-001).
+// Local development and tests only; komado-ops holds the deployed configuration (D-095).
 {
   "name": "komado",
   "main": "src/entry/workers.ts",

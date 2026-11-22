@@ -45,7 +45,7 @@ komado は、エンジニアの Claude Code セッションから PdM やデザ�
 
 | リポジトリ | 公開 | 中身 |
 |---|---|---|
-| `komado` | 公開（Apache License 2.0） | アプリ、サーバ、仕様 |
+| `komado` | OSS として公開するまで非公開（Apache License 2.0） | アプリ、サーバ、仕様 |
 | `komado-ops` | 非公開 | komado.dev の配備、公式ビルドの署名と公開、運用手順、秘密情報 |
 
 ```text
@@ -71,9 +71,9 @@ komado/
 
 - API は `spec/` に TypeSpec で書き、OpenAPI 3.1 と JSON Schema を出力して commit する。出力が TypeSpec と食い違えば CI で落とす。
 - `spec/` の OpenAPI から Swift（swift-openapi-generator）と TypeScript（openapi-typescript）の型を生成する。アプリとサーバの食い違いは CI で落とす。
-- タグは `app-v0.1.0`、`server-v0.1.0` のように分ける。サーバはタグごとに npm パッケージとコンテナイメージ（GHCR）を出す。
+- タグは `app-v0.1.0`、`server-v0.1.0` のように分ける。`komado-ops` はこのタグからビルドする。`komado` を公開するまでは、サーバの npm パッケージも公開のコンテナイメージも出さない。
 - CI は変更のあったディレクトリだけを動かす。
-- `komado-ops` に komado のコードを置かない。決まったバージョンのサーバを取り込み、Workers 用の入口を呼ぶだけにする。
+- `komado-ops` に komado のコードを置かない。決まったタグのサーバを取り込み、Workers 用の入口を呼ぶだけにする。
 - Developer ID と Sparkle の鍵は `komado-ops` にだけ置く。
 - 各ファイルに `SPDX-License-Identifier: Apache-2.0` を入れる。
 
@@ -321,7 +321,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 - 送信回数の上限の既定値（設定で変えられる）：質問は利用者ごとに 60 件/時・600 件/日、セッションごとに 20 件/10 分。回答・聞き返し・補足は利用者ごとに 300 件/時。アップロードは利用者ごとに 120 件/時。
 - 同じ内容の質問が 10 分以内に届いたら 1 件にまとめる。
 - 既知の形式の秘密情報（API キーの接頭辞、秘密鍵など）を検出して拒否する。
-- 迷惑な送信を見分ける具体的な値は `komado-ops` に置く。仕組みは公開側に置く。
+- 迷惑な送信を見分ける具体的な値は `komado-ops` に置く。仕組みは `komado` に置く。
 
 ---
 

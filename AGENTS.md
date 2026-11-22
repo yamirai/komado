@@ -111,8 +111,8 @@ When a ledger meets a split signal in its header, report it instead of starting.
 
 ### OSS and information handling
 
-This repository is published as public OSS. Treat source, examples, commit messages, issues and release
-artifacts as public.
+This repository is to be published as public OSS and is private until then (D-095). Treat source, examples,
+commit messages, issues and release artifacts as public already.
 
 - Use fictional or sanitized examples. Never add employer or customer material, internal domains, private
   project names, credentials or tokens.

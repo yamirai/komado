@@ -45,7 +45,7 @@ komado lets an engineer's Claude Code session ask a PdM or a designer for a deci
 
 | Repository | Visibility | Contents |
 |---|---|---|
-| `komado` | Public (Apache License 2.0) | App, server, spec |
+| `komado` | Private until published as OSS (Apache License 2.0) | App, server, spec |
 | `komado-ops` | Private | komado.dev deployment, signing and publishing official builds, runbooks, secrets |
 
 ```text
@@ -71,9 +71,9 @@ komado/
 
 - Write the API in TypeSpec in `spec/`, and commit the emitted OpenAPI 3.1 and JSON Schema. CI fails when the emitted files do not match the TypeSpec.
 - Generate the Swift (swift-openapi-generator) and TypeScript (openapi-typescript) types from the OpenAPI in `spec/`. CI fails on any mismatch between the app and the server.
-- Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. Each server tag publishes an npm package and a container image (GHCR).
+- Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. `komado-ops` builds from these tags. Until `komado` is published, no npm package or public container image of the server is released.
 - CI runs only for the directories that changed.
-- Do not put komado code in `komado-ops`. It only pulls in a fixed version of the server and calls the Workers entry point.
+- Do not put komado code in `komado-ops`. It only takes the server at a fixed tag and calls the Workers entry point.
 - The Developer ID and Sparkle keys live only in `komado-ops`.
 - Put `SPDX-License-Identifier: Apache-2.0` in each file.
 
@@ -321,7 +321,7 @@ Added to make the design document work:
 - Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user.
 - Merge identical questions that arrive within 10 minutes into one.
 - Detect and reject secrets in known formats (API key prefixes, private keys and so on).
-- The concrete values for spotting unwanted sends live in `komado-ops`. The mechanism lives in the public repository.
+- The concrete values for spotting unwanted sends live in `komado-ops`. The mechanism lives in `komado`.
 
 ---
 

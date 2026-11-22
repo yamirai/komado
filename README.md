@@ -52,8 +52,7 @@ The server applies its database migrations at start. It listens on `127.0.0.1:87
 HTTP, so put an HTTPS reverse proxy for `PUBLIC_ORIGIN` in front of it. The app connects only over
 HTTPS.
 
-A published image is `ghcr.io/<owner>/komado-server:<version>`; set `KOMADO_IMAGE` to use it
-instead of building.
+To run an image built elsewhere instead of building, set `KOMADO_IMAGE` to it.
 
 ### Settings
 
