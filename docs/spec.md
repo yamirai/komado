@@ -199,7 +199,7 @@ Note: keep the label "Save"
 </komado-message>
 ```
 
-- If the body contains anything that looks like the closing tag, escape it before wrapping.
+- Escape every `<` in the body as `&lt;` before wrapping, so nothing in it can close the wrapper or open another, however the tag is spelled.
 - `kind` is `answer` (answer), `reply` (clarification request or supplement) or `question` (a question passed to the side window).
 
 ---

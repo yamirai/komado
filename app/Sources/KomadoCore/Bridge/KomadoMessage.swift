@@ -27,10 +27,10 @@ public enum KomadoMessage {
         return "<komado-message \(opening)>\n\(escape(body))\n</komado-message>"
     }
 
-    /// Anything in the body that looks like an opening or closing komado-message tag, in any case
-    /// and spacing, loses its "<" so the body cannot end the wrapper or start another.
+    /// Every "<" in the body becomes "&lt;", so no spelling of a tag (other case, spacing,
+    /// invisible characters between "<" and the name) can end the wrapper or start another.
     static func escape(_ body: String) -> String {
-        body.replacing(/<(?=\s*\/?\s*komado-message)/.ignoresCase(), with: "&lt;")
+        body.replacingOccurrences(of: "<", with: "&lt;")
     }
 
     static func attribute(_ value: String) -> String {
