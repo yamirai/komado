@@ -3,8 +3,9 @@
 #   docker build -f server/Dockerfile -t komado-server .
 FROM node:26-bookworm-slim AS build
 WORKDIR /repo
-RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Node 25 and later ship without corepack, so install the pnpm that package.json names.
+RUN npm install --global --no-audit --no-fund "$(node -p 'require("./package.json").packageManager')"
 COPY spec/package.json spec/
 COPY server/package.json server/
 RUN pnpm install --frozen-lockfile --filter @komado/server... --ignore-scripts
