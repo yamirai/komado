@@ -337,7 +337,7 @@ Added to make the design document work:
 - Decisions are always made in the main window. There is no screen for deciding from the menu bar.
 - When a question addressed to the user arrives, show a macOS notification. Turning on "Away" stops notifications and tells askers too.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
-- Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, send the answer at the next launch.
+- Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, the answer gets a new undo window at the next launch, with a notification, and is sent after it (D-108).
 - The app sends no crash reports.
 
 ### 7.2 Inbox
@@ -539,7 +539,7 @@ Four layers against sending by mistake:
 
 1. The side window's CLAUDE.md and the skill instruct it to send only when the user says to send.
 2. In the side window, the ask rule in `settings.json` shows the confirmation screen every time. In other sessions, which get the tools from the komado plugin, Claude Code's own permission confirmation is the gate; komado adds no rule there, and users should not allow `komado_answer` and `komado_reply` permanently (D-101).
-3. Even for a direct send, the app waits 10 seconds before sending to the server. During that time it can be undone from the notification.
+3. Even for a direct send, the app waits 10 seconds before sending to the server. During that time it can be undone from the notification or from the inbox (D-108).
 4. Record the answer route (`via`) in the decision log.
 
 ---

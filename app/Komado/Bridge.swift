@@ -231,9 +231,10 @@ struct BridgeMethods {
             account.draftsChanged += 1
         }
         account.notifyClaudeAnswer(question, label)
+        account.holdForUndo(draft, label: label)
         await account.updateUnansweredCount()
         let seconds = AnswerQueue.undoWindow.components.seconds
-        return "Sending \"\(label)\" on \(id) in \(seconds) seconds. The user can undo it from the notification."
+        return "Sending \"\(label)\" on \(id) in \(seconds) seconds. The user can undo it from the notification or the komado inbox."
             + (saved ? "" : " It could not be saved on this Mac, so it is lost if komado quits before then.")
     }
 

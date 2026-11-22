@@ -22,10 +22,6 @@ final class InboxModel {
     }
 
     /// The answer just made, which can be undone until it is sent.
-    struct Submitted {
-        let draft: AnswerDraft
-        let label: String
-    }
 
     /// An option's HTML sample opened with "Try it out".
     struct Sample: Identifiable {
@@ -59,11 +55,9 @@ final class InboxModel {
     var chosenOptionID: String?
     var sample: Sample?
     var note = ""
-    /// Answers still in their undo window, newest last; each leaves when its window ends.
-    private(set) var undoable: [Submitted] = []
     /// Shown when an answer could not be saved on this Mac.
     private(set) var saveWarning: String?
-    var submitted: Submitted? { undoable.last }
+    var submitted: AccountModel.UndoableAnswer? { account.undoable.last }
     var decisionSearch = "" {
         didSet { refreshDecisions() }
     }
@@ -240,22 +234,15 @@ final class InboxModel {
         shownDraft = nil
         refreshDrafts()
         saveWarning = saved ? nil : String(localized: "This answer could not be saved on this Mac. Keep komado open until it is sent.")
-        let label = AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID)
-        undoable.removeAll { $0.draft.questionID == draft.questionID }
-        undoable.append(Submitted(draft: draft, label: label))
+        account.holdForUndo(draft, label: AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID))
         let pending = await answers.pendingIDs
         selection = toYou.first { !pending.contains($0.id) }?.id
         await account.updateUnansweredCount()
-        Task {
-            try? await Task.sleep(for: AnswerQueue.undoWindow)
-            undoable.removeAll { $0.draft == draft }
-        }
     }
 
     /// Takes the answer back and reopens its question with what was entered.
     func undo() async {
         guard let submitted else { return }
-        undoable.removeLast()
         // Too late when sending has already begun; the bar just goes away.
         guard await account.undoAnswer(submitted.draft.questionID) else { return }
         section = .toYou

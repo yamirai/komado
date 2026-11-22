@@ -113,11 +113,35 @@ private func draft() -> AnswerDraft {
 
     let transport = MockTransport { _, _ in (200, decision) }
     let outcomes = Locked(0)
-    let next = AnswerQueue(session: signedInSession(transport), store: store, onOutcome: { _, _ in outcomes.withLock { $0 += 1 } })
-    await next.resume()
+    let waits = Locked<[Duration]>([])
+    let next = AnswerQueue(
+        session: signedInSession(transport),
+        store: store,
+        sleep: { duration in waits.withLock { $0.append(duration) } },
+        onOutcome: { _, _ in outcomes.withLock { $0 += 1 } }
+    )
+    #expect(await next.resume() == [draft()])
     try await waitFor { outcomes.value == 1 }
+    // It waited out a new undo window first, since the user may not have seen the first one.
+    #expect(waits.value.first == AnswerQueue.undoWindow)
     #expect(transport.sent.count == 1)
     #expect(try store.load().isEmpty)
+}
+
+@Test func anAnswerLeftByAnEarlierRunCanStillBeUndone() async throws {
+    let store = MemoryWaitingAnswerStore()
+    try store.save([draft()])
+    let transport = MockTransport { _, _ in (200, decision) }
+    let queue = AnswerQueue(
+        session: signedInSession(transport),
+        store: store,
+        sleep: { try await Task.sleep(for: $0) },
+        onOutcome: { _, _ in }
+    )
+    await queue.resume()
+    #expect(await queue.undo("q"))
+    #expect(try store.load().isEmpty)
+    #expect(transport.sent.isEmpty)
 }
 
 @Test func undoForgetsTheSavedAnswer() async throws {

@@ -37,8 +37,28 @@ final class AccountModel {
     private(set) var answers: AnswerQueue?
     /// Answers Claude drafted for this user to confirm (spec 8.6).
     private(set) var claudeDrafts: ClaudeDrafts?
+    /// An answer in its undo window, offered with Undo in the inbox whoever sent it (D-108).
+    struct UndoableAnswer {
+        let draft: AnswerDraft
+        let label: String
+    }
+
+    /// Answers still in their undo window, the latest last.
+    private(set) var undoable: [UndoableAnswer] = []
+
+    /// Offers Undo in the inbox for as long as the answer waits.
+    func holdForUndo(_ draft: AnswerDraft, label: String) {
+        undoable.removeAll { $0.draft.questionID == draft.questionID }
+        undoable.append(UndoableAnswer(draft: draft, label: label))
+        Task {
+            try? await Task.sleep(for: AnswerQueue.undoWindow)
+            undoable.removeAll { $0.draft == draft }
+        }
+    }
+
     /// Takes back an answer still in its undo window; true when it had not been sent.
     func undoAnswer(_ questionID: String) async -> Bool {
+        undoable.removeAll { $0.draft.questionID == questionID }
         guard await answers?.undo(questionID) == true else { return false }
         await updateUnansweredCount()
         return true
@@ -69,6 +89,8 @@ final class AccountModel {
     var notifyStranded: @MainActor ([Question]) -> Void = { _ in }
     /// Tells the user Claude is sending an answer, which they can undo for ten seconds (spec 8.6).
     var notifyClaudeAnswer: @MainActor (Question, String) -> Void = { _, _ in }
+    /// Tells the user an answer left from the last run is about to be sent, with Undo (D-108).
+    var notifyResumedAnswer: @MainActor (String, String) -> Void = { _, _ in }
     /// Posts a notification for each question that has just arrived.
     var notify: @MainActor ([Question]) -> Void = { _ in }
     /// Asks macOS to allow notifications, once there is a signed-in user to notify.
@@ -150,8 +172,15 @@ final class AccountModel {
         if answers == nil {
             let queue = makeAnswerQueue(for: me.userId)
             answers = queue
-            // Answers this user left waiting when the app last quit (spec 7.1).
-            await queue.resume()
+            // Answers this user left waiting when the app last quit (spec 7.1): the user may not
+            // have seen their undo window, so each gets a new one and a notification (D-108).
+            for draft in await queue.resume() {
+                let question = await store.questions().first { $0.id == draft.questionID }
+                let label = question.map { AnswerDraft.buttonLabel(card: $0.card, optionID: draft.optionID) }
+                    ?? String(localized: "Your answer")
+                holdForUndo(draft, label: label)
+                notifyResumedAnswer(draft.questionID, label)
+            }
         }
     }
 
@@ -264,6 +293,7 @@ final class AccountModel {
         claudeDrafts = nil
         deliveries = nil
         refusedAnswer = nil
+        undoable = []
         me = nil
         unansweredCount = 0
         arrivals = ArrivalTracker()

@@ -36,12 +36,17 @@ public actor AnswerQueue {
         self.onOutcome = onOutcome
     }
 
-    /// Sends what an earlier run left behind. Its undo window has passed, so it goes now.
-    public func resume() {
+    /// Takes up what an earlier run left behind with a new undo window, since the app may have
+    /// quit before the user could undo it (D-108). Returns the answers, for telling the user.
+    @discardableResult
+    public func resume() -> [AnswerDraft] {
+        var resumed: [AnswerDraft] = []
         for draft in (try? store.load()) ?? [] where unsent[draft.questionID] == nil {
             unsent[draft.questionID] = draft
-            startSending(draft)
+            waitOutUndoWindow(draft)
+            resumed.append(draft)
         }
+        return resumed
     }
 
     /// Sends the answer once the undo window has passed, unless it is undone first. False when it
@@ -52,13 +57,17 @@ public actor AnswerQueue {
         sends[draft.questionID]?.cancel()
         unsent[draft.questionID] = draft
         let saved = persist()
+        waitOutUndoWindow(draft)
+        return saved
+    }
+
+    private func waitOutUndoWindow(_ draft: AnswerDraft) {
         timers[draft.questionID] = Task {
             do { try await sleep(Self.undoWindow) } catch { return }
             // Once sending starts the answer can no longer be undone.
             guard timers.removeValue(forKey: draft.questionID) != nil else { return }
             startSending(draft)
         }
-        return saved
     }
 
     /// Takes the answer back if it has not been sent; true when it was still waiting.

@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         sideWindow.notify = { notifications.postSideWindow($0) }
         notifications.openSideWindow = { sideWindow.reveal() }
         account.notifyClaudeAnswer = { notifications.postClaudeAnswer($0, label: $1) }
+        account.notifyResumedAnswer = { notifications.postResumedAnswer(questionID: $0, label: $1) }
         let account = account
         notifications.undoAnswer = { id in
             guard await account.undoAnswer(id) else { return }

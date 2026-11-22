@@ -1599,6 +1599,16 @@
         }
       }
     },
+    "Sending an answer from before komado quit": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado の終了前に出した回答を送ります"
+          }
+        }
+      }
+    },
     "Sent%@": {
       "localizations": {
         "ja": {

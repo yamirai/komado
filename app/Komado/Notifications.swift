@@ -21,18 +21,27 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
 
     private nonisolated static let undoAction = "undo"
     private static let claudeAnswerCategory = "claudeAnswer"
-    /// Takes back an answer Claude is sending.
+    /// Takes back an answer waiting to be sent.
     var undoAnswer: (@MainActor (String) async -> Void)?
 
     /// An answer Claude is sending for the user, with Undo while it waits (spec 8.6).
     func postClaudeAnswer(_ question: Question, label: String) {
+        postWaitingAnswer(questionID: question.id, title: String(localized: "Claude is answering \(question.card.title)"), label: label)
+    }
+
+    /// An answer left waiting when the app last quit, sent after a new undo window (D-108).
+    func postResumedAnswer(questionID: String, label: String) {
+        postWaitingAnswer(questionID: questionID, title: String(localized: "Sending an answer from before komado quit"), label: label)
+    }
+
+    private func postWaitingAnswer(questionID: String, title: String, label: String) {
         let content = UNMutableNotificationContent()
-        content.title = String(localized: "Claude is answering \(question.card.title)")
+        content.title = title
         content.body = String(localized: "\(label). It is sent in \(AnswerQueue.undoWindow.components.seconds) seconds.")
         content.categoryIdentifier = Self.claudeAnswerCategory
         // Unique per answer, so taking an earlier one down never removes a newer one's Undo.
-        let id = "claude-answer-\(question.id)-\(UUID().uuidString)"
-        add(content, id: id, opening: question.id, in: .toYou)
+        let id = "claude-answer-\(questionID)-\(UUID().uuidString)"
+        add(content, id: id, opening: questionID, in: .toYou)
         Task {
             try? await Task.sleep(for: AnswerQueue.undoWindow)
             center.removeDeliveredNotifications(withIdentifiers: [id])
