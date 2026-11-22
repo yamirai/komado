@@ -236,7 +236,7 @@ Note: keep the label "Save"
 | How to connect | Behavior |
 |---|---|
 | QR code / invite link | Issue an invite token with an expiry. The two users connect as soon as the other side reads it |
-| Find by ID | A connection request reaches the other user, and they connect when it is accepted. Users can turn off being findable by ID |
+| Find by ID | A connection request reaches the other user, and they connect when it is accepted. Users can turn off being findable by ID: they are then left out of the search and cannot be sent a request by ID. That the ID is taken still shows when someone tries to choose it (D-102) |
 
 - The server rejects questions, answers and clarification requests to users who are not connected.
 - Either side can remove a connection or block. The server enforces blocks.
