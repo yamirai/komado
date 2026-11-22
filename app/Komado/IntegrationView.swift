@@ -2,7 +2,7 @@
 import KomadoCore
 import SwiftUI
 
-/// Shows exactly what connecting Claude Code writes, then writes it when the user agrees (D-075).
+/// Shows exactly what connecting Claude Code runs and writes, then does it when the user agrees (D-092).
 struct IntegrationView: View {
     let model: IntegrationModel
     /// The change waiting for the user to confirm it after seeing what is written.
@@ -14,18 +14,13 @@ struct IntegrationView: View {
             if model.isInstalled {
                 Label("Claude Code is connected.", systemImage: "checkmark.circle")
             } else {
-                Text("komado will make these changes. Your other settings keep their values; the file is reformatted.")
+                Text("komado will make these changes. Your other settings keep their values.")
                 if model.partsAreManaged {
                     Text("Your organization chose these parts.").foregroundStyle(.secondary)
                 }
-                if model.connectParts.contains(.hooks) {
-                    Text("Add this entry under the Stop and UserPromptSubmit hooks in \(model.settingsPath) (the current file is kept as settings.json.komado-backup):")
+                if model.connectParts.contains(.plugin) {
+                    Text("Install the komado plugin, which holds the komado skill, the MCP server and the hooks, with Claude Code's commands:")
                         .fixedSize(horizontal: false, vertical: true)
-                    ScrollView { Text(model.preview).font(.caption.monospaced()).textSelection(.enabled) }
-                        .frame(maxHeight: 120)
-                }
-                if model.connectParts.contains(.mcp) {
-                    Text("Register the MCP server:")
                     Text(model.command).font(.caption.monospaced()).textSelection(.enabled)
                 }
                 if !model.extraParts.isEmpty {
@@ -94,10 +89,8 @@ struct IntegrationView: View {
 
     static func detail(_ item: IntegrationItem) -> LocalizedStringKey {
         switch item {
-        case .mcp: "Lets Claude ask, check and cancel questions."
-        case .skill: "Tells Claude when and how to ask a person."
+        case .plugin: "Tells Claude when and how to ask a person, lets it ask and check questions, and hands answers to the session that asked."
         case .guidance: "Reminds Claude to use the komado skill for decisions."
-        case .hooks: "Hands answers to the session that asked."
         }
     }
 }

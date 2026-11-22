@@ -105,7 +105,8 @@
 | バックグラウンドのセッション | ターミナルを閉じても動き続け、`claude attach` で開く Claude Code セッション。 | `claude --bg` | - | - |
 | 確認画面 | Claude Code がツールの実行前に本人の許可を求める画面。 | - | - | - |
 | hooks | Claude Code の決まったタイミングで動く仕組みで、届いた回答をセッションに渡すのに使う。 | `Stop`、`UserPromptSubmit` | - | - |
-| komado スキル | Claude に、何を聞くべきか、どう聞くかを教える指示。 | `~/.claude/skills/komado/` | - | - |
+| komado プラグイン | アプリに同梱する Claude Code プラグインで、komado スキル・MCP サーバ・hooks を持ち、アプリの中のマーケットプレイスのフォルダから入れる。 | `komado@komado`、`ClaudeIntegration.plugin` | - | - |
+| komado スキル | Claude に、何を聞くべきか、どう聞くかを教える指示。 | `app/resources/ClaudePlugins/plugins/komado/skills/komado/` | - | - |
 | komado-mcp | アプリに同梱する、Claude Code とアプリをつなぐ stdio の MCP サーバ。 | `komado-mcp` | - | - |
 | loop.md | 小窓が `/loop` で繰り返す内容。 | `~/.komado/.claude/loop.md` | HEARTBEAT.md | - |
 | 目印 | アプリが書き込んだ範囲を示し、元に戻すのに使う印。 | `<!-- komado:begin -->` | - | - |

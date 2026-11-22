@@ -1,0 +1,7 @@
+{
+  "name": "komado",
+  "description": "Ask a person for a design or product decision through komado and receive the answer in the session",
+  "author": { "name": "komado" },
+  "homepage": "https://komado.dev",
+  "license": "Apache-2.0"
+}

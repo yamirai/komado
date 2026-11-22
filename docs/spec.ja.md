@@ -57,7 +57,7 @@ komado/
 │   ├── komado-mcp/       # stdio の MCP サーバ（アプリに同梱する実行ファイル）
 │   ├── komado-hook/      # hooks から呼ぶ実行ファイル
 │   ├── Vendor/GRDB/      # SQLCipher でビルドする GRDB。scripts/vendor-grdb.sh で更新する
-│   └── resources/        # スキル、CLAUDE.md の追記文、loop.md、settings.json の雛形
+│   └── resources/        # アプリに同梱する Claude Code プラグイン（スキル、MCP サーバ、hooks）
 ├── server/               # サーバ（TypeScript）
 │   ├── src/core/         # ルーティングと業務ロジック（Hono）
 │   ├── src/adapters/     # D1・PostgreSQL・SQLite、R2・S3 の差し替え層
@@ -395,12 +395,10 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 
 設定画面の「Claude Code 連携」で、次をそれぞれオン・オフできる。
 
-- MCP サーバの登録
-- komado スキルの導入
+- komado プラグイン（komado スキル、MCP サーバ、hooks）
 - CLAUDE.md への案内の追記
-- hooks の導入
 
-書き込む場所と中身を導入前に表示する。hooks は `~/.claude/settings.json` に書き、書く前の内容を `settings.json.komado-backup` に控える。元に戻せるよう、komado が書いたものを見分ける：CLAUDE.md の案内は目印で囲み、hooks は komado-hook を実行するもの、スキルは先頭の記述で komado と名乗るもの。小窓はこの画面ではなく、専用の窓から開く（8.5）。壊れていないかを定期的に点検し、問題があれば設定画面に表示する。起動時に `claude --version` で対応バージョンを確かめる。
+実行するコマンドと書き込む中身を導入前に表示する。プラグインは、アプリの中のマーケットプレイスのフォルダ（`Contents/Resources/ClaudePlugins`）に入っており、`claude plugin marketplace add --scope user <そのフォルダ>` と `claude plugin install --scope user komado@komado` で入れる。Claude Code はプラグインをそのフォルダから読むので、アプリを更新すればプラグインも更新される。オフにすると `claude plugin uninstall` と `claude plugin marketplace remove` を実行する。プラグインは CLAUDE.md に書き足せないので、案内は別に CLAUDE.md に書き、取り除けるよう目印で囲む。小窓はこの画面ではなく、専用の窓から開く（8.5）。壊れていないか（プラグインがない、オフになっている、別のアプリから入っている、hooks が動いていない、案内が古い komado のもの）を `claude plugin list --json` などで定期的に点検し、問題があれば設定画面に表示する。起動時に `claude --version` で対応バージョンを確かめる。
 
 ### 7.8 `~/.komado`
 
@@ -442,7 +440,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `komado_answer` | 回答者 | 回答を送る。既定は直接送信、`draft: true` で下書き |
 | `komado_reply` | 両方 | 聞き返しや補足を書く |
 
-- `komado-mcp` は stdio の MCP サーバ。登録は `claude mcp add --scope user komado -- <アプリ内の komado-mcp>`。
+- `komado-mcp` は stdio の MCP サーバ。komado プラグインがアプリの中から起動し（`${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/komado-mcp`）、Claude Code はツールを `mcp__plugin_komado_komado__<ツール>` と名付ける。
 - アプリとは権限 0600 の Unix ソケットで通信する。アプリが起動していなければ起動してからつなぐ。
 - アプリは、接続してきたプロセスが同梱の `komado-mcp` か hooks であることをコード署名で確かめる。
 - `CLAUDE_CODE_SESSION_ID` を `komado_ask` が質問に記録する。
@@ -471,7 +469,7 @@ wording = "@tanaka"
 
 ### 8.3 スキルと CLAUDE.md
 
-- スキル：`~/.claude/skills/komado/SKILL.md`
+- スキル：komado プラグイン（`app/resources/ClaudePlugins/plugins/komado`）の `skills/komado/SKILL.md`。Claude Code では `/komado:komado` と表示される
   - 聞くべきこと（画面の配置や文言、仕様の解釈、優先度）と、聞かなくてよいこと（実装方法）
   - 聞く前に `komado_search` で過去の決定を確認する
   - 質問の書き方（選択肢 2〜4、一行の利点と欠点と見本、推奨と理由、根拠）
@@ -485,7 +483,7 @@ wording = "@tanaka"
 <!-- komado:end -->
 ```
 
-- まとめて Claude Code プラグインとしても配布できるようにする。
+- スキル、MCP サーバ（8.1）、hooks（8.4）は、アプリに同梱した komado プラグインとしてまとめて配る（7.7）。プラグインは CLAUDE.md に書き足せないので、案内は別に書く。
 
 ### 8.4 回答を質問したセッションに届ける
 

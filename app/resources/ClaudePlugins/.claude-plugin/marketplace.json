@@ -1,0 +1,12 @@
+{
+  "name": "komado",
+  "description": "The Claude Code plugin bundled with the komado app",
+  "owner": { "name": "komado" },
+  "plugins": [
+    {
+      "name": "komado",
+      "source": "./plugins/komado",
+      "description": "Ask a person for a design or product decision through komado and receive the answer in the session"
+    }
+  ]
+}

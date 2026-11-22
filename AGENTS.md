@@ -20,6 +20,7 @@ commits are linked by IDs such as `T-012` and `D-003`.
 | `docs/decisions.md` | Decisions (`D-NNN`) | yes |
 | `docs/glossary.md` | Terms and their names in code | yes |
 | `docs/backlog.md` | Tasks (`T-NNN`) | no, maintainer-local |
+| `app/resources/ClaudePlugins/plugins/komado/skills/komado/SKILL.md` | The komado skill: content the app ships to Claude Code in its plugin (spec 8.3), not documentation for this repository | yes |
 
 - Keep operational documentation to the files in this table. At the repository root, the only Markdown
   files allowed are `README` (including translations such as `README.<lang>.md`), `AGENTS`, `CLAUDE`,

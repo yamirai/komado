@@ -139,7 +139,8 @@
 | Background session | A Claude Code session that keeps running after its terminal closes and is opened with `claude attach`. | `claude --bg` | - | - |
 | Confirmation screen | The screen where Claude Code asks for the user's permission before running a tool. | - | - | - |
 | Hooks | The Claude Code mechanism that runs at fixed points, used to pass received answers to a session. | `Stop`, `UserPromptSubmit` | - | - |
-| komado skill | Instructions that teach Claude what to ask and how. | `~/.claude/skills/komado/` | - | - |
+| komado plugin | The Claude Code plugin bundled with the app that holds the komado skill, the MCP server and the hooks, installed from the marketplace folder inside the app. | `komado@komado`, `ClaudeIntegration.plugin` | - | - |
+| komado skill | Instructions that teach Claude what to ask and how. | `app/resources/ClaudePlugins/plugins/komado/skills/komado/` | - | - |
 | komado-mcp | The stdio MCP server bundled with the app that connects Claude Code and the app. | `komado-mcp` | - | - |
 | loop.md | The instructions the side window repeats with `/loop`. | `~/.komado/.claude/loop.md` | HEARTBEAT.md | - |
 | Marker | The comment that marks the range the app wrote, used to undo it. | `<!-- komado:begin -->` | - | - |

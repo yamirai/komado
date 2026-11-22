@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// What an organization sets for komado with an MDM configuration profile (spec 7.4, D-083).
+/// What an organization sets for komado with an MDM configuration profile (spec 7.4, D-093).
 public struct ManagedSettings: Equatable, Sendable {
     public var server: URL?
     public var htmlNetwork: HTMLNetwork?

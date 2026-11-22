@@ -1,83 +1,111 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// Connecting Claude Code to komado in v0.1 (spec 7.7, 8.1, 8.4, D-023, D-075): the hooks go into
-/// ~/.claude/settings.json and the MCP server is registered with `claude mcp add`. What will be
-/// written is shown first; every other setting keeps its value.
+/// Connecting Claude Code to komado (spec 7.7, 8.1, 8.3, D-092): the skill, the MCP server and the
+/// hooks come as one plugin from the marketplace folder inside the app, installed with Claude
+/// Code's own commands. Claude Code reads a plugin from a local folder in place, so updating the
+/// app updates the plugin. The guidance in CLAUDE.md is written separately (ClaudeGuidance).
 public struct ClaudeIntegration: Sendable {
-    public static let hookEvents = ["Stop", "UserPromptSubmit"]
+    public static let marketplace = "komado"
+    public static let plugin = "komado@komado"
+    public static let listArguments = ["plugin", "list", "--json"]
 
     public let claudeDirectory: URL
-    public let hookPath: String
-    public let mcpPath: String
+    /// The marketplace folder inside the app, `Contents/Resources/ClaudePlugins`.
+    public let marketplacePath: String
 
-    public init(claudeDirectory: URL, hookPath: String, mcpPath: String) {
+    public init(claudeDirectory: URL, marketplacePath: String) {
         self.claudeDirectory = claudeDirectory
-        self.hookPath = hookPath
-        self.mcpPath = mcpPath
+        self.marketplacePath = marketplacePath
     }
 
     public struct Failure: Error, Equatable {
         public let message: String
     }
 
-    public var settingsFile: URL { claudeDirectory.appending(path: "settings.json") }
-    public var backupFile: URL { claudeDirectory.appending(path: "settings.json.komado-backup") }
+    /// The plugin's folder; its MCP server and hooks run the executables in `Contents/MacOS`.
+    public var pluginPath: String { marketplacePath + "/plugins/komado" }
 
-    /// The command that registers the MCP server (spec 8.1), as arguments to `claude`.
-    public var mcpArguments: [String] { ["mcp", "add", "--scope", "user", "komado", "--", mcpPath] }
-    /// Removing an earlier registration first lets a moved app register its new path.
-    var mcpRemoveArguments: [String] { ["mcp", "remove", "--scope", "user", "komado"] }
-
-    /// The entry added under each hook event; its command marks it as komado's (D-075).
-    public var hookEntry: JSONValue {
-        .object(["hooks": .array([.object(["type": .string("command"), "command": .string(Self.shellQuoted(hookPath))])])])
+    /// The commands that install the plugin, as arguments to `claude`.
+    public var installCommands: [[String]] {
+        [
+            ["plugin", "marketplace", "add", "--scope", "user", marketplacePath],
+            ["plugin", "install", "--scope", "user", Self.plugin],
+        ]
     }
 
-    /// The entry as the window shows it, encoded the way it is written.
-    public var hookEntryText: String {
-        (try? String(decoding: Self.encode(hookEntry), as: UTF8.self)) ?? ""
+    public var uninstallCommands: [[String]] {
+        [["plugin", "uninstall", "--scope", "user", Self.plugin], ["plugin", "marketplace", "remove", Self.marketplace]]
     }
 
-    /// The settings with komado's hook entries in place of any earlier ones.
-    public func installing(into current: Data?) throws -> Data {
-        var settings = try Self.object(current)
-        var hooks = try Self.hooks(in: settings)
-        for event in Self.hookEvents {
-            hooks[event] = .array(try Self.withoutKomado(hooks[event]) + [hookEntry])
+    /// Commands as the user would type them in a terminal, one per line.
+    public static func display(_ commands: [[String]]) -> String {
+        commands.map { (["claude"] + $0).map(quotedIfNeeded).joined(separator: " ") }.joined(separator: "\n")
+    }
+
+    private static func quotedIfNeeded(_ argument: String) -> String {
+        argument.contains(where: { $0 == " " || $0 == "'" || $0 == "\"" })
+            ? "'" + argument.replacingOccurrences(of: "'", with: "'\\''") + "'"
+            : argument
+    }
+
+    public enum PluginState: Equatable, Sendable {
+        case absent
+        case installed
+        /// Installed but turned off in Claude Code.
+        case disabled
+        /// Installed from another copy of the app, which may since have moved or gone.
+        case elsewhere
+    }
+
+    private struct ListedPlugin: Decodable {
+        let id: String
+        let enabled: Bool?
+        let readFromFolder: String?
+    }
+
+    /// The plugin's state in the output of `claude plugin list --json`; nil when it cannot be read.
+    public func pluginState(inList output: String) -> PluginState? {
+        // Anything Claude Code prints before the JSON array is not part of it.
+        guard let start = output.firstIndex(of: "["),
+            let listed = try? JSONDecoder().decode([ListedPlugin].self, from: Data(output[start...].utf8))
+        else { return nil }
+        guard let entry = listed.first(where: { $0.id == Self.plugin }) else { return .absent }
+        if let folder = entry.readFromFolder, Self.canonical(folder) != Self.canonical(pluginPath) { return .elsewhere }
+        return entry.enabled == false ? .disabled : .installed
+    }
+
+    private static func canonical(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
+    }
+
+    /// Installs the plugin from this copy of the app and checks that Claude Code lists it.
+    public func installPlugin(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws {
+        // A marketplace added from another copy of the app keeps its folder; it is added again from here.
+        _ = try? run(["plugin", "marketplace", "remove", Self.marketplace])
+        for arguments in installCommands {
+            let result = try run(arguments)
+            guard result.status == 0 else {
+                throw Failure(message: String(localized: "Claude Code did not install the komado plugin (\(result.output)). Run these in a terminal:\n\(Self.display(installCommands))"))
+            }
         }
-        settings["hooks"] = .object(hooks)
-        return try Self.encode(.object(settings))
-    }
-
-    /// The settings without komado's hook entries, for undoing the install.
-    public func removing(from current: Data?) throws -> Data {
-        var settings = try Self.object(current)
-        var hooks = try Self.hooks(in: settings)
-        for event in Self.hookEvents {
-            let others = try Self.withoutKomado(hooks[event])
-            hooks[event] = others.isEmpty ? nil : .array(others)
+        guard try listedState(run: run) == .installed else {
+            throw Failure(message: String(localized: "Claude Code does not list the komado plugin as installed. Run these in a terminal:\n\(Self.display(installCommands))"))
         }
-        settings["hooks"] = hooks.isEmpty ? nil : .object(hooks)
-        return try Self.encode(.object(settings))
     }
 
-    public func isInstalled(in current: Data?) -> Bool {
-        guard let settings = try? Self.object(current), let hooks = settings["hooks"]?.objectValue else { return false }
-        return Self.hookEvents.allSatisfy { hooks[$0]?.arrayValue?.contains(hookEntry) == true }
-    }
-
-    /// The file written, following a symbolic link so a link kept in a dotfiles repository stays.
-    var target: URL { settingsFile.resolvingSymlinksInPath() }
-
-    /// Writes the hooks. The file as it was before komado first touched it is kept as a backup.
-    public func writeSettings() throws {
-        let current = try Self.readExisting(target, shownAs: settingsFile)
-        let updated = try installing(into: current)
-        if let current, !FileManager.default.fileExists(atPath: backupFile.path) {
-            try Self.write(current, to: backupFile, mode: 0o600)
+    /// Removes the plugin and its marketplace; a part already gone, for example by hand, is what
+    /// the user asked for, so only the plugin still listed counts as a failure.
+    public func uninstallPlugin(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws {
+        let outputs = uninstallCommands.map { (try? run($0))?.output ?? "" }
+        guard try listedState(run: run) == .absent else {
+            throw Failure(message: String(localized: "Claude Code still lists the komado plugin (\(outputs.joined(separator: " ")))."))
         }
-        try Self.replace(target, with: updated, newMode: 0o600)
+    }
+
+    private func listedState(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws -> PluginState? {
+        let result = try run(Self.listArguments)
+        return result.status == 0 ? pluginState(inList: result.output) : nil
     }
 
     /// A file of the user's that komado edits, as it is now: nil when there is none. One that exists
@@ -91,27 +119,12 @@ public struct ClaudeIntegration: Sendable {
     }
 
     /// Writes a file of the user's in place. It keeps its permissions but never more open than 0644,
-    /// since settings.json can hold secrets such as API keys in "env"; a new file gets `newMode`.
+    /// so a file the user kept private stays private; a new file gets `newMode`.
     static func replace(_ url: URL, with data: Data, newMode: Int) throws {
         let files = FileManager.default
         try files.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         let existing = (try? files.attributesOfItem(atPath: url.path)[.posixPermissions] as? NSNumber)?.intValue
         try write(data, to: url, mode: (existing ?? newMode) & 0o644)
-    }
-
-    /// Registers the MCP server with Claude Code's own command, replacing an earlier registration.
-    public func registerMCP(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws {
-        _ = try? run(mcpRemoveArguments)
-        let result = try run(mcpArguments)
-        guard result.status == 0 else {
-            let command = (["claude"] + mcpArguments).joined(separator: " ")
-            throw Failure(message: String(localized: "claude mcp add did not finish (\(result.output)). Run it in a terminal: \(command)"))
-        }
-    }
-
-    public func install(run: (_ arguments: [String]) throws -> (status: Int32, output: String)) throws {
-        try writeSettings()
-        try registerMCP(run: run)
     }
 
     /// Where the user's login shell finds `claude` (spec 7.6), once `locateClaude` has run; an app
@@ -199,57 +212,5 @@ public struct ClaudeIntegration: Sendable {
             unlink(temporary.path)
             throw failed
         }
-    }
-
-    static func object(_ data: Data?) throws -> [String: JSONValue] {
-        guard let data, !data.isEmpty else { return [:] }
-        guard let fields = (try? JSONDecoder().decode(JSONValue.self, from: data))?.objectValue else {
-            throw Failure(message: String(localized: "settings.json is not a JSON object; fix it before connecting komado."))
-        }
-        return fields
-    }
-
-    /// The "hooks" object; a value of another shape is the user's to fix, never overwritten.
-    static func hooks(in settings: [String: JSONValue]) throws -> [String: JSONValue] {
-        guard let value = settings["hooks"] else { return [:] }
-        guard let hooks = value.objectValue else { throw unexpectedHooks }
-        return hooks
-    }
-
-    static let unexpectedHooks = Failure(message: String(localized: "The hooks in settings.json are not in the expected form; fix them before connecting komado."))
-
-    /// One event's entries without komado's commands; an entry left with no commands goes.
-    static func withoutKomado(_ value: JSONValue?) throws -> [JSONValue] {
-        guard let value else { return [] }
-        guard let entries = value.arrayValue else { throw unexpectedHooks }
-        return entries.compactMap { entry in
-            guard var fields = entry.objectValue, let hooks = fields["hooks"]?.arrayValue else { return entry }
-            let kept = hooks.filter { !isKomado(command: $0["command"]?.stringValue) }
-            if kept.count == hooks.count { return entry }
-            guard !kept.isEmpty else { return nil }
-            fields["hooks"] = .array(kept)
-            return .object(fields)
-        }
-    }
-
-    /// A command running an executable named komado-hook, wherever the app was.
-    static func isKomado(command: String?) -> Bool {
-        guard let command else { return false }
-        let path = command.hasPrefix("'") && command.hasSuffix("'") && command.count > 1
-            ? String(command.dropFirst().dropLast()).replacingOccurrences(of: "'\\''", with: "'")
-            : command
-        return URL(fileURLWithPath: path).lastPathComponent == "komado-hook"
-    }
-
-    /// Always quoted: Claude Code runs the command through a shell, and an app path can hold
-    /// any character.
-    static func shellQuoted(_ path: String) -> String {
-        "'" + path.replacingOccurrences(of: "'", with: "'\\''") + "'"
-    }
-
-    static func encode(_ value: JSONValue) throws -> Data {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
-        return try encoder.encode(value)
     }
 }

@@ -16,7 +16,12 @@ targets:
   Komado:
     type: application
     platform: macOS
-    sources: [Komado]
+    sources:
+      - Komado
+      # The Claude Code plugin, read in place from Contents/Resources/ClaudePlugins (D-092).
+      - path: resources/ClaudePlugins
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: Komado
         product: KomadoCore

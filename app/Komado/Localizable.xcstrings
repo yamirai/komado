@@ -199,16 +199,6 @@
         }
       }
     },
-    "Add this entry under the Stop and UserPromptSubmit hooks in %@ (the current file is kept as settings.json.komado-backup):": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ の Stop と UserPromptSubmit の hooks に、次の項目を足します（今のファイルは settings.json.komado-backup として残します）："
-          }
-        }
-      }
-    },
     "Added%@: %@": {
       "localizations": {
         "ja": {
@@ -529,12 +519,32 @@
         }
       }
     },
-    "Claude Code could not be run. Run this in a terminal: %@": {
+    "Claude Code could not be run. Run these in a terminal:\n%@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code を実行できませんでした。ターミナルで次を実行してください：%@"
+            "value": "Claude Code を実行できませんでした。ターミナルで次を実行してください：\n%@"
+          }
+        }
+      }
+    },
+    "Claude Code did not install the komado plugin (%@). Run these in a terminal:\n%@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code が komado プラグインを入れられませんでした（%1$@）。ターミナルで次を実行してください：\n%2$@"
+          }
+        }
+      }
+    },
+    "Claude Code does not list the komado plugin as installed. Run these in a terminal:\n%@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code の一覧に komado プラグインが入っていません。ターミナルで次を実行してください：\n%@"
           }
         }
       }
@@ -579,22 +589,22 @@
         }
       }
     },
+    "Claude Code still lists the komado plugin (%@).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code の一覧に komado プラグインが残っています（%@）。"
+          }
+        }
+      }
+    },
     "Claude Code uses komado's tools but does not run its hooks, so answers do not reach sessions by themselves. Check whether Claude Code's managed settings turn hooks off.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code は komado のツールを使っていますが hooks を実行していないため、回答がセッションに自動で届きません。Claude Code の管理設定が hooks を止めていないか確かめてください。"
-          }
-        }
-      }
-    },
-    "Claude Code was not found, so run this in a terminal: %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code が見つからなかったので、ターミナルで次を実行してください：%@"
           }
         }
       }
@@ -609,12 +619,12 @@
         }
       }
     },
-    "Claude Code was not found. Run this in a terminal: %@": {
+    "Claude Code was not found. Run these in a terminal:\n%@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code が見つかりません。ターミナルで次を実行してください：%@"
+            "value": "Claude Code が見つかりませんでした。ターミナルで次を実行してください：\n%@"
           }
         }
       }
@@ -1019,26 +1029,6 @@
         }
       }
     },
-    "Hands answers to the session that asked.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回答を、質問したセッションに渡します。"
-          }
-        }
-      }
-    },
-    "Hooks": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hooks"
-          }
-        }
-      }
-    },
     "ID": {
       "localizations": {
         "ja": {
@@ -1065,6 +1055,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "受信箱…"
+          }
+        }
+      }
+    },
+    "Install the komado plugin, which holds the komado skill, the MCP server and the hooks, with Claude Code's commands:": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado スキル、MCP サーバ、hooks が入った komado プラグインを、Claude Code のコマンドで入れます："
           }
         }
       }
@@ -1149,32 +1149,12 @@
         }
       }
     },
-    "Lets Claude ask, check and cancel questions.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude が質問を送り、確かめ、取り下げられるようにします。"
-          }
-        }
-      }
-    },
     "Links": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "リンク"
-          }
-        }
-      }
-    },
-    "MCP server": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP サーバ"
           }
         }
       }
@@ -1459,16 +1439,6 @@
         }
       }
     },
-    "Register the MCP server:": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "MCP サーバを登録します："
-          }
-        }
-      }
-    },
     "Reminds Claude to use the komado skill for decisions.": {
       "localizations": {
         "ja": {
@@ -1749,12 +1719,12 @@
         }
       }
     },
-    "Tells Claude when and how to ask a person.": {
+    "Tells Claude when and how to ask a person, lets it ask and check questions, and hands answers to the session that asked.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "いつ、どう人に尋ねるかを Claude に伝えます。"
+            "value": "いつ・どう人に聞くかを Claude に教え、質問の送信と確認をできるようにし、回答を質問したセッションに届けます。"
           }
         }
       }
@@ -1819,42 +1789,12 @@
         }
       }
     },
-    "The file is deleted.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ファイルを削除します。"
-          }
-        }
-      }
-    },
     "The files in ~/.komado could not be written.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "~/.komado のファイルを書き込めませんでした。"
-          }
-        }
-      }
-    },
-    "The hooks in settings.json are not in the expected form; fix them before connecting komado.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "settings.json の hooks が想定した形ではありません。直してから komado と連携してください。"
-          }
-        }
-      }
-    },
-    "The hooks run komado from another location. Turn the hooks off and on again.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "hooks が別の場所の komado を実行しています。hooks を一度外して、入れ直してください。"
           }
         }
       }
@@ -1875,6 +1815,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "招待が無効か、期限切れか、使用済みです。"
+          }
+        }
+      }
+    },
+    "The komado plugin is installed from another copy of komado. Turn the plugin off and on again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado プラグインが別の場所の komado から入っています。プラグインをオフにしてからオンにしてください。"
+          }
+        }
+      }
+    },
+    "The komado plugin is turned off in Claude Code. Turn it on with /plugin or turn it off and on again here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado プラグインが Claude Code でオフになっています。/plugin でオンにするか、ここでオフにしてからオンにしてください。"
           }
         }
       }
@@ -1915,6 +1875,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ページを開きませんでした"
+          }
+        }
+      }
+    },
+    "The plugin holds the komado skill, the MCP server and the hooks. Claude Code reads it from %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プラグインには komado スキル、MCP サーバ、hooks が入っています。Claude Code は %@ から読みます。"
           }
         }
       }
@@ -2579,26 +2549,6 @@
         }
       }
     },
-    "claude mcp add did not finish (%@). Run it in a terminal: %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude mcp add が完了しませんでした（%1$@）。ターミナルで次を実行してください：%2$@"
-          }
-        }
-      }
-    },
-    "claude mcp remove did not finish (%@).": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "claude mcp remove が完了しませんでした（%@）。"
-          }
-        }
-      }
-    },
     "https://komado.example.com": {
       "localizations": {
         "ja": {
@@ -2639,32 +2589,22 @@
         }
       }
     },
-    "komado skill": {
+    "komado plugin": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado のスキル"
+            "value": "komado プラグイン"
           }
         }
       }
     },
-    "komado will make these changes. Your other settings keep their values; the file is reformatted.": {
+    "komado will make these changes. Your other settings keep their values.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado は次の変更を行います。ほかの設定の値はそのままで、ファイルの書式は整え直されます。"
-          }
-        }
-      }
-    },
-    "komado's entries under Stop and UserPromptSubmit are taken out.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stop と UserPromptSubmit にある komado の項目を取り除きます。"
+            "value": "komado は次の変更をします。ほかの設定はそのまま残ります。"
           }
         }
       }
@@ -2703,16 +2643,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado.dev は無料の試用サービスです。投稿は 90 日以内に削除され、稼働の保証もありません。チームで使うときは自前のサーバを立て、「変更…」から接続してください。"
-          }
-        }
-      }
-    },
-    "settings.json is not a JSON object; fix it before connecting komado.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "settings.json が JSON のオブジェクトではありません。直してから komado と連携してください。"
           }
         }
       }
