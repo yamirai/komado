@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
+import HTTPTypes
 import KomadoCore
+import OpenAPIRuntime
 import Testing
 
 private let question = """
@@ -121,4 +123,44 @@ private func replyEvent(_ id: String, minute: Int) -> String {
     try await engine.syncNow()
     #expect(await store.connections().map(\.id) == ["con_01J0000000000000000000000"])
     #expect(paged.sent.filter { $0.operationID == listOperation }.count == 1)
+}
+
+/// Holds requests until `release()`, so a test can stop the engine in the middle of a round;
+/// after that every request goes through at once.
+private final class HeldTransport: ClientTransport, @unchecked Sendable {
+    let inner: MockTransport
+    let started = AsyncStream<Void>.makeStream()
+    private let released = AsyncStream<Void>.makeStream()
+    private let isReleased = Locked(false)
+
+    init(_ inner: MockTransport) { self.inner = inner }
+
+    func release() {
+        isReleased.value = true
+        released.continuation.yield()
+    }
+
+    func send(_ request: HTTPRequest, body: HTTPBody?, baseURL: URL, operationID: String) async throws -> (HTTPResponse, HTTPBody?) {
+        started.continuation.yield()
+        if !isReleased.value { for await _ in released.stream { break } }
+        return try await inner.send(request, body: body, baseURL: baseURL, operationID: operationID)
+    }
+}
+
+@Test func stopsARoundUnderWayBeforeItWrites() async throws {
+    let paged = MockTransport { op, _ in op == listOperation ? (200, #"{"connections":[\#(connection)]}"#) : (200, #"{"events":[],"cursor":"5","hasMore":false}"#) }
+    let held = HeldTransport(paged)
+    let store = MemoryLocalStore()
+    let session = KomadoSession(
+        serverURL: exampleServer, transport: held,
+        store: MemoryTokenStore(StoredTokens(accessToken: "a", refreshToken: "r", accessExpiresAt: .distantFuture))
+    )
+    let engine = SyncEngine(session: session, store: store, isForeground: { true })
+    let round = Task { try await engine.syncNow() }
+    for await _ in held.started.stream { break }
+    await engine.stop()
+    held.release()
+    _ = await round.result
+    #expect(await store.connections().isEmpty)
+    #expect(await store.cursor() == nil)
 }

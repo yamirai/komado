@@ -48,10 +48,13 @@ public actor SyncEngine {
             // /sync keeps events only for the retention period, so connections older than that come
             // from the list; the events that follow bring any change made after it (D-087).
             let list = try await client.connectionsList().ok.body.json
+            try Task.checkCancellation()
             await store.replaceConnections(list.connections)
         }
         while true {
             let page = try await client.v1Sync(query: .init(cursor: cursor)).ok.body.json
+            // Stopped while the page was on its way: what it holds belongs to whoever was signed in.
+            try Task.checkCancellation()
             try await store.apply(page.events, cursor: page.cursor)
             // A page that claims more without moving the cursor would repeat forever.
             guard page.hasMore, page.cursor != cursor else { break }
@@ -77,8 +80,11 @@ public actor SyncEngine {
         }
     }
 
-    public func stop() {
+    /// Stops the rounds, including one under way, and returns once nothing more will be written.
+    public func stop() async {
         loop?.cancel()
         loop = nil
+        round?.cancel()
+        _ = await round?.result
     }
 }
