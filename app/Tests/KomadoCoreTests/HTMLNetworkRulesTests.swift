@@ -57,3 +57,13 @@ private func rules(_ network: HTMLNetwork) throws -> [[String: [String: String]]
         #expect(list != nil)
     }
 }
+
+@Test func takesWebRTCAwayUnlessTheNetworkIsOpen() throws {
+    #expect(HTMLNetworkRules.blockingScript(.any) == nil)
+    for network in [HTMLNetwork.none, .allowlist(["cdn.example.com"])] {
+        let script = try #require(HTMLNetworkRules.blockingScript(network))
+        #expect(script.contains("\"RTCPeerConnection\""))
+        #expect(script.contains("\"webkitRTCPeerConnection\""))
+        #expect(script.contains("configurable: false"))
+    }
+}

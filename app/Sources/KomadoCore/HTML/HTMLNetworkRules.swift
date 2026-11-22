@@ -24,6 +24,25 @@ public enum HTMLNetworkRules {
         }
     }
 
+    /// A script run at document start in every frame, or nil when nothing is blocked. WebRTC sends
+    /// STUN and media over UDP, which neither the CSP nor the content rules govern, so it is taken
+    /// away from the page; it cannot be limited to the allowlisted domains either.
+    public static func blockingScript(_ network: HTMLNetwork) -> String? {
+        if network == .any { return nil }
+        let names = [
+            "RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCRtpSender",
+            "RTCRtpReceiver", "RTCRtpTransceiver", "RTCIceCandidate", "RTCSessionDescription",
+        ]
+        let list = names.map { "\"\($0)\"" }.joined(separator: ", ")
+        return """
+            (() => {
+              for (const name of [\(list)]) {
+                try { Object.defineProperty(window, name, { value: undefined, writable: false, configurable: false }); } catch (e) {}
+              }
+            })();
+            """
+    }
+
     /// WKContentRuleList JSON, or nil when nothing is blocked.
     public static func contentRules(_ network: HTMLNetwork) -> String? {
         if network == .any { return nil }

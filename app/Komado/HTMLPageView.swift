@@ -77,6 +77,12 @@ private struct WebPage: NSViewRepresentable {
         configuration.websiteDataStore = .nonPersistent()
         configuration.setURLSchemeHandler(context.coordinator, forURLScheme: HTMLPagePolicy.scheme)
         configuration.preferences.javaScriptCanOpenWindowsAutomatically = false
+        if let script = HTMLNetworkRules.blockingScript(network) {
+            // The third limit, for what is not a URL load: in every frame, before the page's own code.
+            configuration.userContentController.addUserScript(
+                WKUserScript(source: script, injectionTime: .atDocumentStart, forMainFrameOnly: false)
+            )
+        }
         let view = WKWebView(frame: .zero, configuration: configuration)
         view.navigationDelegate = context.coordinator
         view.uiDelegate = context.coordinator

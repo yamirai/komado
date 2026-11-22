@@ -373,7 +373,7 @@ Added to make the design document work:
 | `allowlist` | Allow only the listed domains |
 | `none` | Block everything |
 
-- The restriction is applied twice: serve the page through an app-specific URL scheme with a CSP header, and also block through WKWebView content rules.
+- The restriction is applied twice: serve the page through an app-specific URL scheme with a CSP header, and also block through WKWebView content rules. Under `allowlist` and `none`, WebRTC, which neither of them governs, is also taken away from the page in every frame before its own code runs.
 - MDM can set it too, and the stricter of MDM and the user's setting applies (v0.4).
 
 ### 7.5 Attached links
