@@ -45,20 +45,29 @@ final class AccountModel {
 
     /// Answers still in their undo window, the latest last.
     private(set) var undoable: [UndoableAnswer] = []
+    /// Ends each question's Undo; replaced when the question is answered again, so an earlier
+    /// window never takes down a later answer's Undo.
+    private var undoTimers: [String: Task<Void, Never>] = [:]
 
     /// Offers Undo in the inbox for as long as the answer waits.
     func holdForUndo(_ draft: AnswerDraft, label: String) {
-        undoable.removeAll { $0.draft.questionID == draft.questionID }
+        let questionID = draft.questionID
+        endUndo(questionID)
         undoable.append(UndoableAnswer(draft: draft, label: label))
-        Task {
-            try? await Task.sleep(for: AnswerQueue.undoWindow)
-            undoable.removeAll { $0.draft == draft }
+        undoTimers[questionID] = Task {
+            do { try await Task.sleep(for: AnswerQueue.undoWindow) } catch { return }
+            endUndo(questionID)
         }
+    }
+
+    private func endUndo(_ questionID: String) {
+        undoTimers.removeValue(forKey: questionID)?.cancel()
+        undoable.removeAll { $0.draft.questionID == questionID }
     }
 
     /// Takes back an answer still in its undo window; true when it had not been sent.
     func undoAnswer(_ questionID: String) async -> Bool {
-        undoable.removeAll { $0.draft.questionID == questionID }
+        endUndo(questionID)
         guard await answers?.undo(questionID) == true else { return false }
         await updateUnansweredCount()
         return true
@@ -187,6 +196,7 @@ final class AccountModel {
                 holdForUndo(draft, label: label)
                 notifyResumedAnswer(draft.questionID, label)
             }
+            if !resumed.isEmpty { await updateUnansweredCount() }
         }
     }
 
@@ -299,6 +309,8 @@ final class AccountModel {
         claudeDrafts = nil
         deliveries = nil
         refusedAnswer = nil
+        undoTimers.values.forEach { $0.cancel() }
+        undoTimers = [:]
         undoable = []
         me = nil
         unansweredCount = 0
