@@ -72,7 +72,9 @@ if (import.meta.main) {
     assetSigningKey: required(env, "ASSET_SIGNING_KEY"),
     limits: settings.limits,
     port: Number(env.PORT ?? 8787),
-    ...(env.PUBLIC_ORIGIN ? { publicOrigin: env.PUBLIC_ORIGIN } : {}),
+    // Required (D-104): without it, invite links and signed URLs would be built from the request's
+    // Host, which a client chooses and which behind a proxy is the internal address.
+    publicOrigin: required(env, "PUBLIC_ORIGIN"),
   });
   scheduleRetention({ db, storage, retentionDays: settings.retentionDays });
 }

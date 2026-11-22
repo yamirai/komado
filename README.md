@@ -65,7 +65,7 @@ To run an image built elsewhere instead of building, set `KOMADO_IMAGE` to it.
 | `OIDC_ISSUER` | Your provider's issuer URL. Defaults to Google |
 | `OIDC_CLIENT_ID` | The client ID from step 1 (required) |
 | `ASSET_SIGNING_KEY` | Signs the short-lived URLs for images and HTML (required) |
-| `PUBLIC_ORIGIN` | The HTTPS address the app uses, when the server runs behind a proxy |
+| `PUBLIC_ORIGIN` | The HTTPS address the app uses, such as `https://komado.example.com` (required) |
 | `DATABASE_URL` | PostgreSQL connection string. Without it, the server uses SQLite at `SQLITE_PATH` |
 | `SQLITE_PATH` | SQLite file. Defaults to `/data/komado.db` in the image |
 | `ASSET_DIR` | Where uploaded images and HTML are kept when `S3_BUCKET` is not set. Defaults to `/data/assets` in the image |

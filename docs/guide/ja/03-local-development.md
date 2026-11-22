@@ -48,6 +48,7 @@ brew install xcodegen   # アプリ用に 1 回だけ実行する
 ```sh
 export OIDC_CLIENT_ID=local-development          # 必須
 export ASSET_SIGNING_KEY=local-development-only  # 必須
+export PUBLIC_ORIGIN=http://127.0.0.1:8787       # 必須
 export SQLITE_PATH="$TMPDIR/komado-dev.db"       # データベースをリポジトリの外に置く
 export ASSET_DIR="$TMPDIR/komado-dev-assets"
 pnpm --dir server build && pnpm --dir server start

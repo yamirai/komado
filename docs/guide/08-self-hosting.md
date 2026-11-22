@@ -52,8 +52,8 @@ issuer (`OIDC_ISSUER`) and client ID (`OIDC_CLIENT_ID`).
 
 The app connects only over HTTPS, so put a reverse proxy with a certificate in front of port 8787
 and set `PUBLIC_ORIGIN` to its address. The server uses it for invite links and for the signed URLs
-of images and HTML; without it, it would use the request's origin, which behind a proxy is the
-internal one.
+of images and HTML, and does not start without it (D-104): the request's own origin would be the
+proxy's internal one, and a client could choose it.
 
 ### 3. Database
 

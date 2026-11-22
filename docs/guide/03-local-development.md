@@ -55,6 +55,7 @@ Notes:
 ```sh
 export OIDC_CLIENT_ID=local-development          # required
 export ASSET_SIGNING_KEY=local-development-only  # required
+export PUBLIC_ORIGIN=http://127.0.0.1:8787       # required
 export SQLITE_PATH="$TMPDIR/komado-dev.db"       # keep the database out of the repository
 export ASSET_DIR="$TMPDIR/komado-dev-assets"
 pnpm --dir server build && pnpm --dir server start
