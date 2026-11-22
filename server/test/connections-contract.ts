@@ -70,6 +70,30 @@ export function connectionsContract(openDb: OpenDb): void {
     expect(await reused.json()).toMatchObject({ code: "invite_not_found" });
   });
 
+  it("revokes every unused invite of the user and no one else's (D-107)", async () => {
+    h.setNow(start);
+    const inviter = await member(h, "inviter_r");
+    const other = await member(h, "other_r");
+    const reader = await member(h, "reader_r");
+    const create = async (token: string) =>
+      json<Invite>(await h.call("POST", "/v1/invites", { token }));
+    const [first, second, others] = [
+      await create(inviter.token),
+      await create(inviter.token),
+      await create(other.token),
+    ];
+
+    expect((await h.call("DELETE", "/v1/invites", { token: inviter.token })).status).toBe(204);
+    const read = (inviteToken: string) =>
+      h.call("POST", "/v1/connections", { token: reader.token, body: { inviteToken } });
+    for (const invite of [first, second]) {
+      const refused = await read(invite.token);
+      expect(refused.status).toBe(404);
+      expect(await refused.json()).toMatchObject({ code: "invite_not_found" });
+    }
+    expect((await read(others.token)).status).toBe(201);
+  });
+
   it("rejects an expired invite and one's own invite", async () => {
     h.setNow(start);
     const inviter = await member(h, "inviter_c");

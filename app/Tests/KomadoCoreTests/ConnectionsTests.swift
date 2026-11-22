@@ -45,6 +45,13 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
     #expect(body.contains("inv_abc"))
 }
 
+@Test func revokesTheUsersInvites() async throws {
+    let (connections, transport) = service(status: 204, json: "")
+    try await connections.revokeInvites()
+    #expect(transport.sent.map(\.operationID) == ["V1_revokeInvites"])
+    #expect(transport.sent.first?.request.method == .delete)
+}
+
 @Test func reportsTheServersRefusalsAsCases() async throws {
     let link = try #require(InviteLink("komado://invite?token=inv_x&server=https%3A%2F%2Fkomado.example.com"))
     let cases: [(Int, String, ConnectionsService.Failure, @Sendable (ConnectionsService) async throws -> Void)] = [
@@ -52,6 +59,7 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
         (404, "user_not_found", .userNotFound, { _ = try await $0.request(handle: "@nobody") }),
         (403, "blocked", .blocked, { _ = try await $0.request(handle: "@b_user") }),
         (409, "handle_required", .needsID, { _ = try await $0.createInvite() }),
+        (409, "handle_required", .needsID, { try await $0.revokeInvites() }),
         (409, "handle_required", .needsID, { _ = try await $0.request(handle: "@b_user") }),
         (422, "invalid_request", .rejected, { _ = try await $0.request(handle: "@B") }),
         (409, "not_pending", .notPending, { _ = try await $0.accept("con_1") }),

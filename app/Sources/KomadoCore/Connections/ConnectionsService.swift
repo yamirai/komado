@@ -37,6 +37,15 @@ public struct ConnectionsService: Sendable {
         }
     }
 
+    /// Turns off every unused invite of the user, such as a QR code shown to too many people (D-107).
+    public func revokeInvites() async throws {
+        switch try await client.v1RevokeInvites() {
+        case .noContent: return
+        case .conflict: throw Failure.needsID
+        default: throw Failure.rejected
+        }
+    }
+
     public func connect(with invite: InviteLink) async throws -> Connection {
         try await create(.init(value1: .init(inviteToken: invite.token)))
     }

@@ -18,6 +18,8 @@ final class ConnectionsModel {
     /// An invite read from a link, QR code or image, waiting for the user to confirm it.
     private(set) var pendingInvite: InviteLink?
     var message: String?
+    /// What an action did, when nothing else on screen shows it.
+    private(set) var notice: String?
 
     init(account: AccountModel) {
         self.account = account
@@ -47,6 +49,14 @@ final class ConnectionsModel {
             let invite = try await self.service.createInvite()
             self.invite = invite
             self.inviteImage = QRCode.image(for: invite.url.absoluteString)
+        }
+    }
+
+    func revokeInvites() async {
+        await run {
+            try await self.service.revokeInvites()
+            (self.invite, self.inviteImage) = (nil, nil)
+            self.notice = String(localized: "Your invites no longer work.")
         }
     }
 
@@ -94,6 +104,7 @@ final class ConnectionsModel {
 
     private func run(_ action: @escaping () async throws -> Void) async {
         message = nil
+        notice = nil
         do {
             try await action()
             await reload()

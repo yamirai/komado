@@ -2299,6 +2299,16 @@
         }
       }
     },
+    "Turn off all your invites": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分の招待をすべて無効にする"
+          }
+        }
+      }
+    },
     "Turn on": {
       "localizations": {
         "ja": {
@@ -2535,6 +2545,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "あなたの招待"
+          }
+        }
+      }
+    },
+    "Your invites no longer work.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待を無効にしました。"
           }
         }
       }

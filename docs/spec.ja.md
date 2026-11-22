@@ -262,6 +262,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 | `GET` | `/decisions?q=&limit=` | 過去の決定を探す（自分が当事者のものだけ。件名と作業名の部分一致。`limit` は 1〜100 で既定は 50） |
 | `POST` | `/assets` | 画像や HTML をアップロードするための署名付き URL を発行する |
 | `POST` | `/invites` | 招待トークンを発行する |
+| `DELETE` | `/invites` | 自分の未使用の招待トークンをすべて無効にする（D-107） |
 | `POST` | `/connections` | 招待トークンでつながる、または ID で申請する |
 | `POST` | `/connections/{id}/accept` | 申請を承認する |
 | `DELETE` | `/connections/{id}` | つながりを外す。ブロックもここで指定する |

@@ -548,6 +548,11 @@ namespace V1 {
   @post
   op createInvite(): (CreatedResponse & Body<Invite>) | ProblemResponse;
 
+  /** Deletes every unused invite the user created, so a shared QR code or link stops working (D-107). */
+  @route("/invites")
+  @delete
+  op revokeInvites(): NoContentResponse | ProblemResponse;
+
   @route("/connections")
   interface Connections {
     /**

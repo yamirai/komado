@@ -31,6 +31,9 @@ struct ConnectionsView: View {
             if let message = model.message {
                 Text(message).foregroundStyle(.red)
             }
+            if let notice = model.notice {
+                Text(notice).foregroundStyle(.secondary)
+            }
         }
         .padding(24)
         .frame(width: 480)
@@ -80,6 +83,8 @@ struct ConnectionsView: View {
             } else {
                 Button("Create an invite") { Task { await model.createInvite() } }
             }
+            // Also offered without an invite on screen: one made earlier may still be out there.
+            Button("Turn off all your invites") { Task { await model.revokeInvites() } }
         }
     }
 

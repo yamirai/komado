@@ -262,6 +262,7 @@ In the design document:
 | `GET` | `/decisions?q=&limit=` | Search past decisions (only those the user is a party to; partial match on title and thread name; `limit` from 1 to 100, 50 by default) |
 | `POST` | `/assets` | Issue a signed URL for uploading an image or HTML |
 | `POST` | `/invites` | Issue an invite token |
+| `DELETE` | `/invites` | Revoke every unused invite token of the user (D-107) |
 | `POST` | `/connections` | Connect with an invite token, or send a connection request by ID |
 | `POST` | `/connections/{id}/accept` | Accept a connection request |
 | `DELETE` | `/connections/{id}` | Remove a connection. Blocking is specified here too |
