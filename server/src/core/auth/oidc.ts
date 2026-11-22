@@ -33,8 +33,11 @@ export function createOidcVerifier(
 
   return async (idToken) => {
     if (!jwks) {
+      // jose bounds its JWKS requests to 5 seconds; discovery gets the same, so a stalled
+      // provider fails sign-in instead of holding the request open.
       const discovery = await fetchImpl(
         `${issuer.replace(/\/$/, "")}/.well-known/openid-configuration`,
+        { signal: AbortSignal.timeout(5000) },
       );
       if (!discovery.ok) throw new Error(`OIDC discovery failed: ${discovery.status}`);
       const { jwks_uri } = (await discovery.json()) as { jwks_uri: string };

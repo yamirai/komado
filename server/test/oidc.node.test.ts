@@ -83,3 +83,17 @@ it("lets only verified addresses in the allowed domains sign in when domains are
     subject: "user-1",
   });
 });
+
+it("gives up on a discovery request that never answers", async () => {
+  let signal: AbortSignal | undefined;
+  const stalled = ((_input: RequestInfo | URL, init?: RequestInit) => {
+    signal = init?.signal ?? undefined;
+    return new Promise<Response>((_resolve, reject) =>
+      signal?.addEventListener("abort", () => reject(signal?.reason)),
+    );
+  }) as typeof fetch;
+  const verify = createOidcVerifier({ issuer, clientId }, stalled);
+  const result = verify(await sign({}));
+  expect(signal).toBeInstanceOf(AbortSignal);
+  await expect(result).rejects.toThrow();
+}, 10_000);
