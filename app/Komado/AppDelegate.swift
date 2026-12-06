@@ -74,7 +74,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         bridge?.stop()
     }
 
-    /// Invite links (D-061) wait in the connections window for the user to confirm them.
+    /// Invite links (D-061) wait in the Connections tab of the Settings window for the user to confirm them.
     func application(_ application: NSApplication, open urls: [URL]) {
         for url in urls where url.scheme == "komado" {
             connections.review(inviteText: url.absoluteString)

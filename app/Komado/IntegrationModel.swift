@@ -2,8 +2,8 @@
 import Foundation
 import KomadoCore
 
-/// The Claude Code connection (spec 7.7, D-092): shown once after the first sign-in, and from the
-/// menu at any time.
+/// The Claude Code connection (spec 7.7, D-092): offered in the first-run window, and in the
+/// Claude Code tab of the Settings window at any time.
 @MainActor
 @Observable
 final class IntegrationModel {

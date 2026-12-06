@@ -11,16 +11,6 @@
         }
       }
     },
-    "%@ could not be written.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ に書き込めませんでした。"
-          }
-        }
-      }
-    },
     "%@ has already decided this question.": {
       "localizations": {
         "ja": {
