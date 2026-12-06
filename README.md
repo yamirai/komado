@@ -15,6 +15,21 @@ should never be able to send them without you seeing the call.
 komado.dev is a free sample service, which the app connects to at `https://app.komado.dev`: posts
 are deleted within 90 days, with no guarantee of availability. For a team, run your own server.
 
+## Building from source
+
+The developer guide starts at [docs/guide/README.md](docs/guide/README.md). In short, with Node.js,
+pnpm, Xcode and XcodeGen installed:
+
+```sh
+pnpm install                 # the server and the API contract
+pnpm --dir server test
+cd app && swift test         # the app's logic
+xcodegen generate            # then open Komado.xcodeproj in Xcode
+```
+
+[Local development](docs/guide/03-local-development.md) lists every command, and
+[Contributing](docs/guide/09-contributing.md) explains how changes are made and recorded.
+
 ## Running your own server
 
 The server is a Node.js container that keeps its data in PostgreSQL or SQLite. People sign in with
@@ -109,3 +124,11 @@ choose. For an organization that uses Claude Code with zero data retention:
 ## License
 
 Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+The app icon and the menu bar images were made by the komado project and are covered by the same
+license. The komado name and icon also identify this project: you may use them to refer to komado,
+but not to suggest that the project endorses something, or as the name or icon of a different
+product.
+
+komado is not affiliated with or endorsed by Anthropic. Claude and Claude Code are trademarks of
+Anthropic.

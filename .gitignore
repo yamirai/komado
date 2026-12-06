@@ -10,3 +10,5 @@ node_modules/
 /app/Komado.xcodeproj/
 /app/Komado/Info.plist
 /server/dist/
+.DS_Store
+.orca/
