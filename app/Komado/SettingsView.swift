@@ -61,7 +61,7 @@ private struct GeneralSettings: View {
             Section {
                 Toggle("Open komado at login", isOn: Binding(get: { opensAtLogin }, set: { setOpensAtLogin($0) }))
                 if let loginItemProblem {
-                    Text(loginItemProblem).font(.caption).foregroundStyle(.red)
+                    Text(loginItemProblem).font(.caption).foregroundStyle(Color.textError)
                 }
             }
             Section {
@@ -106,7 +106,7 @@ private struct AccountSettings: View {
                         }
                     }
                     if let error = account.profileError {
-                        Text(error).font(.caption).foregroundStyle(.red)
+                        Text(error).font(.caption).foregroundStyle(Color.textError)
                     }
                 }
                 Section {
@@ -163,7 +163,7 @@ private struct DeleteAccountSection: View {
             }
             .disabled(account.isDeletingAccount)
             if let message = account.errorMessage {
-                Text(message).foregroundStyle(.red)
+                Text(message).foregroundStyle(Color.textError)
             }
         } else {
             LabeledContent("Account") {
@@ -187,7 +187,7 @@ private struct AdvancedSettings: View {
         Form {
             if let problem = account.configProblem {
                 Section {
-                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Color.textWarning)
                 }
             }
             Section("Server") {
@@ -299,7 +299,7 @@ struct ServerSetting: View {
             Text("Your organization's komado server. Data from each server is kept apart.").font(.caption)
             TextField("https://komado.example.com", text: $address)
             if let message {
-                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Text(message).font(.caption).foregroundStyle(Color.textError).fixedSize(horizontal: false, vertical: true)
             }
             HStack {
                 Button("Use komado.dev") { Task { await save(KomadoConfig.defaultServer, check: false) } }

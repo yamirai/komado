@@ -17,13 +17,13 @@ struct OwnQuestionPanel: View {
         VStack(alignment: .leading, spacing: 8) {
             if QuestionHistory.hasInvalidRecipient(question) {
                 Label("Invalid recipient: their account was deleted. Resend the question to someone else.", systemImage: "person.crop.circle.badge.xmark")
-                    .foregroundStyle(.red)
+                    .foregroundStyle(Color.textError)
             } else if let me = model.myUserID {
                 // Looked at again every minute, so the notice appears when the four hours pass.
                 TimelineView(.periodic(from: .now, by: 60)) { context in
                     if NeglectedQuestions.isNeglected(question, me: me, now: context.date) {
                         Label("No answer for four hours. Change the recipient?", systemImage: "clock.badge.exclamationmark")
-                            .foregroundStyle(.orange)
+                            .foregroundStyle(Color.textWarning)
                     }
                 }
             }
@@ -66,7 +66,7 @@ struct OwnQuestionPanel: View {
                 )
             }
             if let message {
-                Text(message).foregroundStyle(.red)
+                Text(message).foregroundStyle(Color.textError)
             }
         }
         .padding(12)
@@ -112,8 +112,8 @@ struct StateBadge: View {
     let state: Components.Schemas.QuestionState
 
     var body: some View {
-        Text(label).font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(color.opacity(0.2)))
+        Text(label).font(.caption.bold()).foregroundStyle(tone.text).padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Capsule().fill(tone.fill))
     }
 
     private var label: String {
@@ -126,12 +126,12 @@ struct StateBadge: View {
         }
     }
 
-    private var color: Color {
+    /// Neutral, warning or success, told apart by the words as well (design: Badge).
+    private var tone: (text: Color, fill: Color) {
         switch state {
-        case .clarifying: .orange
-        case .decided, .delivered: .green
-        case .cancelled: .secondary
-        case .open: .blue
+        case .clarifying: (.textWarning, .bgWarningSubtle)
+        case .decided, .delivered: (.textSuccess, .bgSuccessSubtle)
+        case .open, .cancelled: (.secondary, .bgTertiary)
         }
     }
 }
@@ -139,7 +139,8 @@ struct StateBadge: View {
 /// Shown in place of the state for a question whose recipient's account is gone (spec 4).
 struct InvalidRecipientBadge: View {
     var body: some View {
-        Text("Invalid recipient").font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(Color.red.opacity(0.2)))
+        Text("Invalid recipient").font(.caption.bold()).foregroundStyle(Color.textError)
+            .padding(.horizontal, 6).padding(.vertical, 2)
+            .background(Capsule().fill(Color.bgErrorSubtle))
     }
 }

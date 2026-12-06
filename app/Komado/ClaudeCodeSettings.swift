@@ -23,7 +23,7 @@ struct ClaudeCodeSettings: View {
                 }
                 .disabled(integration.isChanging)
                 ForEach(integration.problems, id: \.self) { problem in
-                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                    Label(problem, systemImage: "exclamationmark.triangle").foregroundStyle(Color.textWarning)
                 }
                 if let message = integration.message {
                     Text(message).foregroundStyle(.secondary).textSelection(.enabled)

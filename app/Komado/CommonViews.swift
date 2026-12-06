@@ -17,9 +17,9 @@ extension Components.Schemas.Question {
 /// The mark of the option the asker's Claude recommends, the same on every card.
 struct RecommendedBadge: View {
     var body: some View {
-        Text("Recommended").font(.caption.bold())
+        Text("Recommended").font(.caption.bold()).foregroundStyle(Color.textBrand)
             .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(.quaternary))
+            .background(Capsule().fill(Color.bgBrandSubtle))
     }
 }
 
@@ -55,7 +55,7 @@ struct RefusalBanner: View {
     var body: some View {
         if let unsent = inbox.unsent {
             HStack {
-                Image(systemName: "exclamationmark.triangle")
+                Image(systemName: "exclamationmark.triangle").foregroundStyle(Color.textWarning)
                 Text(unsent.message).lineLimit(compact ? 2 : nil)
                 Spacer()
                 if !compact && unsent.canDecideAgain {
@@ -65,7 +65,7 @@ struct RefusalBanner: View {
             }
             .font(compact ? .callout : nil)
             .padding(compact ? 12 : 8)
-            .background(compact ? Color.clear : Color.orange.opacity(0.2))
+            .background(compact ? Color.clear : Color.bgWarningSubtle)
         }
     }
 }

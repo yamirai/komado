@@ -50,10 +50,10 @@ struct WelcomeView: View {
                 ServerSetting(server: account.serverURL)
             }
             if let problem = account.configProblem {
-                Text(problem).foregroundStyle(.orange)
+                Text(problem).foregroundStyle(Color.textWarning)
             }
             if account.step != .done, let message = account.errorMessage {
-                Text(message).foregroundStyle(.red)
+                Text(message).foregroundStyle(Color.textError)
             }
         }
         .padding(24)

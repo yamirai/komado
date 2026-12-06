@@ -116,11 +116,11 @@ private struct OptionCard: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .background(
             RoundedRectangle(cornerRadius: 8)
-                .fill(isChosen ? Color.accentColor.opacity(0.10) : hovering ? Color.primary.opacity(0.04) : Color.clear)
+                .fill(isChosen ? Color.bgBrandSubtle : hovering ? Color.bgTertiary : Color.clear)
         )
         .overlay(
             RoundedRectangle(cornerRadius: 8)
-                .strokeBorder(isChosen ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isChosen ? 2 : 1)
+                .strokeBorder(isChosen ? Color.borderBrand : Color.borderPrimary, lineWidth: isChosen ? 2 : 1)
         )
         .onHover { hovering = $0 }
     }

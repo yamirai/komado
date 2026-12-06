@@ -29,7 +29,7 @@ struct ConnectionsSettings: View {
                         .keyboardShortcut(.defaultAction)
                 }
                 .padding(10)
-                .background(RoundedRectangle(cornerRadius: 8).fill(.quaternary))
+                .background(RoundedRectangle(cornerRadius: 8).fill(Color.bgTertiary))
             }
             TextField("Search connections", text: $filter)
                 .textFieldStyle(.roundedBorder)
@@ -73,7 +73,7 @@ struct ConnectionsSettings: View {
                 Button("Turn off all your invites") { Task { await model.revokeInvites() } }
             }
             if adding == nil, let message = model.message {
-                Text(message).font(.caption).foregroundStyle(.red)
+                Text(message).font(.caption).foregroundStyle(Color.textError)
             }
             if let notice = model.notice {
                 Text(notice).font(.caption).foregroundStyle(.secondary)
@@ -134,7 +134,7 @@ struct ConnectionsSettings: View {
                 model.toggleFavorite(connection)
             } label: {
                 Image(systemName: isFavorite(connection) ? "star.fill" : "star")
-                    .foregroundStyle(isFavorite(connection) ? Color.yellow : Color.secondary)
+                    .foregroundStyle(isFavorite(connection) ? Color.primary : Color.secondary)
                     .frame(width: 22, height: 22)
                     .contentShape(Rectangle())
             }
@@ -177,7 +177,7 @@ private struct AddConnectionSheet: View {
             case .read: read
             }
             if let message = model.message {
-                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
+                Text(message).font(.caption).foregroundStyle(Color.textError).fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(20)

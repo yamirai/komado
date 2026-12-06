@@ -123,7 +123,7 @@ private struct MenuRowStyle: ButtonStyle {
         configuration.label
             .padding(.horizontal, 12)
             .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 6).fill(configuration.isPressed || hovering ? Color.primary.opacity(0.08) : .clear))
+            .background(RoundedRectangle(cornerRadius: 6).fill(configuration.isPressed || hovering ? Color.bgTertiary : .clear))
             .padding(.horizontal, 4)
             .onHover { hovering = $0 }
     }
@@ -138,7 +138,7 @@ private struct MenuToolStyle: ButtonStyle {
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
             .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 5).fill(configuration.isPressed || hovering ? Color.primary.opacity(0.1) : .clear))
+            .background(RoundedRectangle(cornerRadius: 5).fill(configuration.isPressed || hovering ? Color.bgTertiary : .clear))
             .onHover { hovering = $0 }
     }
 }
@@ -240,7 +240,7 @@ private struct MenuQuestion: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 6).fill(chosen ? Color.accentColor.opacity(0.12) : .clear))
+            .background(RoundedRectangle(cornerRadius: 6).fill(chosen ? Color.bgBrandSubtle : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

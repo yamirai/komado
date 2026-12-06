@@ -19,7 +19,7 @@ struct ReplyList: View {
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 6).fill(.quaternary))
+                .background(RoundedRectangle(cornerRadius: 6).fill(Color.bgTertiary))
             }
         }
         .task(id: "\(questionID)-\(model.syncRevision)") { replies = await model.replies(for: questionID) }
@@ -41,7 +41,7 @@ struct ReplyComposer: View {
         VStack(alignment: .leading, spacing: 6) {
             TextField(prompt, text: $text, axis: .vertical).lineLimit(1...4)
             HStack {
-                if let message { Text(message).foregroundStyle(.red).font(.caption) }
+                if let message { Text(message).foregroundStyle(Color.textError).font(.caption) }
                 Spacer()
                 Button(sendLabel) {
                     Task {
@@ -91,7 +91,7 @@ struct PersonPicker: View {
                 .buttonStyle(.plain)
                 .disabled(sending)
             }
-            if let message { Text(message).foregroundStyle(.red).font(.caption) }
+            if let message { Text(message).foregroundStyle(Color.textError).font(.caption) }
         }
         .padding()
         .frame(width: 280)

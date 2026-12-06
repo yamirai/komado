@@ -123,7 +123,7 @@ struct InboxView: View {
                 }
             }
             .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.accentColor.opacity(0.18) : .clear))
+            .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.bgBrandSubtle : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -242,7 +242,7 @@ struct QuestionRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 if question.card.urgency == .blocking {
-                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.textWarning)
                         .accessibilityLabel("Blocking")
                 }
                 Text(question.card.title).lineLimit(1)
@@ -284,7 +284,7 @@ private struct DecisionSummary: View {
         }
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(.green.opacity(0.12)))
+        .background(RoundedRectangle(cornerRadius: 8).fill(Color.bgTertiary))
     }
 }
 
@@ -297,12 +297,12 @@ private struct QuestionMeta: View {
     var body: some View {
         HStack(spacing: 8) {
             if question.card.urgency == .blocking {
-                Label("Blocking", systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                Label("Blocking", systemImage: "exclamationmark.circle.fill").foregroundStyle(Color.textWarning)
             }
             if question.card.kind == .task {
                 Text("Task request").font(.caption.bold())
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(.quaternary))
+                    .background(Capsule().fill(Color.bgTertiary))
             }
             Text(line).foregroundStyle(.secondary).textSelection(.enabled)
             Text(verbatim: "·").foregroundStyle(.secondary)
