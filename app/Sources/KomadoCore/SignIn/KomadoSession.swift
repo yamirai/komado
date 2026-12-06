@@ -37,7 +37,7 @@ public actor KomadoSession {
 
     /// A client whose requests carry a valid access token.
     public nonisolated var client: Client {
-        Client(serverURL: serverURL, transport: transport, middlewares: [Authorization(session: self)])
+        Client(serverURL: serverURL, configuration: .komado, transport: transport, middlewares: [Authorization(session: self)])
     }
 
     public var isSignedIn: Bool {
@@ -62,7 +62,7 @@ public actor KomadoSession {
         let refreshToken = ((try? tokens()) ?? nil)?.refreshToken
         try? signOut()
         guard let refreshToken else { return }
-        _ = try? await Client(serverURL: serverURL, transport: transport)
+        _ = try? await Client(serverURL: serverURL, configuration: .komado, transport: transport)
             .v1RevokeToken(body: .json(.init(refreshToken: refreshToken)))
     }
 
@@ -91,7 +91,7 @@ public actor KomadoSession {
     }
 
     private func exchange(_ body: Components.Schemas.TokenRequest) async throws -> StoredTokens {
-        switch try await Client(serverURL: serverURL, transport: transport).v1ExchangeToken(body: .json(body)) {
+        switch try await Client(serverURL: serverURL, configuration: .komado, transport: transport).v1ExchangeToken(body: .json(body)) {
         case .ok(let ok):
             let response = try ok.body.json
             let tokens = StoredTokens(

@@ -30,6 +30,18 @@ private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId
     #expect(paths == ["/v1/connections", "/v1/sync", "/v1/sync?cursor=5"])
 }
 
+@Test func readsDatesWithMillisecondsAsTheServerWritesThem() async throws {
+    func withMilliseconds(_ json: String) -> String { json.replacingOccurrences(of: ":00Z\"", with: ":00.885Z\"") }
+    let list = withMilliseconds(#"{"connections":[\#(connection)]}"#)
+    let page = withMilliseconds(#"{"events":[\#(question)],"cursor":"3","hasMore":false}"#)
+    let paged = MockTransport { op, _ in op == listOperation ? (200, list) : (200, page) }
+    let store = MemoryLocalStore()
+    try await SyncEngine(session: signedInSession(paged), store: store, isForeground: { true }).syncNow()
+    let created = try #require(await store.questions().first?.createdAt)
+    #expect(created.timeIntervalSince1970.truncatingRemainder(dividingBy: 1) > 0.88)
+    #expect(await store.connections().map(\.id) == ["con_01J0000000000000000000000"])
+}
+
 @Test func keepsQuestionsAndConnectionsUntilTheServerRemovesThem() async throws {
     let paged = MockTransport { op, _ in
         op == listOperation ? (200, noConnections) : (200, #"{"events":[\#(question),{"type":"connection_removed","at":"2026-11-21T00:00:02Z","connectionId":"con_01J0000000000000000000000"}],"cursor":"9","hasMore":false}"#)

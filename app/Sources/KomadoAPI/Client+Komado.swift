@@ -6,6 +6,6 @@ import OpenAPIURLSession
 extension Client {
     /// A client for the komado server at `serverURL`, over URLSession.
     public static func komado(serverURL: URL, middlewares: [any ClientMiddleware] = []) -> Client {
-        Client(serverURL: serverURL, transport: URLSessionTransport(), middlewares: middlewares)
+        Client(serverURL: serverURL, configuration: .komado, transport: URLSessionTransport(), middlewares: middlewares)
     }
 }
