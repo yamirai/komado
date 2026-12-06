@@ -3,8 +3,11 @@ Copyright 2026 yamirai
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
-The full license texts of the server packages below ship with the self-hosted
-server image in THIRD_PARTY_LICENSES.txt.
+The full license texts of the third-party software below ship with the app
+(Settings > Advanced > Licenses; generated into
+app/resources/licenses/ThirdPartyLicenses.txt by
+scripts/app-third-party-licenses.sh) and with the self-hosted server image (in
+THIRD_PARTY_LICENSES.txt).
 
 == In the Mac app (Komado.app, komado-mcp and komado-hook) ==
 

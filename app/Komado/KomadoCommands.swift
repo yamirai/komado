@@ -21,6 +21,9 @@ struct KomadoCommands: Commands {
     @FocusedValue(\.inbox) private var inbox
 
     var body: some Commands {
+        CommandGroup(replacing: .appInfo) {
+            Button("About komado") { AboutKomado.show() }
+        }
         // Every window has a single instance; there is nothing to make a new one of.
         CommandGroup(replacing: .newItem) {}
         CommandGroup(after: .appSettings) {
@@ -63,5 +66,27 @@ struct KomadoCommands: Commands {
             }
             .disabled(inbox == nil)
         }
+    }
+}
+
+/// The About panel carries NOTICE, and the full third-party license texts open from Settings: both
+/// ship in the app's resources, since the app redistributes the packages they name.
+enum AboutKomado {
+    static func show() {
+        let notice = Bundle.main.url(forResource: "NOTICE", withExtension: nil).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+        var options: [NSApplication.AboutPanelOptionKey: Any] = [:]
+        if let notice {
+            options[.credits] = NSAttributedString(
+                string: notice,
+                attributes: [.font: NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), .foregroundColor: NSColor.secondaryLabelColor]
+            )
+        }
+        NSApplication.shared.orderFrontStandardAboutPanel(options: options)
+        NSApplication.shared.activate()
+    }
+
+    static func openThirdPartyLicenses() {
+        guard let url = Bundle.main.url(forResource: "ThirdPartyLicenses", withExtension: "txt") else { return }
+        NSWorkspace.shared.open(url)
     }
 }

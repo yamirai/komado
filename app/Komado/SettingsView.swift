@@ -222,6 +222,9 @@ private struct AdvancedSettings: View {
                 LabeledContent("komado's folder") {
                     Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([KomadoHome().root]) }
                 }
+                LabeledContent("Licenses") {
+                    Button("Show Third-Party Licenses") { AboutKomado.openThirdPartyLicenses() }
+                }
             }
         }
         .formStyle(.grouped)

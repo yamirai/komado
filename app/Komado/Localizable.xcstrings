@@ -71,6 +71,16 @@
         }
       }
     },
+    "About komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado について"
+          }
+        }
+      }
+    },
     "Account": {
       "localizations": {
         "ja": {
@@ -991,6 +1001,16 @@
         }
       }
     },
+    "Licenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ライセンス"
+          }
+        }
+      }
+    },
     "Links": {
       "localizations": {
         "ja": {
@@ -1627,6 +1647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "設定…"
+          }
+        }
+      }
+    },
+    "Show Third-Party Licenses": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三者のライセンスを表示"
           }
         }
       }

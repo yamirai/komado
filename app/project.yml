@@ -22,6 +22,13 @@ targets:
       - path: resources/ClaudePlugins
         type: folder
         buildPhase: resources
+      # Shipped with the app it redistributes: the license, NOTICE and third-party license texts.
+      - path: ../LICENSE
+        buildPhase: resources
+      - path: ../NOTICE
+        buildPhase: resources
+      - path: resources/licenses/ThirdPartyLicenses.txt
+        buildPhase: resources
     dependencies:
       - package: Komado
         product: KomadoCore
