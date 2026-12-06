@@ -5,8 +5,8 @@ import KomadoAPI
 import KomadoCore
 
 /// The local cache in one whole-file SQLCipher database (spec 7.1, D-046, D-091). It holds one
-/// server's data for one user; opening it for anyone else empties it first. The columns besides
-/// `json` are there for ordering, searching and counting in SQL.
+/// server's data for one user; opening it for anyone else empties it first. Reads decode `json`;
+/// the columns beside it are written with each value but no query reads them.
 public final class SQLCipherLocalStore: LocalStore {
     private let queue: DatabaseQueue
     /// Whose data this is; nil until the database has been opened for a user.
