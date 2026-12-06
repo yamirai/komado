@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { type ServerType, serve } from "@hono/node-server";
 import { fileStorage } from "../adapters/fs-storage";
-import { s3Storage } from "../adapters/s3-storage";
 import { migrateToLatest } from "../adapters/migrate";
 import { createApp } from "../core/app";
 import { createOidcVerifier } from "../core/auth/oidc";
@@ -45,16 +44,7 @@ function scheduleRetention(deps: RetentionDeps): void {
 if (import.meta.main) {
   const env = process.env;
   const db = dbFromEnv(env);
-  // S3-compatible storage when a bucket is set, so several containers share the files (D-090).
-  const storage = env.S3_BUCKET
-    ? s3Storage({
-        endpoint: required(env, "S3_ENDPOINT"),
-        region: required(env, "S3_REGION"),
-        bucket: env.S3_BUCKET,
-        accessKeyId: required(env, "S3_ACCESS_KEY_ID"),
-        secretAccessKey: required(env, "S3_SECRET_ACCESS_KEY"),
-      })
-    : fileStorage(env.ASSET_DIR ?? "assets");
+  const storage = fileStorage(env.ASSET_DIR ?? "assets");
   const settings = settingsFromEnv(env);
   // OIDC_ISSUER defaults to Google.
   const oidc = {

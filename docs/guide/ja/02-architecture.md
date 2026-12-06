@@ -64,7 +64,7 @@ Xcode プロジェクトは [`app/project.yml`](../../../app/project.yml) から
 | 層 | 持つもの | コード |
 | --- | --- | --- |
 | `core` | ルート（Hono）、ドメインのロジック、認証、制限、保持。プラットフォームのコードは持たない | [`server/src/core`](../../../server/src/core) |
-| `adapters` | データベース（D1、SQLite、Kysely 経由の PostgreSQL）、ファイルの保存先（R2、ディスク、S3 互換）、マイグレーション | [`server/src/adapters`](../../../server/src/adapters) |
+| `adapters` | データベース（D1、SQLite、Kysely 経由の PostgreSQL）、ファイルの保存先（R2、ディスク）、マイグレーション | [`server/src/adapters`](../../../server/src/adapters) |
 | `entry` | Cloudflare Workers（komado.dev）用の `workers.ts` と、自前のサーバ用の `node.ts` | [`server/src/entry`](../../../server/src/entry) |
 
 ## 2 つのリポジトリ

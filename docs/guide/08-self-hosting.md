@@ -15,7 +15,7 @@ flowchart LR
   proxy["HTTPS reverse proxy<br/>PUBLIC_ORIGIN"]
   komado["komado container<br/>Node.js, port 8787"]
   pg[("PostgreSQL")]
-  data[("/data volume<br/>or S3 bucket")]
+  data[("/data volume")]
   idp["Your OIDC provider"]
   app -- HTTPS --> proxy --> komado
   komado --> pg
@@ -63,10 +63,8 @@ machine. Both are covered by the same contract tests (chapter 5).
 
 ### 4. File storage
 
-Images and one-pager HTML go to `/data/assets` by default. Set `S3_BUCKET` with `S3_ENDPOINT`,
-`S3_REGION`, `S3_ACCESS_KEY_ID` and `S3_SECRET_ACCESS_KEY` to keep them in an S3-compatible bucket
-instead, so several containers can share them. The server signs requests itself (AWS Signature
-Version 4) and uses path-style URLs, which most S3-compatible services accept (D-090).
+Images and one-pager HTML are kept as files under `ASSET_DIR` (`/data/assets` in the image), so a
+self-hosted server runs as one container (D-122).
 
 ### 5. How long data is kept
 

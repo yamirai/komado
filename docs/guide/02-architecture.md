@@ -75,7 +75,7 @@ One TypeScript code base runs on two platforms:
 | Layer | Holds | Code |
 | --- | --- | --- |
 | `core` | Routes (Hono), domain logic, auth, limits, retention; no platform code | [`server/src/core`](../../server/src/core) |
-| `adapters` | Databases (D1, SQLite, PostgreSQL through Kysely), file storage (R2, disk, S3-compatible), migrations | [`server/src/adapters`](../../server/src/adapters) |
+| `adapters` | Databases (D1, SQLite, PostgreSQL through Kysely), file storage (R2, disk), migrations | [`server/src/adapters`](../../server/src/adapters) |
 | `entry` | `workers.ts` for Cloudflare Workers (komado.dev) and `node.ts` for self-hosting | [`server/src/entry`](../../server/src/entry) |
 
 ## Two repositories

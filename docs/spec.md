@@ -60,7 +60,7 @@ komado/
 │   └── resources/        # The Claude Code plugin bundled with the app (skill, MCP server, hooks)
 ├── server/               # Server (TypeScript)
 │   ├── src/core/         # Routing and business logic (Hono)
-│   ├── src/adapters/     # Swappable layer for D1, PostgreSQL, SQLite, R2, S3
+│   ├── src/adapters/     # Swappable layer for D1, PostgreSQL, SQLite, R2, files
 │   ├── src/entry/        # workers.ts and node.ts
 │   ├── migrations/
 │   └── docker-compose.yml
@@ -211,7 +211,7 @@ Note: keep the label "Save"
 |---|---|---|
 | API | Cloudflare Workers | Node.js container (Cloud Run, Docker Compose and so on) |
 | Database | D1 (SQLite) | PostgreSQL or SQLite |
-| Images and HTML | R2 | S3-compatible storage when `S3_BUCKET` is set, otherwise files under `ASSET_DIR` (one container only) |
+| Images and HTML | R2 | Files under `ASSET_DIR` (one container) |
 | Sign-in | Google sign-in (OIDC) | OIDC configured by the organization |
 
 - On komado.dev, the site (landing page, terms, privacy policy, downloads) is served from `komado.dev` and the API from `app.komado.dev`.

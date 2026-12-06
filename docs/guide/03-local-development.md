@@ -63,8 +63,8 @@ curl http://127.0.0.1:8787/.well-known/komado
 ```
 
 The server applies its migrations at start and listens on port 8787 (`PORT`). Without
-`OIDC_ISSUER` it trusts Google's sign-in; without `DATABASE_URL` it uses SQLite; without
-`S3_BUCKET` it stores files on disk. Chapter 8 explains each setting.
+`OIDC_ISSUER` it trusts Google's sign-in; without `DATABASE_URL` it uses SQLite. It stores files
+on disk under `ASSET_DIR`. Chapter 8 explains each setting.
 
 ### Why the app cannot simply use `http://localhost`
 

@@ -14,7 +14,7 @@ flowchart TB
   d1[("D1")]
   r2[("R2")]
   sql[("SQLite または PostgreSQL")]
-  files[("ディスクまたは S3")]
+  files[("ディスク")]
   workers --> core
   node --> core
   workers -.-> d1
@@ -28,7 +28,7 @@ flowchart TB
 | | `workers.ts`（komado.dev） | `node.ts`（自前のサーバ） |
 | --- | --- | --- |
 | データベース | `kysely-d1` 経由の D1 | `DATABASE_URL` があれば PostgreSQL、なければ `SQLITE_PATH` の SQLite |
-| ファイル | R2 | `S3_BUCKET` があれば S3 互換のストレージ、なければ `ASSET_DIR` のディスク |
+| ファイル | R2 | `ASSET_DIR` のディスク |
 | マイグレーション | 配備時に `komado-ops` が適用する。D1 にはマイグレーションのロックがない | 起動時、待ち受ける前に適用する |
 | 毎日の保持期間の処理 | Workers の cron トリガーが `scheduled()` を呼ぶ | 起動時に 1 回、その後 24 時間ごと |
 

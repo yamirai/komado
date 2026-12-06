@@ -16,7 +16,7 @@ flowchart TB
   d1[("D1")]
   r2[("R2")]
   sql[("SQLite or PostgreSQL")]
-  files[("disk or S3")]
+  files[("disk")]
   workers --> core
   node --> core
   workers -.-> d1
@@ -32,7 +32,7 @@ and the public origin. Each entry builds those and hands them over.
 | | `workers.ts` (komado.dev) | `node.ts` (self-hosted) |
 | --- | --- | --- |
 | Database | D1 through `kysely-d1` | PostgreSQL when `DATABASE_URL` is set, otherwise SQLite at `SQLITE_PATH` |
-| Files | R2 | S3-compatible storage when `S3_BUCKET` is set, otherwise disk at `ASSET_DIR` |
+| Files | R2 | Disk at `ASSET_DIR` |
 | Migrations | Applied by `komado-ops` at deploy time; D1 has no migration lock | Applied at start, before listening |
 | Daily retention | The Workers cron trigger calls `scheduled()` | Once at start, then every 24 hours |
 

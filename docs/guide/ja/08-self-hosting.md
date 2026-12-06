@@ -12,7 +12,7 @@ flowchart LR
   proxy["HTTPS のリバースプロキシ<br/>PUBLIC_ORIGIN"]
   komado["komado コンテナ<br/>Node.js、ポート 8787"]
   pg[("PostgreSQL")]
-  data[("/data ボリューム<br/>または S3 バケット")]
+  data[("/data ボリューム")]
   idp["自組織の OIDC プロバイダ"]
   app -- HTTPS --> proxy --> komado
   komado --> pg
@@ -47,7 +47,7 @@ Compose では `DATABASE_URL` で PostgreSQL につなぐ。`DATABASE_URL` が�
 
 ### 4. ファイルの保存先
 
-画像とペライチの HTML は、既定で `/data/assets` に入る。代わりに S3 互換のバケットに置くには、`S3_BUCKET` と、`S3_ENDPOINT`、`S3_REGION`、`S3_ACCESS_KEY_ID`、`S3_SECRET_ACCESS_KEY` を設定する。複数のコンテナで共有できる。サーバは自分でリクエストに署名し（AWS Signature Version 4）、パス形式の URL を使う。S3 互換のサービスの多くが受け付ける形式である（D-090）。
+画像とペライチの HTML は、`ASSET_DIR`（イメージでは `/data/assets`）の下にファイルとして置く。そのため、自前のサーバはコンテナ 1 台で動かす（D-122）。
 
 ### 5. データを残す期間
 

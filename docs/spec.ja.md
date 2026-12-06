@@ -60,7 +60,7 @@ komado/
 │   └── resources/        # アプリに同梱する Claude Code プラグイン（スキル、MCP サーバ、hooks）
 ├── server/               # サーバ（TypeScript）
 │   ├── src/core/         # ルーティングと業務ロジック（Hono）
-│   ├── src/adapters/     # D1・PostgreSQL・SQLite、R2・S3 の差し替え層
+│   ├── src/adapters/     # D1・PostgreSQL・SQLite、R2・ファイルの差し替え層
 │   ├── src/entry/        # workers.ts と node.ts
 │   ├── migrations/
 │   └── docker-compose.yml
@@ -211,7 +211,7 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 |---|---|---|
 | API | Cloudflare Workers | Node.js のコンテナ（Cloud Run、Docker Compose など） |
 | データベース | D1（SQLite） | PostgreSQL、または SQLite |
-| 画像と HTML | R2 | `S3_BUCKET` を設定すれば S3 互換ストレージ、しなければ `ASSET_DIR` の下のファイル（コンテナ 1 台のとき） |
+| 画像と HTML | R2 | `ASSET_DIR` の下のファイル（コンテナ 1 台） |
 | ログイン | Google ログイン（OIDC） | 組織が設定した OIDC |
 
 - komado.dev では、サイト（LP、利用規約、プライバシーポリシー、ダウンロード）を `komado.dev` で、API を `app.komado.dev` で提供する。

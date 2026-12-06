@@ -55,7 +55,7 @@ pnpm --dir server build && pnpm --dir server start
 curl http://127.0.0.1:8787/.well-known/komado
 ```
 
-サーバは起動時にマイグレーションを適用し、8787 番ポート（`PORT`）で待ち受ける。`OIDC_ISSUER` がなければ Google のログインを信頼する。`DATABASE_URL` がなければ SQLite を使い、`S3_BUCKET` がなければファイルをディスクに置く。各設定は 8 章で説明する。
+サーバは起動時にマイグレーションを適用し、8787 番ポート（`PORT`）で待ち受ける。`OIDC_ISSUER` がなければ Google のログインを信頼する。`DATABASE_URL` がなければ SQLite を使う。ファイルは `ASSET_DIR` の下のディスクに置く。各設定は 8 章で説明する。
 
 ### アプリが `http://localhost` をそのまま使えない理由
 
