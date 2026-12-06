@@ -214,6 +214,10 @@ struct BridgeMethods {
             _ = try await account.send(answer).value
         } catch QuestionsService.Failure.refused(let refusal) {
             throw BridgeError(code: "refused", message: refusal.message)
+        } catch QuestionsService.Failure.gone {
+            throw BridgeError(code: "not_waiting", message: "\(id) is not waiting for the user's decision.")
+        } catch QuestionsService.Failure.failed {
+            throw BridgeError(code: "failed", message: "The answer to \(id) could not be sent. Nothing was recorded.")
         }
         return "Recorded \"\(label)\" on \(id)."
     }

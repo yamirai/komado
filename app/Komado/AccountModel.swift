@@ -37,29 +37,36 @@ final class AccountModel {
     private(set) var assets: AssetLoader
     /// Questions whose answer is on its way to the server; the inbox and the count leave them out.
     private(set) var sending: Set<String> = []
+    /// Changes at every sign-out, so an answer that comes back after it touches nothing of the
+    /// next sign-in.
+    private var signInGeneration = 0
 
     /// Sends the answer at once (D-116). The question leaves the lists from this call on and comes
-    /// back if the server does not take it; the task gives the decision or the reason.
+    /// back if the server does not take it; the task gives the decision or the reason. Callers
+    /// check `sending` first, so the same question is not sent twice.
     @discardableResult
     func send(_ answer: AnswerSubmission) -> Task<Decision, Error> {
         sending.insert(answer.questionID)
         unansweredCount = max(0, unansweredCount - 1)
+        let generation = signInGeneration
+        let store = store
         return Task {
             let decision: Decision
             do {
                 decision = try await QuestionsService(client: session.client).answer(answer)
             } catch {
-                await finishSending(answer.questionID)
+                await finishSending(answer.questionID, generation: generation)
                 throw error
             }
             // Kept now so the question does not come back while the sync is on its way.
             await store.remember(decision)
-            await finishSending(answer.questionID)
+            await finishSending(answer.questionID, generation: generation)
             return decision
         }
     }
 
-    private func finishSending(_ questionID: String) async {
+    private func finishSending(_ questionID: String, generation: Int) async {
+        guard generation == signInGeneration else { return }
         sending.remove(questionID)
         await updateUnansweredCount()
         try? await sync?.syncNow()
@@ -262,6 +269,7 @@ final class AccountModel {
         assets = AssetLoader(client: session.client)
         deliveries = nil
         sending = []
+        signInGeneration += 1
         me = nil
         unansweredCount = 0
         arrivals = ArrivalTracker()

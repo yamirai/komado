@@ -195,7 +195,7 @@ final class InboxModel {
 
     /// Sends the answer and opens the next question waiting (spec 7.2).
     func decide(_ open: OpenCard) async {
-        guard let answer = answer(for: open) else { return }
+        guard let answer = answer(for: open), !account.sending.contains(answer.questionID) else { return }
         unsent = nil
         let sending = account.send(answer)
         await showStored()

@@ -34,16 +34,12 @@ export function repliesFor(db: Kysely<Database>, viewerId: string) {
 }
 
 export function assetsFor(db: Kysely<Database>, viewerId: string) {
-  return db.selectFrom("assets as a").where("a.id", "in", (eb) =>
-    eb
-      .selectFrom("assets")
-      .select("id")
-      .where("owner_id", "=", viewerId)
-      .union(
-        eb
-          .selectFrom("assets")
-          .select("id")
-          .where("question_id", "in", partyQuestionIds(db, viewerId)),
-      ),
-  );
+  return db
+    .selectFrom("assets as a")
+    .where((eb) =>
+      eb.or([
+        eb("a.owner_id", "=", viewerId),
+        eb("a.question_id", "in", partyQuestionIds(db, viewerId)),
+      ]),
+    );
 }
