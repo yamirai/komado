@@ -19,13 +19,14 @@ final class InboxModel {
         var state: Components.Schemas.QuestionState? = nil
         /// For a past decision: who decided, when, and the note (spec 7.2).
         var decision: Decision? = nil
+        /// The question itself, for who asked whom and when; absent for a decision found only on the server.
+        var question: Question? = nil
     }
 
-    /// An option's HTML sample opened with "See the sample".
-    struct Sample: Identifiable {
-        let questionID: String
-        let option: Components.Schemas.QuestionOption
-        var id: String { "\(questionID)/\(option.id)" }
+    /// What the preview at the right shows: the explainer page or an option's HTML sample (spec 7.2).
+    enum Preview: Hashable {
+        case explainer
+        case sample(optionID: String)
     }
 
     private let account: AccountModel
@@ -35,11 +36,11 @@ final class InboxModel {
         didSet {
             guard selection != oldValue else { return }
             chosenOptionID = nil
-            sample = nil
             note = ""
             editedDraft = nil
             isAskingForClarification = false
             isForwarding = false
+            preview = openCard?.card.explainer != nil ? .explainer : nil
             showDraft()
         }
     }
@@ -53,7 +54,8 @@ final class InboxModel {
     var draftsRevision: Int { account.draftsChanged }
     /// The option chosen on the open card, which the decision bar sends.
     var chosenOptionID: String?
-    var sample: Sample?
+    /// Open only while there is a page to show; the asker's explainer opens with its question.
+    var preview: Preview?
     var note = ""
     /// The decision bar shows a clarification request in place of the decision while this is on.
     var isAskingForClarification = false
@@ -125,7 +127,8 @@ final class InboxModel {
                 decidedOptionID: nil,
                 answerableVersion: waitingForMe ? Int(question.version) : nil,
                 ownQuestion: question.asker.userId == account.me?.userId ? question : nil,
-                state: question.state
+                state: question.state,
+                question: question
             )
         }
         if let decision = decisionsByID[selection] ?? foundOnServer.first(where: { $0.id == selection }) {

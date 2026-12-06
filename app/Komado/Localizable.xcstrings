@@ -1089,6 +1089,16 @@
         }
       }
     },
+    "Explainer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "説明ページ"
+          }
+        }
+      }
+    },
     "Export My Data…": {
       "localizations": {
         "ja": {
@@ -1175,6 +1185,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "他の人に回す…"
+          }
+        }
+      }
+    },
+    "From %@ %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ %2$@ から"
           }
         }
       }
@@ -1689,6 +1709,26 @@
         }
       }
     },
+    "Page": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ページ"
+          }
+        }
+      }
+    },
+    "Preview": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "プレビュー"
+          }
+        }
+      }
+    },
     "Previous Question": {
       "localizations": {
         "ja": {
@@ -1905,6 +1945,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "宛先を変えて送り直す…"
+          }
+        }
+      }
+    },
+    "Sample %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見本 %@"
           }
         }
       }
@@ -2139,6 +2189,16 @@
         }
       }
     },
+    "Show or hide the explainer and the samples": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "説明ページと見本の表示を切り替えます"
+          }
+        }
+      }
+    },
     "Show the session": {
       "localizations": {
         "ja": {
@@ -2155,6 +2215,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "相手にこのコードを見せるか、リンクを送ってください。"
+          }
+        }
+      }
+    },
+    "Showing the sample": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見本を表示中"
           }
         }
       }
@@ -2269,12 +2339,32 @@
         }
       }
     },
+    "Supporting material": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "判断材料"
+          }
+        }
+      }
+    },
     "Synced %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "同期：%@"
+          }
+        }
+      }
+    },
+    "Task request": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業依頼"
           }
         }
       }
@@ -2825,6 +2915,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "このサーバは、この版の komado に対応していません。"
+          }
+        }
+      }
+    },
+    "To %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 宛て"
           }
         }
       }

@@ -4,49 +4,89 @@ import KomadoAPI
 import KomadoCore
 import SwiftUI
 
-/// Supporting material for the open card (spec 7.2, 7.5): the explainer HTML, or if there is none
-/// the evidence in numbered order, then the attached links.
-struct RightPanel: View {
-    let open: InboxModel.OpenCard?
+/// The preview at the right of the main window (spec 7.2): the asker's explainer page or an
+/// option's HTML sample, next to the card and its decision bar, so samples can be compared while
+/// deciding. Tabs switch between the pages the card has.
+struct PreviewPane: View {
+    let open: InboxModel.OpenCard
+    @Binding var preview: InboxModel.Preview?
     let assets: AssetLoader
     let network: HTMLNetwork
 
     var body: some View {
-        if let open, let explainer = open.card.explainer {
-            VStack(spacing: 0) {
-                LoadedHTML(page: HTMLPagePolicy.pageURL(question: open.questionID), asset: explainer, assets: assets, network: network)
-                links(open.card)
-            }
-            // Another question gets fresh views, so nothing loaded or pending for the last one shows.
-            .id(open.questionID)
-        } else if let open {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    ForEach(Array((open.card.evidence ?? []).enumerated()), id: \.offset) { index, item in
-                        EvidenceItem(number: index + 1, evidence: item, assets: assets)
+        VStack(spacing: 0) {
+            if pages.count > 1 {
+                Picker("Page", selection: $preview) {
+                    ForEach(pages, id: \.self) { page in
+                        Text(title(page)).tag(Optional(page))
                     }
-                    links(open.card)
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding()
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .padding(8)
             }
-            .id(open.questionID)
-        } else {
-            ContentUnavailableView("No question selected", systemImage: "doc.text")
+            if let preview, let asset = asset(for: preview) {
+                LoadedHTML(page: url(for: preview), asset: asset, assets: assets, network: network)
+                    // Another page gets a fresh view, so nothing loaded for the last one shows.
+                    .id(preview)
+            }
+        }
+        .inspectorColumnWidth(min: 320, ideal: 440)
+    }
+
+    /// The explainer first, then the samples in option order.
+    private var pages: [InboxModel.Preview] {
+        (open.card.explainer == nil ? [] : [.explainer])
+            + (open.card.options ?? []).filter { $0.html != nil }.map { .sample(optionID: $0.id) }
+    }
+
+    private func title(_ page: InboxModel.Preview) -> String {
+        switch page {
+        case .explainer: String(localized: "Explainer")
+        case .sample(let optionID): String(localized: "Sample \(optionID)")
         }
     }
 
-    @ViewBuilder
-    private func links(_ card: Components.Schemas.QuestionCard) -> some View {
-        if let links = card.links, !links.isEmpty {
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Links").font(.headline)
-                ForEach(Array(links.enumerated()), id: \.offset) { _, link in
-                    LinkCard(link: link)
+    private func asset(for page: InboxModel.Preview) -> Components.Schemas.AssetRef? {
+        switch page {
+        case .explainer: open.card.explainer
+        case .sample(let optionID): open.card.options?.first { $0.id == optionID }?.html
+        }
+    }
+
+    private func url(for page: InboxModel.Preview) -> URL {
+        switch page {
+        case .explainer: HTMLPagePolicy.pageURL(question: open.questionID)
+        case .sample(let optionID): HTMLPagePolicy.pageURL(question: open.questionID, option: optionID)
+        }
+    }
+}
+
+/// The evidence in numbered order and the attached links, under the card in the center (spec 7.2,
+/// 7.5).
+struct SupportingMaterial: View {
+    let card: Components.Schemas.QuestionCard
+    let assets: AssetLoader
+
+    var body: some View {
+        let evidence = card.evidence ?? []
+        let links = card.links ?? []
+        if !evidence.isEmpty || !links.isEmpty {
+            VStack(alignment: .leading, spacing: 16) {
+                if !evidence.isEmpty {
+                    Text("Supporting material").font(.headline)
+                    ForEach(Array(evidence.enumerated()), id: \.offset) { index, item in
+                        EvidenceItem(number: index + 1, evidence: item, assets: assets)
+                    }
+                }
+                if !links.isEmpty {
+                    Text("Links").font(.headline)
+                    ForEach(Array(links.enumerated()), id: \.offset) { _, link in
+                        LinkCard(link: link)
+                    }
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding()
         }
     }
 }
@@ -74,34 +114,6 @@ struct LoadedHTML: View {
     }
 }
 
-/// "See the sample" for an option's HTML sample.
-struct TrySample: View {
-    let sample: InboxModel.Sample
-    let assets: AssetLoader
-    let network: HTMLNetwork
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 0) {
-            if let html = sample.option.html {
-                LoadedHTML(
-                    page: HTMLPagePolicy.pageURL(question: sample.questionID, option: sample.option.id),
-                    asset: html,
-                    assets: assets,
-                    network: network
-                )
-            }
-            HStack {
-                Text(sample.option.label)
-                Spacer()
-                Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
-            }
-            .padding(8)
-        }
-        .frame(minWidth: 720, minHeight: 520)
-    }
-}
-
 private struct EvidenceItem: View {
     let number: Int
     let evidence: Components.Schemas.Evidence
@@ -114,7 +126,7 @@ private struct EvidenceItem: View {
             Text(evidence.body).textSelection(.enabled)
             switch image {
             case .success(let image):
-                Image(decorative: image, scale: 2).resizable().scaledToFit().accessibilityLabel(evidence.title)
+                Image(decorative: image, scale: 2).resizable().scaledToFit().frame(maxHeight: 320, alignment: .leading).accessibilityLabel(evidence.title)
             case .failure:
                 Text("The image could not be shown.").font(.caption).foregroundStyle(.secondary)
             case nil:

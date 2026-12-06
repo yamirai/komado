@@ -8,6 +8,8 @@ import SwiftUI
 struct QuestionCardView: View {
     let card: Components.Schemas.QuestionCard
     @Binding var chosenOptionID: String?
+    /// The option whose sample is in the preview, if any.
+    var previewingOptionID: String? = nil
     let tryOut: (Components.Schemas.QuestionOption) -> Void
     @FocusState private var focused: Bool
 
@@ -59,9 +61,10 @@ struct QuestionCardView: View {
                     letter: OptionKeys.letter(at: index),
                     number: index + 1,
                     isChosen: chosenOptionID == option.id,
+                    isPreviewing: previewingOptionID == option.id,
+                    choose: { chosenOptionID = option.id },
                     tryOut: { tryOut(option) }
                 )
-                .onTapGesture { chosenOptionID = option.id }
             }
         }
     }
@@ -72,37 +75,55 @@ private struct OptionCard: View {
     let letter: String
     let number: Int
     let isChosen: Bool
+    let isPreviewing: Bool
+    let choose: () -> Void
     let tryOut: () -> Void
+    @State private var hovering = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            HStack {
-                Text(letter).font(.headline)
-                Text(option.label).font(.headline)
-                Spacer()
-                Text("\(number)").font(.caption.monospaced()).foregroundStyle(.secondary)
-                    .accessibilityLabel("Key \(number)")
-            }
-            if option.recommended == true {
-                Label("Recommended", systemImage: "star.fill").font(.caption.bold()).foregroundStyle(.tint)
-                if let reason = option.recommendReason {
-                    Text(reason).font(.caption)
+            Button(action: choose) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(isChosen ? Color.accentColor : .secondary)
+                        Text(verbatim: "\(letter). \(option.label)").font(.headline)
+                        Spacer()
+                        Text(verbatim: "\(number)").font(.caption.monospaced()).foregroundStyle(.secondary)
+                            .accessibilityLabel("Key \(number)")
+                    }
+                    if option.recommended == true {
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Text("Recommended").font(.caption.bold())
+                                .padding(.horizontal, 6).padding(.vertical, 2)
+                                .background(Capsule().fill(.quaternary))
+                            if let reason = option.recommendReason {
+                                Text(reason).font(.caption)
+                            }
+                        }
+                    }
+                    Text(option.tradeoff).font(.callout).foregroundStyle(.secondary)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
             }
-            Text(option.tradeoff).font(.callout).foregroundStyle(.secondary)
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isChosen ? .isSelected : [])
             if option.html != nil {
-                Button("See the sample", action: tryOut)
+                Button(isPreviewing ? String(localized: "Showing the sample") : String(localized: "See the sample"), action: tryOut)
+                    .disabled(isPreviewing)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(.background))
+        .background(
+            RoundedRectangle(cornerRadius: 8)
+                .fill(isChosen ? Color.accentColor.opacity(0.10) : hovering ? Color.primary.opacity(0.04) : Color.clear)
+        )
         .overlay(
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(isChosen ? Color.accentColor : Color.secondary.opacity(0.3), lineWidth: isChosen ? 2 : 1)
         )
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+        .onHover { hovering = $0 }
     }
 }

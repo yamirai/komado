@@ -348,11 +348,11 @@ Added to make the design document work:
 | Area | Contents |
 |---|---|
 | Sidebar | "For you", "Sent", "Decision log". Each row shows the title, the asker, the time waiting, the thread name and the progress. Away at the top; the consult session's status and the time of the last sync at the bottom. The number of incoming connection requests |
-| Center | Prior decisions (collapsed) → title and summary → constraints → option cards. The decision bar at the bottom |
-| Right panel | The explainer HTML, or if there is none, evidence in numbered order. Attached links below. Closes when the window is narrow |
+| Center | Who asked whom, how long it has waited, the thread and its progress, "Blocking" and "Task request" → prior decisions (collapsed) → title and summary → constraints → option cards → supporting material in numbered order → attached links → clarification requests and supplements. The decision bar at the bottom |
+| Preview | Only while a page is open: the explainer HTML, which opens with its question, or an option's HTML sample. Tabs switch between the explainer and the samples; the toolbar's Preview button shows and hides it |
 
 - **For you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge, and questions with a draft get a "Claude's draft" badge. When empty: "Nothing for you to decide".
-- **Option cards**: laid out side by side at the same size. HTML samples get "See the sample". The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
+- **Option cards**: laid out side by side at the same size. HTML samples get "See the sample", which opens the sample in the preview next to the decision bar. The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
 - **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" and "Forward" are separate buttons. ⌘↩ decides: the question leaves "For you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
 - **Draft**: when opened, its content is already in the decision bar, with "Send as is", "Edit" and "Discard".
 - **Sent**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered to Claude) and allows "Supplement", "Resend to another recipient" and "Cancel".

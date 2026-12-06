@@ -8,7 +8,6 @@ import SwiftUI
 struct InboxView: View {
     @Bindable var model: InboxModel
     let sessions: SessionsModel
-    @State private var showsPanel = true
 
     var body: some View {
         NavigationSplitView {
@@ -17,18 +16,34 @@ struct InboxView: View {
             let open = model.openCard
             center(open)
                 .safeAreaInset(edge: .bottom, spacing: 0) { UndoBanner(model: model) }
-                .inspector(isPresented: $showsPanel) {
-                    RightPanel(open: open, assets: model.assets, network: model.htmlNetwork)
-                        .inspectorColumnWidth(min: 220, ideal: 300)
+                .inspector(isPresented: Binding(get: { model.preview != nil && open != nil }, set: { if !$0 { model.preview = nil } })) {
+                    if let open {
+                        PreviewPane(open: open, preview: $model.preview, assets: model.assets, network: model.htmlNetwork)
+                    }
+                }
+                .toolbar {
+                    ToolbarItem {
+                        Button {
+                            model.preview = model.preview == nil ? Self.firstPage(of: open) : nil
+                        } label: {
+                            Label("Preview", systemImage: "sidebar.right")
+                        }
+                        .help("Show or hide the explainer and the samples")
+                        .disabled(Self.firstPage(of: open) == nil)
+                    }
                 }
         }
         .task(id: model.listRevision) { await model.showStored() }
         .focusedSceneValue(\.inbox, model)
         .onChange(of: model.draftsRevision) { model.refreshDrafts() }
         .onChange(of: model.section) { model.selection = nil }
-        .sheet(item: $model.sample) { sample in
-            TrySample(sample: sample, assets: model.assets, network: model.htmlNetwork)
-        }
+    }
+
+    /// The page the preview opens on: the explainer, otherwise the first sample.
+    static func firstPage(of open: InboxModel.OpenCard?) -> InboxModel.Preview? {
+        guard let card = open?.card else { return nil }
+        if card.explainer != nil { return .explainer }
+        return card.options?.first { $0.html != nil }.map { .sample(optionID: $0.id) }
     }
 
     private var sidebar: some View {
@@ -96,15 +111,28 @@ struct InboxView: View {
                         DecisionSummary(decision: decision)
                             .padding([.horizontal, .top], 24)
                     }
+                    if let question = open.question {
+                        QuestionMeta(question: question, mine: open.ownQuestion != nil)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding([.horizontal, .top], 24)
+                    }
                     QuestionCardView(
                         card: open.card,
                         // A past decision shows the option that was chosen and cannot be changed.
-                        chosenOptionID: open.decidedOptionID == nil ? $model.chosenOptionID : .constant(open.decidedOptionID)
+                        chosenOptionID: open.decidedOptionID == nil ? $model.chosenOptionID : .constant(open.decidedOptionID),
+                        previewingOptionID: {
+                            if case .sample(let optionID) = model.preview { return optionID }
+                            return nil
+                        }()
                     ) { option in
-                        model.sample = InboxModel.Sample(questionID: open.questionID, option: option)
+                        model.preview = .sample(optionID: option.id)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(24)
+                    .padding(.horizontal, 24)
+                    .padding(.top, open.question == nil ? 24 : 8)
+                    .padding(.bottom, 24)
+                    SupportingMaterial(card: open.card, assets: model.assets)
+                        .padding([.horizontal, .bottom], 24)
                     // A new card is a new view, so it takes the number keys as soon as it opens.
                     .id(open.questionID)
                     if open.decidedOptionID == nil {
@@ -138,10 +166,13 @@ private struct QuestionRow: View {
                         .accessibilityLabel("Blocking")
                 }
                 Text(question.card.title).lineLimit(1)
+                if question.card.kind == .task {
+                    Text("Task request").font(.caption).foregroundStyle(.secondary)
+                }
                 if hasDraft {
                     Spacer()
-                    Text("Claude's draft").font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
-                        .background(Capsule().fill(Color.purple.opacity(0.2)))
+                    // Where it came from, not a state: a Claude mark rather than a state badge.
+                    Label("Claude's draft", systemImage: "sparkles").font(.caption).foregroundStyle(.purple)
                 }
                 if !showsAsker {
                     Spacer()
@@ -178,5 +209,35 @@ private struct DecisionSummary: View {
         .padding(10)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 8).fill(.green.opacity(0.12)))
+    }
+}
+
+/// Who asked whom, how long it has waited, its thread and how urgent it is (spec 7.2).
+private struct QuestionMeta: View {
+    let question: Question
+    let mine: Bool
+
+    var body: some View {
+        HStack(spacing: 8) {
+            if question.card.urgency == .blocking {
+                Label("Blocking", systemImage: "exclamationmark.circle.fill").foregroundStyle(.orange)
+            }
+            if question.card.kind == .task {
+                Text("Task request").font(.caption.bold())
+                    .padding(.horizontal, 6).padding(.vertical, 2)
+                    .background(Capsule().fill(.quaternary))
+            }
+            Text(line).foregroundStyle(.secondary).textSelection(.enabled)
+        }
+        .font(.callout)
+    }
+
+    private var line: String {
+        let person = mine
+            ? String(localized: "To \(question.recipient.map { "\($0.displayName) \($0.handle)" } ?? question.card.to)")
+            : String(localized: "From \(question.asker.displayName) \(question.asker.handle)")
+        let waiting = question.createdAt.formatted(.relative(presentation: .named))
+        let thread = [question.card.thread.title, question.card.thread.step].compactMap { $0 }.joined(separator: " ")
+        return [person, waiting, thread].joined(separator: " · ")
     }
 }

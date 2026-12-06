@@ -106,7 +106,8 @@ struct UndoBanner: View {
                 }
             }
             .padding(8)
-            .background(.yellow.opacity(0.2))
+            // A plain bar: an answer waiting to be sent is not a warning.
+            .background(.bar)
         }
     }
 }
