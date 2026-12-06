@@ -57,6 +57,7 @@ export async function runRetention(
   // Bounded deletes first, so they run even when a large backlog of posts stops the run early.
   await db.deleteFrom("sessions").where("refresh_expires_at", "<", iso).execute();
   await db.deleteFrom("invites").where("expires_at", "<", iso).execute();
+  await db.deleteFrom("request_counts").where("window_start", "<", isoBefore(now, DAY)).execute();
   if (retentionDays !== undefined) {
     const cutoff = isoBefore(now, retentionDays * DAY);
     await db

@@ -293,6 +293,7 @@ Added to make the design document work:
 | `assets` | References to images and HTML |
 | `sessions` | Sign-in sessions. Only SHA-256 hashes of the access and refresh tokens are kept |
 | `retired_handles` | IDs of deleted accounts, which can never be set again |
+| `request_counts` | Requests that leave no row of their own (decision searches), counted per user and hour for the send-rate limits |
 
 - **Who can read**: a question, its answers, clarification requests, decision and attachments can be read only by the question's parties (its asker and its recipient). Queries are built only through functions that take the signed-in user as an argument, and tests confirm that non-parties cannot read.
 - **Decision log**: stores the chosen option, the note, who decided, the time, the answer route (`via`) and the question card as of the decision. Who decided is recorded as the user the server verified.
@@ -304,13 +305,13 @@ Added to make the design document work:
 - Posts (questions, answers, images, HTML) are deleted at most 90 days after their last update. They may be deleted earlier.
 - No backups are taken.
 - Access logs are kept for 30 days. The server keeps no access log of its own; the platform's log retention (Workers logs, container output) is set to at most 30 days in komado-ops.
-- Deletion runs once a day. It also removes expired sessions and invites, uploads not attached to a question within 24 hours, and events older than the retention period.
+- Deletion runs once a day. It also removes expired sessions and invites, uploads not attached to a question within 24 hours, request counts older than a day, and events older than the retention period.
 - A self-hosted server sets its retention period with `RETENTION_DAYS`. Without it, the server keeps posts and events without limit and the daily run removes only expired sessions and invites and unattached uploads. komado.dev sets 90 days.
 - Data deleted on the server is also deleted from the app's cache at the next sync.
 
 ### 6.7 Abuse prevention
 
-- Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user, at most 50 uploads not yet attached to a question, and at most 200 MiB declared in 24 hours per user; invites 30 per hour per user.
+- Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user, at most 50 uploads not yet attached to a question, and at most 200 MiB declared in 24 hours per user; invites 30 per hour per user; decision searches 120 per hour per user.
 - Every JSON request body is limited to 1 MiB and refused before it is read (413 `too_large`), including on the token route before sign-in. File contents keep their own per-file limits. Free strings in request bodies have length limits, such as 8192 characters for an ID token and 2048 for a link URL.
 - Merge identical questions that arrive within 10 minutes into one.
 - Detect and reject secrets in known formats (API key prefixes, private keys and so on).

@@ -10,6 +10,7 @@ import { decisionsContract } from "../decisions-contract";
 import { deliveredContract } from "../delivered-contract";
 import {
   connectionRateContract,
+  searchRateContract,
   limitsContract,
   secretsContract,
   uploadQuotaContract,
@@ -48,6 +49,7 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("limits", () => limitsContract(openDb));
     describe("upload quota", () => uploadQuotaContract(openDb));
     describe("connection rate", () => connectionRateContract(openDb));
+    describe("search rate", () => searchRateContract(openDb));
     describe("secrets", () => secretsContract(openDb));
     describe("retention", () => retentionContract(openDb));
   });

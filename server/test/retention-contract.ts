@@ -136,6 +136,23 @@ export function retentionContract(openDb: OpenDb): void {
     expect(sessions).toEqual([]);
   });
 
+  it("removes search counts older than a day, without a retention period too", async () => {
+    h.setNow(start);
+    const searcher = await member(h, "counter_a");
+    await h.call("GET", "/v1/decisions?q=x", { token: searcher.token });
+    const counted = () =>
+      h.db
+        .selectFrom("request_counts")
+        .select("count")
+        .where("user_id", "=", searcher.userId)
+        .execute();
+    expect(await counted()).toHaveLength(1);
+    await runRetention({ db: h.db, storage: h.storage, retentionDays: undefined }, days(0.5));
+    expect(await counted()).toHaveLength(1);
+    await runRetention({ db: h.db, storage: h.storage, retentionDays: undefined }, days(2));
+    expect(await counted()).toEqual([]);
+  });
+
   it("keeps a session that is still valid and an upload younger than a day", async () => {
     h.setNow(start);
     const who = await member(h, "kept_t");

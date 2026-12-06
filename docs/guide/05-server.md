@@ -163,7 +163,8 @@ their account or by the retention run, and the other party gets a `question_dele
 ## Limits
 
 Rate limits are counted from stored rows, not from memory, so they hold across Workers isolates
-and Node.js restarts ([`limits.ts`](../../server/src/core/limits.ts)). A request over a limit gets
+and Node.js restarts; a decision search, which stores nothing of its own, adds to a per-hour count
+in `request_counts` ([`limits.ts`](../../server/src/core/limits.ts)). A request over a limit gets
 429 `rate_limited` with `retry-after`.
 
 | Limit | Default |
@@ -175,6 +176,7 @@ and Node.js restarts ([`limits.ts`](../../server/src/core/limits.ts)). A request
 | Uploads not yet attached to a question, per user | 50 |
 | Bytes of uploads declared in 24 hours, per user | 200 MiB |
 | Invites per hour | 30 |
+| Decision searches per hour | 120 |
 | Window for merging an identical card | 600 seconds |
 
 Each can be changed with a `LIMIT_…` environment variable (chapter 8).
@@ -182,7 +184,7 @@ Each can be changed with a `LIMIT_…` environment variable (chapter 8).
 ## The daily retention run
 
 `runRetention` ([`retention.ts`](../../server/src/core/retention.ts)) always deletes expired
-sessions and invites and uploads left unattached for a day. Only when `RETENTION_DAYS` is set does
+sessions and invites, uploads left unattached for a day and search counts older than a day. Only when `RETENTION_DAYS` is set does
 it also delete questions not updated for that many days (with their files), older events and
 empty threads (D-088). komado.dev sets 90 days; a self-hosted server keeps everything unless you
 set it. Work is done in batches, and what is left over continues the next day.

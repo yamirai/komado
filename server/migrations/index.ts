@@ -228,4 +228,23 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  "0007_request_counts": {
+    async up(db: Kysely<any>) {
+      // Requests that leave no row of their own, counted per user, kind and hour (D-123).
+      await db.schema
+        .createTable("request_counts")
+        .addColumn("user_id", "text", (c) => c.notNull().references("users.id").onDelete("cascade"))
+        .addColumn("kind", "text", (c) => c.notNull())
+        .addColumn("window_start", "text", (c) => c.notNull())
+        .addColumn("count", "integer", (c) => c.notNull())
+        .addPrimaryKeyConstraint("request_counts_pk", ["user_id", "kind", "window_start"])
+        .execute();
+      // The daily retention run deletes old windows.
+      await db.schema
+        .createIndex("request_counts_window")
+        .on("request_counts")
+        .column("window_start")
+        .execute();
+    },
+  },
 };

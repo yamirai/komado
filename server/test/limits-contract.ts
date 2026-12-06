@@ -126,6 +126,31 @@ export function connectionRateContract(openDb: OpenDb): void {
   });
 }
 
+/** Decision searches per hour, counted in request_counts (D-123). */
+export function searchRateContract(openDb: OpenDb): void {
+  const h = useHarness(openDb, { limits: { searchesPerHour: 2 } });
+
+  it("limits decision searches per hour and lets them through in the next hour", async () => {
+    h.setNow(later(10 * 60));
+    const searcher = await member(h, "searcher_s1");
+    const other = await member(h, "searcher_s2");
+    const search = (token: string) => h.call("GET", "/v1/decisions?q=x", { token });
+    expect((await search(searcher.token)).status).toBe(200);
+    expect((await search(searcher.token)).status).toBe(200);
+    const tooMany = await search(searcher.token);
+    expect(tooMany.status).toBe(429);
+    expect(await tooMany.json()).toMatchObject({ code: "rate_limited" });
+    expect(tooMany.headers.get("retry-after")).toBe("3000");
+    // Counted per user.
+    expect((await search(other.token)).status).toBe(200);
+
+    h.setNow(later(60 * 60));
+    const token = await h.signIn("searcher_s1");
+    expect((await search(token)).status).toBe(200);
+    h.setNow(start);
+  });
+}
+
 /** What one user keeps in storage: unattached uploads and bytes per day (D-100). */
 export function uploadQuotaContract(openDb: OpenDb): void {
   const h = useHarness(openDb, { limits: { unattachedUploads: 2, uploadBytesPerDay: 100 } });

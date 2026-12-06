@@ -111,6 +111,14 @@ export interface RetiredHandleTable {
   retired_at: string;
 }
 
+/** Requests that leave no row of their own, counted per user, kind and hour (D-123). */
+export interface RequestCountTable {
+  user_id: string;
+  kind: "search";
+  window_start: string;
+  count: number;
+}
+
 export interface Database {
   users: UserTable;
   connections: ConnectionTable;
@@ -123,4 +131,5 @@ export interface Database {
   assets: AssetTable;
   sessions: SessionTable;
   retired_handles: RetiredHandleTable;
+  request_counts: RequestCountTable;
 }

@@ -17,6 +17,8 @@ export const DEFAULT_LIMITS = {
   uploadsPerHour: 120,
   /** Invites one user may create in an hour (D-105). */
   invitesPerHour: 30,
+  /** Decision searches one user may run in an hour (D-123). */
+  searchesPerHour: 120,
   /** Uploads not yet attached to a question that one user may hold (D-100). */
   unattachedUploads: 50,
   /** Bytes one user may declare for uploads in 24 hours (D-100). */
@@ -150,4 +152,31 @@ export async function checkUploadQuota(
     .executeTakeFirstOrThrow();
   if (Number(totals.unattached ?? 0) >= limits.unattachedUploads) throw rateLimited(HOUR);
   if (Number(totals.bytes ?? 0) + size > limits.uploadBytesPerDay) throw rateLimited(24 * HOUR);
+}
+
+/**
+ * Counts a decision search and rejects it past the hourly limit (D-123). A search leaves no row,
+ * so each one adds to the user's count for the current hour, one upsert that holds across Workers
+ * isolates; a rejected search counts too.
+ */
+export async function countSearch(
+  db: Kysely<Database>,
+  limit: number,
+  userId: string,
+  now: Date,
+): Promise<void> {
+  const windowStart = new Date(Math.floor(now.getTime() / (HOUR * 1000)) * HOUR * 1000);
+  const { count } = await db
+    .insertInto("request_counts")
+    .values({ user_id: userId, kind: "search", window_start: windowStart.toISOString(), count: 1 })
+    .onConflict((oc) =>
+      oc
+        .columns(["user_id", "kind", "window_start"])
+        .doUpdateSet({ count: sql<number>`request_counts.count + 1` }),
+    )
+    .returning("count")
+    .executeTakeFirstOrThrow();
+  if (Number(count) > limit) {
+    throw rateLimited(Math.ceil((windowStart.getTime() + HOUR * 1000 - now.getTime()) / 1000));
+  }
 }
