@@ -110,9 +110,6 @@ server and distributing the komado plugin through Claude Code's managed settings
 
 - **Upgrades:** rebuild from a newer `server-vX.Y.Z` tag and restart; migrations run at start.
 - **Health:** `GET /.well-known/komado` answers without signing in.
-- **Metrics:** `pnpm --dir server metrics [since] [until]` prints the spec 10 metrics for a period as JSON, from the
-  database the Node.js server uses (`DATABASE_URL` or `SQLITE_PATH`)
-  ([`src/entry/metrics.ts`](../../server/src/entry/metrics.ts)).
 - **Logs:** the server keeps no access log of its own; errors go to the container's output.
 
 ## In one sentence

@@ -78,7 +78,6 @@ Compose では `DATABASE_URL` で PostgreSQL につなぐ。`DATABASE_URL` が�
 
 - **アップグレード：** 新しい `server-vX.Y.Z` のタグからビルドし直して再起動する。マイグレーションは起動時に走る。
 - **ヘルス：** `GET /.well-known/komado` は、ログインなしで応答する。
-- **メトリクス：** `pnpm --dir server metrics [since] [until]` は、期間の spec 10 のメトリクスを JSON で出す。Node.js サーバが使うデータベース（`DATABASE_URL` か `SQLITE_PATH`）から集計する（[`src/entry/metrics.ts`](../../../server/src/entry/metrics.ts)）。
 - **ログ：** サーバは自前のアクセスログを持たない。エラーはコンテナの出力に出る。
 
 ## 一言でいうと

@@ -515,18 +515,7 @@ Vulnerabilities are received through GitHub private vulnerability reporting, fix
 
 ---
 
-## 10. What to measure
-
-Aggregate from the server's data in a form that does not identify individuals. No AI is used.
-
-- Time from question to decision (per `urgency`)
-- Share of questions that got a clarification request
-- Share of decisions that reached the asking session
-- Share of questions that were resent or cancelled
-
----
-
-## 11. Stages and open items
+## 10. Stages and open items
 
 ### Stages
 
@@ -553,7 +542,7 @@ Aggregate from the server's data in a form that does not identify individuals. N
 
 ---
 
-## 12. Points filled in beyond the design document
+## 11. Points filled in beyond the design document
 
 These are points not in the design document that this spec fills in and settles.
 
