@@ -116,13 +116,19 @@ struct InboxView: View {
                 .font(.callout)
                 .padding(.horizontal, 12).padding(.vertical, 6)
             }
-            if model.showsSessions {
-                SessionList(model: sessions, selection: $sessionSelection)
-            } else {
-                list
+            // The list takes the rest of the column, so an empty one keeps the boxes at the top
+            // and its message in the middle of the list's own space.
+            Group {
+                if model.showsSessions {
+                    SessionList(model: sessions, selection: $sessionSelection)
+                } else {
+                    list
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             footer
         }
+        .frame(maxHeight: .infinity, alignment: .top)
         .navigationSplitViewColumnWidth(min: 260, ideal: 300)
     }
 
