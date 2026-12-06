@@ -3,10 +3,15 @@ import AuthenticationServices
 import KomadoCore
 import SwiftUI
 
-/// First run: agree to the terms, sign in with Google, then choose an ID and display name.
+/// The first-run window (D-111): agree to the terms, sign in, choose an ID and display name, then
+/// the optional steps, each of which also stays in the Settings window.
 struct WelcomeView: View {
     @Bindable var account: AccountModel
+    let integration: IntegrationModel
+    let settings: SettingsNavigator
     @Environment(\.webAuthenticationSession) private var webAuthentication
+    @Environment(\.openWindow) private var openWindow
+    @Environment(\.dismissWindow) private var dismissWindow
     @State private var handle = "@"
     @State private var displayName = ""
 
@@ -15,6 +20,8 @@ struct WelcomeView: View {
             switch account.step {
             case .terms:
                 Text("Welcome to komado").font(.title2)
+                Text("komado brings the decisions your teammates' Claude Code needs from you to one place, and hands your answers back to their sessions.")
+                    .fixedSize(horizontal: false, vertical: true)
                 Link("Read the terms of use", destination: URL(string: "https://komado.dev/terms")!)
                 Button("Agree and continue") { Task { await account.acceptTerms() } }
                     .keyboardShortcut(.defaultAction)
@@ -32,18 +39,16 @@ struct WelcomeView: View {
                 Button("Save") { Task { await account.setUp(handle: handle, displayName: displayName) } }
                     .keyboardShortcut(.defaultAction)
             case .done:
-                Text("You are signed in.").font(.title2)
-                if let me = account.me, let handle = me.handle {
-                    Text([me.displayName, handle].compactMap { $0 }.joined(separator: " "))
-                    Button("Sign out") { Task { await account.signOut() } }
-                    DeleteAccountSection(account: account, handle: handle)
-                }
+                ready
             case .unreachable:
                 Text("The komado server cannot be reached").font(.title2)
                 Button("Try again") { Task { await account.refreshStep() } }
                     .keyboardShortcut(.defaultAction)
             }
-            ServerNotice(server: account.serverURL)
+            if account.step != .done {
+                Divider()
+                ServerSetting(server: account.serverURL)
+            }
             if let problem = account.configProblem {
                 Text(problem).foregroundStyle(.orange)
             }
@@ -52,121 +57,58 @@ struct WelcomeView: View {
             }
         }
         .padding(24)
-        .frame(width: 420)
-    }
-}
-
-/// Deleting the account, behind typing the ID: it cannot be undone and the ID is never reissued.
-private struct DeleteAccountSection: View {
-    let account: AccountModel
-    let handle: String
-    @State private var confirming = false
-    @State private var typed = ""
-
-    var body: some View {
-        Divider()
-        if confirming {
-            Text("Deleting your account removes your connections and the questions you sent. Questions sent to you stay with their askers. \(handle) can never be used again.")
-                .fixedSize(horizontal: false, vertical: true)
-            TextField("Type \(handle) to confirm", text: $typed)
-            HStack {
-                Button("Cancel") { confirming = false; typed = "" }
-                Button("Delete account", role: .destructive) {
-                    Task { await account.deleteAccount() }
-                }
-                .disabled(!AccountDeletion.confirms(typed, handle: handle) || account.isDeletingAccount)
-                if account.isDeletingAccount { ProgressView().controlSize(.small) }
-            }
-            .disabled(account.isDeletingAccount)
-            if let message = account.errorMessage {
-                Text(message).foregroundStyle(.red)
-            }
-        } else {
-            Button("Delete account…", role: .destructive) { confirming = true }
-        }
-    }
-}
-
-/// Which server the app talks to, and for komado.dev that it is a sample (spec 7.8). Another
-/// server can be chosen here; komado connects to it when it is opened again (D-082).
-private struct ServerNotice: View {
-    let server: URL
-    @State private var changing = false
-    @State private var address = "https://"
-    @State private var checking = false
-    @State private var message: String?
-
-    var body: some View {
-        Divider()
-        HStack {
-            Text("Server: \(server.host() ?? server.absoluteString)").font(.caption)
-            // A server set by the organization's profile is not the user's to change (D-093).
-            if ManagedSettings.current.server == nil {
-                Button("Change…") { changing = true }.buttonStyle(.link).font(.caption)
-            }
-        }
-        .sheet(isPresented: $changing) { changeSheet }
-        if KomadoConfig.isSampleServer(server) {
-            Text("komado.dev is a free sample service. Posts are deleted within 90 days, with no guarantee of availability. For your team, run your own server and connect to it with Change….")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        if let message {
-            Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private var changeSheet: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Change server").font(.headline)
-            Text("Your organization's komado server. Data from each server is kept apart.").font(.caption)
-            TextField("https://komado.example.com", text: $address)
-            if let message {
-                Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-            }
-            HStack {
-                Button("Use komado.dev") { Task { await save(KomadoConfig.defaultServer, check: false) } }
-                    .disabled(checking)
-                Spacer()
-                Button("Cancel") { changing = false }.keyboardShortcut(.cancelAction)
-                Button("Check and save") {
-                    guard let url = URL(string: address.trimmingCharacters(in: .whitespaces)) else {
-                        message = ServerDiscovery.describe(.notHTTPS)
-                        return
-                    }
-                    Task { await save(url, check: true) }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(checking)
-            }
-        }
-        .padding(20)
         .frame(width: 440)
     }
 
-    /// Checks the server is a komado server this app can use, then writes it to config.toml.
-    private func save(_ url: URL, check: Bool) async {
-        checking = true
-        defer { checking = false }
-        message = nil
-        if check {
-            do {
-                _ = try await ServerDiscovery.fetch(server: url)
-            } catch let failure as ServerDiscovery.Failure {
-                message = ServerDiscovery.describe(failure)
-                return
-            } catch {
-                message = ServerDiscovery.describe(.unreachable)
-                return
+    /// The optional steps; each opens the tab of the Settings window where it also lives.
+    private var ready: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("komado is ready").font(.title2)
+            if let me = account.me {
+                Text("Signed in as \([me.displayName, me.handle].compactMap { $0 }.joined(separator: " ")).")
+                    .foregroundStyle(.secondary)
+            }
+            step(
+                done: integration.isInstalled,
+                title: "Connect Claude Code",
+                detail: "Lets Claude ask you and your teammates, and hands answers back to the session that asked.",
+                action: "Set Up…"
+            ) { settings.open(.claudeCode) }
+            step(
+                done: false,
+                title: "Connect with someone",
+                detail: "Questions go only between people who are connected. Send an invite or a request by ID.",
+                action: "Add…"
+            ) { settings.open(.connections) }
+            step(
+                done: false,
+                title: "Open the consult session",
+                detail: "A Claude Code session that watches the questions for you and helps you decide.",
+                action: "Open…"
+            ) { settings.open(.claudeCode) }
+            HStack {
+                Spacer()
+                Button("Open komado") {
+                    openWindow(id: "inbox")
+                    dismissWindow(id: "welcome")
+                }
+                .keyboardShortcut(.defaultAction)
             }
         }
-        do {
-            try KomadoHome().setServer(url)
-            changing = false
-            message = String(localized: "Saved. Quit and reopen komado to connect to \(url.host() ?? url.absoluteString).")
-        } catch {
-            message = String(localized: "~/.komado/config.toml could not be written.")
+        .onAppear { integration.markOffered() }
+    }
+
+    private func step(done: Bool, title: LocalizedStringKey, detail: LocalizedStringKey, action: LocalizedStringKey, perform: @escaping () -> Void) -> some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                .foregroundStyle(done ? Color.accentColor : .secondary)
+                .accessibilityLabel(done ? "Done" : "Not done")
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.headline)
+                Text(detail).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if !done { Button(action, action: perform) }
         }
     }
 }

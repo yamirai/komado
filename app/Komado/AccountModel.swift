@@ -19,6 +19,8 @@ final class AccountModel {
     /// What one-pager HTML may reach on the network (spec 7.4).
     let htmlNetwork: HTMLNetwork
     private(set) var step: Step = .terms
+    /// Changes whenever someone has to agree, sign in or choose an ID, so the first-run window opens.
+    private(set) var onboardingRequest = 0
     var errorMessage: String?
     let session: KomadoSession
     /// What the app knows from the server: the encrypted cache.db once someone is signed in with an
@@ -135,8 +137,8 @@ final class AccountModel {
     }
 
     func refreshStep() async {
-        if !consent.isAccepted { step = .terms; return }
-        guard await session.isSignedIn else { step = .signIn; return }
+        if !consent.isAccepted { askToOnboard(.terms); return }
+        guard await session.isSignedIn else { askToOnboard(.signIn); return }
         // Opening the cache and asking /me overlap; the cache is needed whichever way /me answers.
         async let lastCacheOpened: Void = openLastCache()
         let response = await Task { try await session.client.meOpsGet() }.result
@@ -164,10 +166,15 @@ final class AccountModel {
         await enter(saved)
     }
 
+    private func askToOnboard(_ step: Step) {
+        self.step = step
+        onboardingRequest += 1
+    }
+
     private func enter(_ me: Components.Schemas.Me) async {
         self.me = me
-        step = me.handle == nil ? .setUp : .done
-        guard step == .done else { return }
+        guard me.handle != nil else { askToOnboard(.setUp); return }
+        step = .done
         await startSync(for: me.userId)
         cache?.saveMe(me)
         onSignedIn()
@@ -320,7 +327,7 @@ final class AccountModel {
         lastSyncedAt = nil
         syncRevision += 1
         try? await session.signOut()
-        step = .signIn
+        askToOnboard(.signIn)
     }
 
     private func makeAnswerQueue(for userID: String) -> AnswerQueue {
@@ -419,6 +426,24 @@ final class AccountModel {
         if let waiting { toYou = waiting } else { toYou = Inbox.toYou(await store.questions(), me: me.userId) }
         let pending = await answers?.pendingIDs ?? []
         unansweredCount = toYou.count { !pending.contains($0.id) }
+    }
+
+    /// Why the last change to the display name or to being found by ID did not go through.
+    private(set) var profileError: String?
+
+    /// Changes the display name or whether others can find the user by ID (spec 6.3).
+    func updateProfile(displayName: String? = nil, discoverable: Bool? = nil) async {
+        profileError = nil
+        let failed = String(localized: "The change could not be saved. Try again.")
+        do {
+            switch try await session.client.meOpsUpdate(body: .json(.init(displayName: displayName, discoverable: discoverable))) {
+            case .ok(let ok): keep(try ok.body.json)
+            case .unprocessableContent: profileError = String(localized: "Enter a display name of up to 50 characters.")
+            default: profileError = failed
+            }
+        } catch {
+            profileError = failed
+        }
     }
 
     /// Away stops notifications here and tells askers the user is away (spec 7.1).

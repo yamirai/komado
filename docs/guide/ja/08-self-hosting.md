@@ -68,7 +68,7 @@ Compose では `DATABASE_URL` で PostgreSQL につなぐ。`DATABASE_URL` が�
 3. アプリがプロバイダの `/.well-known/openid-configuration` を読む。イシュア、認可エンドポイント、トークンエンドポイントはすべて HTTPS でなければならない。
 4. 利用者が PKCE でログインし、アプリが `POST /v1/auth/token` で ID トークンを交換する。
 
-どの段階で失敗しても、アカウントのウィンドウに、失敗した段階が表示される。
+どの段階で失敗しても、初回の手順の窓に、失敗した段階が表示される。
 
 ## 組織が強制できること
 

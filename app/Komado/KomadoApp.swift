@@ -10,14 +10,15 @@ struct KomadoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(account: delegate.account, consultSession: delegate.consultSession, updates: delegate.updates)
+            MenuContent(account: delegate.account, consultSession: delegate.consultSession, settings: delegate.settings, updates: delegate.updates)
         } label: {
             MenuLabel(
                 account: delegate.account,
                 connections: delegate.connections,
                 inbox: delegate.inbox,
                 integration: delegate.integration,
-                consultSession: delegate.consultSession
+                consultSession: delegate.consultSession,
+                settings: delegate.settings
             )
         }
 
@@ -26,23 +27,8 @@ struct KomadoApp: App {
         }
         .defaultSize(width: 1100, height: 700)
 
-        Window("komado", id: "welcome") {
-            WelcomeView(account: delegate.account)
-        }
-        .windowResizability(.contentSize)
-
-        Window("Claude Code", id: "integration") {
-            IntegrationView(model: delegate.integration)
-        }
-        .windowResizability(.contentSize)
-
-        Window("Connections", id: "connections") {
-            ConnectionsView(model: delegate.connections)
-        }
-        .windowResizability(.contentSize)
-
-        Window("Consult session", id: "consult") {
-            ConsultSessionView(model: delegate.consultSession)
+        Window("Welcome to komado", id: "welcome") {
+            WelcomeView(account: delegate.account, integration: delegate.integration, settings: delegate.settings)
         }
         .windowResizability(.contentSize)
 
@@ -55,12 +41,23 @@ struct KomadoApp: App {
                 SessionTerminalView(sessionID: sessionID)
             }
         }
+
+        Settings {
+            SettingsView(
+                account: delegate.account,
+                connections: delegate.connections,
+                integration: delegate.integration,
+                consultSession: delegate.consultSession,
+                navigator: delegate.settings
+            )
+        }
     }
 }
 
 private struct MenuContent: View {
     let account: AccountModel
     let consultSession: ConsultSessionModel
+    let settings: SettingsNavigator
     let updates: Updates
     @Environment(\.openWindow) private var openWindow
 
@@ -72,22 +69,17 @@ private struct MenuContent: View {
                 Text(error)
             }
         }
-        Button("Connections…") { show("connections") }
-        Button("Connect Claude Code…") { show("integration") }
-        Button("Consult session…") { show("consult") }
         Button("Claude Code sessions…") { show("sessions") }
         // The consult session's state, so a stopped one is noticed (spec 8.5).
         if consultSession.state == .stopped {
-            Button("Consult session stopped: reopen…") { show("consult") }
+            Button("Consult session stopped: reopen…") { settings.open(.claudeCode) }
         } else if consultSession.expiresSoon {
-            Button("Consult session stops within a day: reopen…") { show("consult") }
+            Button("Consult session stops within a day: reopen…") { settings.open(.claudeCode) }
         }
-        Button("Account…") { show("welcome") }
+        Button("Settings…") { settings.open(settings.tab) }
+            .keyboardShortcut(",")
         if updates.isAvailable {
             Button("Check for Updates…") { updates.checkForUpdates() }
-        }
-        if account.me != nil {
-            Button("Export my data…") { Task { await DataExportPanel.run(account) } }
         }
         Divider()
         Button("Quit komado") { NSApplication.shared.terminate(nil) }
@@ -109,7 +101,9 @@ private struct MenuLabel: View {
     let inbox: InboxModel
     let integration: IntegrationModel
     let consultSession: ConsultSessionModel
+    let settings: SettingsNavigator
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         HStack(spacing: 2) {
@@ -121,11 +115,18 @@ private struct MenuLabel: View {
         .accessibilityLabel(String(localized: "komado, \(account.unansweredCount) questions waiting"))
         .onChange(of: connections.pendingInvite) { _, invite in
             guard invite != nil else { return }
-            show("connections")
+            settings.open(.connections)
         }
         .onChange(of: inbox.revealRequest) { show("inbox") }
-        .onChange(of: integration.offerRequest) { show("integration") }
-        .onChange(of: consultSession.revealRequest) { show("consult") }
+        .onChange(of: account.onboardingRequest) { show("welcome") }
+        // The first sign-in on this Mac ends on the first-run window's optional steps.
+        .onChange(of: integration.offerRequest) { show("welcome") }
+        .onChange(of: consultSession.revealRequest) { settings.open(.claudeCode) }
+        .onChange(of: consultSession.attachRequest) { openWindow(id: "session", value: ConsultSessionLauncher.sessionName) }
+        .onChange(of: settings.openRequest) {
+            openSettings()
+            NSApplication.shared.activate()
+        }
     }
 
     private func show(_ id: String) {

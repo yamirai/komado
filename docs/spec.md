@@ -333,7 +333,9 @@ Added to make the design document work:
 
 ### 7.1 Menu bar presence and notifications
 
-- Launch at login with `SMAppService`. Do not show in the Dock; show the number of unanswered questions in the menu bar.
+- Launch at login with `SMAppService`; the General tab of the Settings window turns this off and on. Do not show in the Dock; show the number of unanswered questions in the menu bar.
+- Besides the main window, the app has one Settings window (⌘,) with the tabs General, Account, Connections, Claude Code and Advanced, and a first-run window that walks through the terms, signing in and choosing an ID, then offers connecting Claude Code, connecting with someone and opening the consult session (D-111). The first-run window opens by itself whenever someone has to agree, sign in or choose an ID.
+- The Account tab shows the ID, changes the display name and whether others can find the user by ID (6.3), exports the user's data, signs out and deletes the account.
 - Decisions are always made in the main window. There is no screen for deciding from the menu bar.
 - When a question addressed to the user arrives, show a macOS notification. Turning on "Away" stops notifications and tells askers too.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
@@ -357,9 +359,12 @@ Added to make the design document work:
 
 ### 7.3 Managing connections
 
-- Show the user's own QR code and invite link. Read the other user's QR code from the camera or an image.
-- Find a user by ID and send a connection request. Accept or decline incoming connection requests.
-- From the list, remove, block or favorite a user.
+In the Connections tab of the Settings window:
+
+- Incoming connection requests come first, each with "Decline" and "Accept".
+- The list of connections can be searched. Each person can be made a favorite, and removed or blocked from the context menu or the − button after a confirmation.
+- The + menu adds someone, each way in a small sheet of its own: create an invite link (the QR code and the link), read an invite (a pasted link, the camera or an image), or send a request by ID.
+- "Turn off all your invites" revokes every unused invite (D-107).
 - The app computes recipient suggestions locally (8.2).
 
 ### 7.4 Showing one-pager HTML
@@ -397,12 +402,12 @@ Added to make the design document work:
 
 ### 7.7 Integration settings
 
-Under "Claude Code integration" in the settings screen, each of the following can be turned on or off:
+In the Claude Code tab of the Settings window, each of the following can be turned on or off:
 
 - The komado plugin (the komado skill, the MCP server and the hooks)
 - Adding the guidance to CLAUDE.md
 
-Show what will be run or written before installing. The app carries the plugin in a marketplace folder of its own (`Contents/Resources/ClaudePlugins`) and installs it with `claude plugin marketplace add --scope user <that folder>` and `claude plugin install --scope user komado@komado`. Claude Code reads the plugin from that folder, so updating the app updates the plugin. Turning it off runs `claude plugin uninstall` and `claude plugin marketplace remove`. A plugin cannot add to CLAUDE.md, so the guidance is written there separately, enclosed in markers so it can be taken out. The consult session is opened from its own window (8.5), not from this screen. Check periodically, with `claude plugin list --json`, that nothing is broken (the plugin missing, turned off or installed from another copy of the app, hooks that never run, guidance from an earlier komado) and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
+Show what will be run or written before installing. The app carries the plugin in a marketplace folder of its own (`Contents/Resources/ClaudePlugins`) and installs it with `claude plugin marketplace add --scope user <that folder>` and `claude plugin install --scope user komado@komado`. Claude Code reads the plugin from that folder, so updating the app updates the plugin. Turning it off runs `claude plugin uninstall` and `claude plugin marketplace remove`. A plugin cannot add to CLAUDE.md, so the guidance is written there separately, enclosed in markers so it can be taken out. The same tab opens and reopens the consult session (8.5). Check periodically, with `claude plugin list --json`, that nothing is broken (the plugin missing, turned off or installed from another copy of the app, hooks that never run, guidance from an earlier komado) and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
 
 ### 7.8 `~/.komado`
 
@@ -421,6 +426,7 @@ Show what will be run or written before installing. The app carries the plugin i
 - Do not put secrets here (they go in the Keychain).
 - Respect files the user has edited. When the default content changes, show the difference instead of overwriting.
 - The connected server is `server` in `config.toml`. If unset, it is `https://app.komado.dev`. HTTPS only.
+- The Advanced tab of the Settings window changes `server` and `[html]` by rewriting only their own lines of `config.toml`; every other line and comment stays (D-112). A value the organization's profile sets is shown and cannot be changed (D-093). Both apply when komado is opened again.
 
 ### 7.9 Distribution
 

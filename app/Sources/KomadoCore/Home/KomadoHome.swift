@@ -72,9 +72,7 @@ public struct KomadoConfig: Equatable, Sendable {
         let newline = text.contains("\r\n") ? "\r\n" : "\n"
         let line = "server = \"\(server.absoluteString)\""
         var lines = text.components(separatedBy: newline)
-        // A table header, not a line of a multi-line array that happens to start with "[".
-        let header = #"^\s*\[\[?[A-Za-z0-9_.\-"' ]+\]\]?\s*(#.*)?$"#
-        let firstTable = lines.firstIndex { $0.range(of: header, options: .regularExpression) != nil } ?? lines.count
+        let firstTable = lines.firstIndex { $0.range(of: headerPattern, options: .regularExpression) != nil } ?? lines.count
         if let existing = lines[..<firstTable].firstIndex(where: { $0.range(of: #"^\s*server\s*="#, options: .regularExpression) != nil }) {
             lines[existing] = line
         } else {
@@ -83,9 +81,57 @@ public struct KomadoConfig: Equatable, Sendable {
         return lines.joined(separator: newline)
     }
 
+    /// The config file with `[html]` set to `network`: its `network` line, and for an allowlist its
+    /// `allowlist` array, are replaced where they are or added under the table, and the table is
+    /// added at the end when there is none, so every other line the user wrote stays (D-112).
+    public static func settingHTMLNetwork(_ network: HTMLNetwork, in text: String) -> String {
+        let newline = text.contains("\r\n") ? "\r\n" : "\n"
+        var lines = text.components(separatedBy: newline)
+        let (value, domains): (String, [String]?) =
+            switch network {
+            case .any: ("any", nil)
+            case .none: ("none", nil)
+            case .allowlist(let domains): ("allowlist", domains)
+            }
+        let networkLine = "network = \"\(value)\""
+        let allowlistLine = domains.map { "allowlist = [" + $0.map { "\"\($0)\"" }.joined(separator: ", ") + "]" }
+        func isHeader(_ line: String) -> Bool { line.range(of: headerPattern, options: .regularExpression) != nil }
+        func isKey(_ key: String) -> (String) -> Bool {
+            { $0.range(of: "^\\s*\(key)\\s*=", options: .regularExpression) != nil }
+        }
+        guard let header = lines.firstIndex(where: { $0.range(of: #"^\s*\[\s*html\s*\]\s*(#.*)?$"#, options: .regularExpression) != nil }) else {
+            let trailing = lines.last == ""
+            if trailing { lines.removeLast() }
+            lines += ["", "[html]", networkLine] + (allowlistLine.map { [$0] } ?? [])
+            if trailing { lines.append("") }
+            return lines.joined(separator: newline)
+        }
+        func tableEnd() -> Int { lines[(header + 1)...].firstIndex(where: isHeader) ?? lines.count }
+        let networkIndex: Int
+        if let existing = lines[(header + 1)..<tableEnd()].firstIndex(where: isKey("network")) {
+            lines[existing] = networkLine
+            networkIndex = existing
+        } else {
+            lines.insert(networkLine, at: header + 1)
+            networkIndex = header + 1
+        }
+        guard let allowlistLine else { return lines.joined(separator: newline) }
+        if let start = lines[(header + 1)..<tableEnd()].firstIndex(where: isKey("allowlist")) {
+            // An array written over several lines ends at the first line holding its "]".
+            let end = lines[start...].firstIndex { $0.contains("]") } ?? start
+            lines.replaceSubrange(start...end, with: [allowlistLine])
+        } else {
+            lines.insert(allowlistLine, at: networkIndex + 1)
+        }
+        return lines.joined(separator: newline)
+    }
+
+    /// A table header, not a line of a multi-line array that happens to start with "[".
+    private static let headerPattern = #"^\s*\[\[?[A-Za-z0-9_.\-"' ]+\]\]?\s*(#.*)?$"#
+
     /// The file written on first launch: every setting spelled out with its default and a comment.
     static let template = """
-        # komado settings. Edit freely; the app never overwrites this file.
+        # komado settings. Edit freely; the Settings window changes only the lines of what you change there.
 
         # The komado server to connect to (HTTPS only).
         server = "https://app.komado.dev"
@@ -135,6 +181,15 @@ public struct KomadoHome: Sendable {
             throw KomadoConfig.Failure.unreadable("not UTF-8 text")
         }
         try Data(KomadoConfig.settingServer(server, in: current).utf8).write(to: configFile, options: .atomic)
+    }
+
+    /// Sets how one-pager HTML may reach the network; it applies when komado is opened again.
+    public func setHTMLNetwork(_ network: HTMLNetwork) throws {
+        try prepare()
+        guard let current = String(data: try Data(contentsOf: configFile), encoding: .utf8) else {
+            throw KomadoConfig.Failure.unreadable("not UTF-8 text")
+        }
+        try Data(KomadoConfig.settingHTMLNetwork(network, in: current).utf8).write(to: configFile, options: .atomic)
     }
 
     public func loadConfig() throws -> KomadoConfig {

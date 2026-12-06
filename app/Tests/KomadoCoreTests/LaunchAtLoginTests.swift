@@ -15,6 +15,11 @@ final class FakeLoginItem: LoginItemService, @unchecked Sendable {
         registrations += 1
         isEnabled = true
     }
+
+    func unregister() throws {
+        if fails { throw Refused() }
+        isEnabled = false
+    }
 }
 
 @Test func registersOnTheFirstLaunchOnly() {
@@ -42,4 +47,14 @@ final class FakeLoginItem: LoginItemService, @unchecked Sendable {
     item.fails = false
     #expect(LaunchAtLogin(service: item, defaults: defaults).registerOnFirstLaunch())
     #expect(item.registrations == 1)
+}
+
+@Test func aChoiceInSettingsIsNotUndoneAtTheNextLaunch() throws {
+    let item = FakeLoginItem()
+    let defaults = freshDefaults()
+    try LaunchAtLogin(service: item, defaults: defaults).set(false)
+    #expect(!LaunchAtLogin(service: item, defaults: defaults).registerOnFirstLaunch())
+    #expect(item.registrations == 0)
+    try LaunchAtLogin(service: item, defaults: defaults).set(true)
+    #expect(LaunchAtLogin(service: item, defaults: defaults).isEnabled)
 }

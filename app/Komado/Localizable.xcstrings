@@ -169,6 +169,16 @@
         }
       }
     },
+    "A Claude Code session that watches the questions for you and helps you decide.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた宛ての質問を見守り、決めるときの相談に乗る Claude Code のセッションです。"
+          }
+        }
+      }
+    },
     "Accept": {
       "localizations": {
         "ja": {
@@ -179,12 +189,12 @@
         }
       }
     },
-    "Account…": {
+    "Account": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "アカウント…"
+            "value": "アカウント"
           }
         }
       }
@@ -209,12 +219,42 @@
         }
       }
     },
+    "Add…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加…"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳細"
+          }
+        }
+      }
+    },
     "Agree and continue": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "同意して続ける"
+          }
+        }
+      }
+    },
+    "Allowed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべて許可"
           }
         }
       }
@@ -319,6 +359,16 @@
         }
       }
     },
+    "Block %@?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ をブロックしますか？"
+          }
+        }
+      }
+    },
     "Blocked": {
       "localizations": {
         "ja": {
@@ -335,6 +385,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "作業が止まっている"
+          }
+        }
+      }
+    },
+    "Block…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ブロック…"
           }
         }
       }
@@ -699,12 +759,12 @@
         }
       }
     },
-    "Connect Claude Code…": {
+    "Connect with someone": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code と連携…"
+            "value": "相手とつながる"
           }
         }
       }
@@ -729,12 +789,12 @@
         }
       }
     },
-    "Connections…": {
+    "Connections (%lld)": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "つながり…"
+            "value": "つながり（%lld）"
           }
         }
       }
@@ -779,16 +839,6 @@
         }
       }
     },
-    "Consult session…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッション…"
-          }
-        }
-      }
-    },
     "Copy link": {
       "localizations": {
         "ja": {
@@ -799,12 +849,12 @@
         }
       }
     },
-    "Create an invite": {
+    "Create an invite link…": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "招待を作る"
+            "value": "招待リンクを作る…"
           }
         }
       }
@@ -939,22 +989,22 @@
         }
       }
     },
+    "Domains, separated by commas": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ドメイン（カンマ区切り）"
+          }
+        }
+      }
+    },
     "Done": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "完了"
-          }
-        }
-      }
-    },
-    "Each part": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "個別に設定"
           }
         }
       }
@@ -989,12 +1039,12 @@
         }
       }
     },
-    "Export my data…": {
+    "Export…": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分のデータを書き出す…"
+            "value": "書き出す…"
           }
         }
       }
@@ -1005,6 +1055,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "お気に入り"
+          }
+        }
+      }
+    },
+    "Files": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイル"
           }
         }
       }
@@ -1035,6 +1095,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "他の人に回す…"
+          }
+        }
+      }
+    },
+    "General": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "一般"
           }
         }
       }
@@ -1149,6 +1219,26 @@
         }
       }
     },
+    "Let people find you by your ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID で見つけてもらう"
+          }
+        }
+      }
+    },
+    "Lets Claude ask you and your teammates, and hands answers back to the session that asked.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude があなたやチームの人に質問し、回答を質問したセッションに届けられるようにします。"
+          }
+        }
+      }
+    },
     "Links": {
       "localizations": {
         "ja": {
@@ -1159,22 +1249,22 @@
         }
       }
     },
-    "More": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "その他"
-          }
-        }
-      }
-    },
     "Move komado to the Applications folder and open it from there before connecting Claude Code.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code と連携する前に、komado をアプリケーションフォルダに移し、そこから開いてください。"
+          }
+        }
+      }
+    },
+    "Network for one-pager HTML": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "外部通信"
           }
         }
       }
@@ -1205,6 +1295,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "外部通信：%@ のみ"
+          }
+        }
+      }
+    },
+    "Next": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次へ"
           }
         }
       }
@@ -1289,6 +1389,16 @@
         }
       }
     },
+    "Not done": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未完了"
+          }
+        }
+      }
+    },
     "Note (optional)": {
       "localizations": {
         "ja": {
@@ -1309,12 +1419,42 @@
         }
       }
     },
+    "Notifications": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通知"
+          }
+        }
+      }
+    },
     "OK": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "OK"
+          }
+        }
+      }
+    },
+    "One-pager HTML": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペライチの HTML"
+          }
+        }
+      }
+    },
+    "Only these domains": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指定したドメインだけ"
           }
         }
       }
@@ -1339,12 +1479,42 @@
         }
       }
     },
+    "Open System Settings…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "システム設定を開く…"
+          }
+        }
+      }
+    },
+    "Open config.toml": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "config.toml を開く"
+          }
+        }
+      }
+    },
     "Open komado": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "komado を開く"
+          }
+        }
+      }
+    },
+    "Open komado at login": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン時に komado を開く"
           }
         }
       }
@@ -1389,12 +1559,32 @@
         }
       }
     },
+    "Open…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "開く…"
+          }
+        }
+      }
+    },
     "Others find you and send you questions by this ID. It cannot be changed later.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "ほかの人はこの ID であなたを探し、質問を送ります。後から変えられません。"
+          }
+        }
+      }
+    },
+    "Questions go only between people who are connected. Send an invite or a request by ID.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問は、つながっている人どうしでだけやりとりできます。招待を送るか、ID で申請してください。"
           }
         }
       }
@@ -1425,6 +1615,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado を終了"
+          }
+        }
+      }
+    },
+    "Read an invite": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待を読み取る"
+          }
+        }
+      }
+    },
+    "Read an invite…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待を読み取る…"
           }
         }
       }
@@ -1479,6 +1689,26 @@
         }
       }
     },
+    "Remove %@?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ とのつながりを外しますか？"
+          }
+        }
+      }
+    },
+    "Remove…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながりを外す…"
+          }
+        }
+      }
+    },
     "Reopen it to keep watching your questions.": {
       "localizations": {
         "ja": {
@@ -1505,6 +1735,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "申請中"
+          }
+        }
+      }
+    },
+    "Requests for you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "届いた申請"
           }
         }
       }
@@ -1539,6 +1779,16 @@
         }
       }
     },
+    "Saved. It applies when komado is opened again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存しました。komado を開き直すと反映されます。"
+          }
+        }
+      }
+    },
     "Saved. Quit and reopen komado to connect to %@.": {
       "localizations": {
         "ja": {
@@ -1555,6 +1805,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "カメラで読み取る"
+          }
+        }
+      }
+    },
+    "Search connections": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "つながりを検索"
           }
         }
       }
@@ -1585,6 +1845,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問を選んでください"
+          }
+        }
+      }
+    },
+    "Send a request by ID": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID で申請する"
+          }
+        }
+      }
+    },
+    "Send a request by ID…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID で申請する…"
           }
         }
       }
@@ -1649,12 +1929,62 @@
         }
       }
     },
-    "Server: %@": {
+    "Server": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "接続先：%@"
+            "value": "接続先"
+          }
+        }
+      }
+    },
+    "Set Up…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定する…"
+          }
+        }
+      }
+    },
+    "Set by your organization": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組織が設定しています"
+          }
+        }
+      }
+    },
+    "Settings file": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定ファイル"
+          }
+        }
+      }
+    },
+    "Settings…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定…"
+          }
+        }
+      }
+    },
+    "Show in Finder": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finder で表示"
           }
         }
       }
@@ -1665,6 +1995,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "セッションを表示"
+          }
+        }
+      }
+    },
+    "Show this code to the person, or send them the link.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手にこのコードを見せるか、リンクを送ってください。"
           }
         }
       }
@@ -1689,6 +2029,16 @@
         }
       }
     },
+    "Sign in…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログイン…"
+          }
+        }
+      }
+    },
     "Sign out": {
       "localizations": {
         "ja": {
@@ -1709,6 +2059,16 @@
         }
       }
     },
+    "Signed in as %@.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ としてログインしています。"
+          }
+        }
+      }
+    },
     "Something went wrong. Try again.": {
       "localizations": {
         "ja": {
@@ -1725,6 +2085,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "聞き返しをやめる"
+          }
+        }
+      }
+    },
+    "Stops notifications on this Mac and tells askers that you are away.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac の通知を止め、質問者にも離席中と伝えます。"
           }
         }
       }
@@ -1805,6 +2175,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado の印で囲んだ部分を取り除きます。"
+          }
+        }
+      }
+    },
+    "The change could not be saved. Try again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更を保存できませんでした。もう一度試してください。"
           }
         }
       }
@@ -2069,12 +2449,42 @@
         }
       }
     },
+    "They can accept or decline it. Only people who let others find them by ID can be found.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手は承認するか断るかを選べます。見つけられるのは、ID で見つけてもらう設定をオンにしている人だけです。"
+          }
+        }
+      }
+    },
+    "They can no longer send you questions or requests.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手は、あなたに質問や申請を送れなくなります。"
+          }
+        }
+      }
+    },
     "This ID is already in use.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "この ID はすでに使われています。"
+          }
+        }
+      }
+    },
+    "This Mac": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac"
           }
         }
       }
@@ -2125,6 +2535,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "この komado には Claude Code 用のツールがありません。komado を入れ直してください。"
+          }
+        }
+      }
+    },
+    "This could not be changed. Change it in System Settings > General > Login Items.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更できませんでした。システム設定 > 一般 > ログイン項目 で変更してください。"
           }
         }
       }
@@ -2459,6 +2879,26 @@
         }
       }
     },
+    "What the pages and samples that askers' Claude makes may reach on the network.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問者の Claude が作ったページと見本が、外部とどこまで通信できるかを決めます。"
+          }
+        }
+      }
+    },
+    "When this is off, people can connect with you only through an invite you give them.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "オフにすると、あなたが渡した招待からしかつながれなくなります。"
+          }
+        }
+      }
+    },
     "Withdraw": {
       "localizations": {
         "ja": {
@@ -2479,12 +2919,32 @@
         }
       }
     },
-    "You are signed in.": {
+    "You are not connected with anyone yet": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ログインしています。"
+            "value": "まだ誰ともつながっていません"
+          }
+        }
+      }
+    },
+    "You are not signed in.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインしていません。"
+          }
+        }
+      }
+    },
+    "You can connect again later with a new invite.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新しい招待で、あとからまたつながれます。"
           }
         }
       }
@@ -2529,6 +2989,16 @@
         }
       }
     },
+    "Your data": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のデータ"
+          }
+        }
+      }
+    },
     "Your invite": {
       "localizations": {
         "ja": {
@@ -2545,6 +3015,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "招待を無効にしました。"
+          }
+        }
+      }
+    },
+    "Your organization also limits this; the stricter of the two applies.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "組織もこの設定を制限しています。厳しい方が使われます。"
           }
         }
       }
@@ -2599,12 +3079,32 @@
         }
       }
     },
+    "komado brings the decisions your teammates' Claude Code needs from you to one place, and hands your answers back to their sessions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "チームの Claude Code があなたに求める判断を 1 か所に集め、あなたの回答をそのセッションに届けます。"
+          }
+        }
+      }
+    },
     "komado cannot use the camera. Allow it in System Settings > Privacy & Security > Camera, or read the code from an image.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "komado はカメラを使えません。システム設定 > プライバシーとセキュリティ > カメラ で許可するか、画像からコードを読み取ってください。"
+          }
+        }
+      }
+    },
+    "komado is ready": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado の準備ができました"
           }
         }
       }
@@ -2635,6 +3135,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado は次の変更をします。ほかの設定はそのまま残ります。"
+          }
+        }
+      }
+    },
+    "komado's folder": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado のフォルダ"
           }
         }
       }

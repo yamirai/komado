@@ -3,18 +3,20 @@
 [Guide index](./README.md) · Previous: [5. Inside the server](./05-server.md) · Next: [7. The API contract](./07-api-contract.md)
 
 This chapter answers: what the app sets up at launch, how it signs in and keeps data, how an
-answer waits out the undo window, how the socket decides who may call it, and how the side
-window, the Claude Code plugin and updates fit in. All paths are under [`app/`](../../app).
+answer waits out the undo window, how the socket decides who may call it, and how the consult
+session, the Claude Code plugin and updates fit in. All paths are under [`app/`](../../app).
 
 ## Launch
 
 [`Komado/KomadoApp.swift`](../../app/Komado/KomadoApp.swift) declares a menu bar extra and the
-windows (main window, account, Claude Code, connections, consult session, sessions).
+windows: the main window, the first-run window, the Settings window (General, Account,
+Connections, Claude Code, Advanced), the session list and one terminal window per session.
 [`Komado/AppDelegate.swift`](../../app/Komado/AppDelegate.swift) builds the models:
 
 1. Registers the app to open at login on first launch.
 2. Prepares `~/.komado` and reads `config.toml` (below). If the file cannot be read, the app runs
-   with defaults and HTML kept off the network, and the account window says why.
+   with defaults and HTML kept off the network, and the first-run window and the Advanced tab of
+   the Settings window say why.
 3. Applies the organization's managed preferences, if an MDM profile sets any (chapter 8).
 4. Creates `AccountModel`, `ConnectionsModel`, `InboxModel`, `IntegrationModel`, `SessionsModel`,
    `ConsultSessionModel` and `Updates`.

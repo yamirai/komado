@@ -61,3 +61,45 @@ private func temporaryHome() throws -> KomadoHome {
     // The site is not the API server (D-085).
     #expect(!KomadoConfig.isSampleServer(URL(string: "https://komado.dev")!))
 }
+
+@Test func setsTheHTMLNetworkInPlaceAndKeepsEverythingElse() throws {
+    let home = try temporaryHome()
+    defer { try? FileManager.default.removeItem(at: home.root) }
+    try home.prepare()
+    let text = try String(contentsOf: home.configFile, encoding: .utf8) + "# my own note\n"
+    let allowlisted = KomadoConfig.settingHTMLNetwork(.allowlist(["example.com", "cdn.example.com"]), in: text)
+    #expect(try KomadoConfig.parse(allowlisted).htmlNetwork == .allowlist(["example.com", "cdn.example.com"]))
+    #expect(allowlisted.contains("# my own note"))
+    #expect(allowlisted.contains("# What one-pager HTML may reach on the network"))
+    #expect(allowlisted.split(separator: "\n").count { $0.hasPrefix("network = ") } == 1)
+
+    // Turning the network off leaves the allowlist for the next time it is chosen.
+    let off = KomadoConfig.settingHTMLNetwork(.none, in: allowlisted)
+    #expect(try KomadoConfig.parse(off).htmlNetwork == HTMLNetwork.none)
+    #expect(off.contains("allowlist = [\"example.com\", \"cdn.example.com\"]"))
+}
+
+@Test func replacesAnAllowlistWrittenOverSeveralLines() throws {
+    let text = """
+        server = "https://komado.example.com"
+
+        [html]
+        network = "allowlist"
+        allowlist = [
+          "old.example.com",
+        ]
+        # kept
+        """
+    let changed = KomadoConfig.settingHTMLNetwork(.allowlist(["new.example.com"]), in: text)
+    #expect(try KomadoConfig.parse(changed).htmlNetwork == .allowlist(["new.example.com"]))
+    #expect(!changed.contains("old.example.com"))
+    #expect(changed.hasSuffix("# kept"))
+}
+
+@Test func addsTheHTMLTableWhenTheFileHasNone() throws {
+    let changed = KomadoConfig.settingHTMLNetwork(.none, in: "server = \"https://komado.example.com\"\n")
+    let config = try KomadoConfig.parse(changed)
+    #expect(config.htmlNetwork == HTMLNetwork.none)
+    #expect(config.server == URL(string: "https://komado.example.com"))
+    #expect(changed.hasSuffix("\n"))
+}

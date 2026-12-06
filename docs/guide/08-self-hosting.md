@@ -98,7 +98,7 @@ is yours to protect.
    endpoint and the token endpoint must all be HTTPS.
 4. The user signs in with PKCE, and the app exchanges the ID token at `POST /v1/auth/token`.
 
-If any step fails, the account window says which one.
+If any step fails, the first-run window says which one.
 
 ## What an organization can enforce
 

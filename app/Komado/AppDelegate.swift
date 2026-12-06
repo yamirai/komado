@@ -11,6 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let integration = IntegrationModel()
     let sessions = SessionsModel()
     let updates = Updates()
+    let settings = SettingsNavigator()
     let consultSession = ConsultSessionModel(mcpPath: Bundle.main.bundleURL.appending(path: "Contents/MacOS/komado-mcp").path)
     private var notifications: Notifications?
     private var bridge: BridgeServer?

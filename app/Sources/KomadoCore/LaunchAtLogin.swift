@@ -6,6 +6,7 @@ import ServiceManagement
 public protocol LoginItemService: Sendable {
     var isEnabled: Bool { get }
     func register() throws
+    func unregister() throws
 }
 
 /** The real login item: the app itself, through SMAppService. */
@@ -15,6 +16,8 @@ public struct MainAppLoginItem: LoginItemService {
     public var isEnabled: Bool { SMAppService.mainApp.status == .enabled }
 
     public func register() throws { try SMAppService.mainApp.register() }
+
+    public func unregister() throws { try SMAppService.mainApp.unregister() }
 }
 
 /**
@@ -30,6 +33,14 @@ public struct LaunchAtLogin {
     public init(service: any LoginItemService = MainAppLoginItem(), defaults: UserDefaults = .standard) {
         self.service = service
         self.defaults = defaults
+    }
+
+    public var isEnabled: Bool { service.isEnabled }
+
+    /// Turns opening at login on or off from the Settings window; the choice is the user's from then on.
+    public func set(_ enabled: Bool) throws {
+        try enabled ? service.register() : service.unregister()
+        defaults.set(true, forKey: Self.registeredKey)
     }
 
     /// Returns whether the app is now registered; a failure leaves it to be tried at the next launch.
