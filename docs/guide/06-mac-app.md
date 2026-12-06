@@ -137,19 +137,16 @@ question exactly as `komado_inbox` returns it, wrapped in `<komado-message>`. Th
 into a Claude Code session of their own; an answer from there goes through `komado_answer` and
 Claude Code's permission prompt.
 
-## The Claude Code plugin and the CLAUDE.md guidance
+## The Claude Code plugin
 
-The settings window has two parts (D-092):
-
-- **komado plugin.** The app runs `claude plugin marketplace add --scope user
-  <app>/Contents/Resources/ClaudePlugins` and `claude plugin install --scope user komado@komado`.
-  Claude Code reads a plugin from a local folder in place, so updating the app updates the plugin.
-  The plugin's `.mcp.json` and `hooks/hooks.json` reach the executables through
-  `${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/`
-  ([`ClaudeIntegration.swift`](../../app/Sources/KomadoCore/Integration/ClaudeIntegration.swift)).
-- **Guidance in CLAUDE.md.** A short block between `<!-- komado:begin -->` and
-  `<!-- komado:end -->` in `~/.claude/CLAUDE.md`
-  ([`ClaudeGuidance.swift`](../../app/Sources/KomadoCore/Integration/ClaudeGuidance.swift)).
+The Claude Code tab of the settings window turns the komado plugin on and off (D-092). The app
+runs `claude plugin marketplace add --scope user <app>/Contents/Resources/ClaudePlugins` and
+`claude plugin install --scope user komado@komado`. Claude Code reads a plugin from a local folder
+in place, so updating the app updates the plugin. The plugin's `.mcp.json` and `hooks/hooks.json`
+reach the executables through `${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/`
+([`ClaudeIntegration.swift`](../../app/Sources/KomadoCore/Integration/ClaudeIntegration.swift)).
+komado writes nothing to `~/.claude/CLAUDE.md`; the skill's description tells Claude when to ask
+(D-119).
 
 `IntegrationModel` checks every hour, with `claude --version` and `claude plugin list --json`,
 that the plugin is still installed, enabled and read from this copy of the app, and that the hooks

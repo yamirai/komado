@@ -89,13 +89,9 @@ flowchart LR
 
 アプリは自分では Claude のセッションを動かさない（D-117）。「Claude に聞くためにコピー」（`InboxModel.copyForClaude`）は、開いている質問を [`InboxReport.forClaude`](../../../app/Sources/KomadoCore/Bridge/InboxReport.swift) が書く形でクリップボードに置く。中身は、判断を手伝ってほしいことと、komado のツールは利用者に頼まれたときだけ使うことを伝える 1 行と、`komado_inbox` が返すのと同じ `<komado-message>` で包んだ質問である。利用者はこれを自分の Claude Code セッションに貼る。そこからの回答は `komado_answer` を通り、Claude Code の権限の確認を経る。
 
-## Claude Code プラグインと CLAUDE.md の案内
+## Claude Code プラグイン
 
-連携設定には 2 つの部分がある（D-092）。
-
-- **komado プラグイン。** アプリが `claude plugin marketplace add --scope user
-  <app>/Contents/Resources/ClaudePlugins` と `claude plugin install --scope user komado@komado` を実行する。Claude Code はローカルのフォルダにあるプラグインをその場で読むので、アプリを更新するとプラグインも更新される。プラグインの `.mcp.json` と `hooks/hooks.json` は、`${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/` を通して実行ファイルに届く（[`ClaudeIntegration.swift`](../../../app/Sources/KomadoCore/Integration/ClaudeIntegration.swift)）。
-- **CLAUDE.md の案内。** `~/.claude/CLAUDE.md` の `<!-- komado:begin -->` と `<!-- komado:end -->` の間にある短いブロック（[`ClaudeGuidance.swift`](../../../app/Sources/KomadoCore/Integration/ClaudeGuidance.swift)）。
+設定ウインドウの Claude Code のタブで、komado プラグインをオン・オフする（D-092）。アプリが `claude plugin marketplace add --scope user <app>/Contents/Resources/ClaudePlugins` と `claude plugin install --scope user komado@komado` を実行する。Claude Code はローカルのフォルダにあるプラグインをその場で読むので、アプリを更新するとプラグインも更新される。プラグインの `.mcp.json` と `hooks/hooks.json` は、`${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/` を通して実行ファイルに届く（[`ClaudeIntegration.swift`](../../../app/Sources/KomadoCore/Integration/ClaudeIntegration.swift)）。komado は `~/.claude/CLAUDE.md` に何も書かない。いつ聞くかは、スキルの説明文が Claude に伝える（D-119）。
 
 `IntegrationModel` は 1 時間ごとに `claude --version` と `claude plugin list --json` を実行し、プラグインが入ったまま有効で、このアプリのコピーから読まれていることを確かめる。あわせて、hooks が実際に動くことも確かめる。
 

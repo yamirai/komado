@@ -5,13 +5,10 @@ import Foundation
 public struct ManagedSettings: Equatable, Sendable {
     public var server: URL?
     public var htmlNetwork: HTMLNetwork?
-    /// The parts of the Claude Code integration connecting turns on.
-    public var integration: Set<IntegrationItem>?
 
-    public init(server: URL? = nil, htmlNetwork: HTMLNetwork? = nil, integration: Set<IntegrationItem>? = nil) {
+    public init(server: URL? = nil, htmlNetwork: HTMLNetwork? = nil) {
         self.server = server
         self.htmlNetwork = htmlNetwork
-        self.integration = integration
     }
 
     /// The profile's settings as of launch; komado applies them once, when it starts.
@@ -32,9 +29,6 @@ public struct ManagedSettings: Equatable, Sendable {
             let domains = (forced("HTMLAllowlist") as? [String] ?? []).map { $0.lowercased() }
             settings.htmlNetwork = .allowlist(domains.filter(HTMLNetworkRules.isValidDomain))
         default: break
-        }
-        if let parts = forced("ClaudeIntegration") as? [String] {
-            settings.integration = Set(parts.compactMap(IntegrationItem.init(rawValue:)))
         }
         return settings
     }

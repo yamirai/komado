@@ -115,7 +115,7 @@
 | Decision bar | The strip fixed at the bottom of the center pane for deciding and asking for clarification. | - | - | - |
 | Decision log | The box of past decisions, searchable by title or thread name. | - | Decisions box | Decisions box |
 | For you | The box of unanswered questions addressed to the user. | - | To you | To you |
-| Integration settings | The Claude Code tab of the Settings window, which turns the komado plugin and the CLAUDE.md guidance on and off. | - | - | - |
+| Integration settings | The Claude Code tab of the Settings window, which turns the komado plugin on and off. | - | - | - |
 | komado app | The Mac app that stays in the menu bar and shows in the Dock while one of its windows is open. | - | - | - |
 | Main window | The window for reading questions and deciding, with the For you, Sent and Decision log boxes. | - | Inbox | Inbox |
 | Menu bar popover | The panel the menu bar icon opens, which lists the questions for the user and decides them. | - | - | - |

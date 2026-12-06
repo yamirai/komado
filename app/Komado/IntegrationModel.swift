@@ -8,16 +8,13 @@ import KomadoCore
 @Observable
 final class IntegrationModel {
     private let integration: ClaudeIntegration
-    /// Every part that connecting turns on is in place.
+    /// The komado plugin is in place.
     private(set) var isInstalled = false
-    private(set) var isInstalling = false
     private(set) var message: String?
     /// Asks the menu bar to open the window; changed once after the first sign-in.
     private(set) var offerRequest = 0
     private static let offeredKey = "claudeIntegrationOffered"
-    /// Each item's state as last read (spec 7.7).
-    private(set) var states: [IntegrationItem: Bool] = [:]
-    /// The parts the user turned on, which the check expects to stay in place.
+    /// Whether the user turned the plugin on, which the check expects to stay in place.
     private static let wantedKey = "claudeIntegrationWanted"
     /// What the last check found wrong, in the user's words.
     private(set) var problems: [String] = []
@@ -25,39 +22,23 @@ final class IntegrationModel {
     private var claudeVersionOutput: String?
     /// The plugin as `claude plugin list` last showed it; nil before asking or when it could not be asked.
     private var pluginState: ClaudeIntegration.PluginState?
-    /// Set while a part is being turned on or off.
+    /// Set while the plugin is being turned on or off.
     private(set) var isChanging = false
     /// komado-mcp and komado-hook, which the plugin runs from inside this app.
     private let tools = Bundle.main.bundleURL.appending(path: "Contents/MacOS")
 
     init() {
-        integration = ClaudeIntegration(
-            claudeDirectory: FileManager.default.homeDirectoryForCurrentUser.appending(path: ".claude"),
-            marketplacePath: Bundle.main.bundleURL.appending(path: "Contents/Resources/ClaudePlugins").path
-        )
+        integration = ClaudeIntegration(marketplacePath: Bundle.main.bundleURL.appending(path: "Contents/Resources/ClaudePlugins").path)
         refresh()
     }
 
-    /// What connecting turns on: the plugin, or exactly the parts the organization's profile lists
-    /// (D-093).
-    let connectParts: Set<IntegrationItem> = ManagedSettings.current.integration ?? [.plugin]
-    /// Whether the organization's profile chose the parts.
-    var partsAreManaged: Bool { ManagedSettings.current.integration != nil }
-    /// The CLAUDE.md guidance, when connecting turns it on too.
-    var extraParts: [IntegrationItem] { connectParts.contains(.guidance) ? [.guidance] : [] }
-    var command: String { ClaudeIntegration.display(integration.installCommands) }
-
-    /// Reads each part's state and what is wrong with the parts the user turned on.
+    /// Reads the plugin's state and what is wrong with it if the user turned it on.
     func refresh() {
         // Until Claude Code has been asked, the plugin is shown as the user last left it.
-        let installed = pluginState.map { $0 == .installed } ?? Self.wanted.contains(.plugin)
-        states = integration.states(pluginInstalled: installed)
-        isInstalled = !connectParts.isEmpty && connectParts.allSatisfy { states[$0] == true }
+        isInstalled = pluginState.map { $0 == .installed } ?? Self.wanted
         problems = IntegrationHealth.problems(
-            wanted: Self.wanted,
-            states: states,
+            pluginWanted: Self.wanted,
             pluginState: pluginState,
-            integration: integration,
             claudeVersionOutput: claudeVersionOutput,
             hooksNotRunning: IntegrationSignals.hooksNotRunning()
         ).map(IntegrationHealth.describe)
@@ -89,35 +70,12 @@ final class IntegrationModel {
         return nil
     }
 
-    func install() async {
-        message = nil
-        if let reason = unsuitableLocation {
-            message = reason
-            return
-        }
-        isInstalling = true
-        defer { isInstalling = false }
-        do {
-            if connectParts.contains(.guidance) {
-                try await setGuidance(on: true)
-            }
-            if connectParts.contains(.plugin) {
-                try await setPlugin(on: true)
-            }
-        } catch let failure as ClaudeIntegration.Failure {
-            message = failure.message
-        } catch {
-            message = String(localized: "Claude Code could not be run. Run these in a terminal:\n\(command)")
-        }
-        refresh()
+    func preview(turningOn: Bool) -> String {
+        integration.preview(turningOn: turningOn)
     }
 
-    func preview(_ item: IntegrationItem, turningOn: Bool) -> (place: String, content: String) {
-        integration.preview(item, turningOn: turningOn)
-    }
-
-    /// Turns one item on or off after the user has seen the preview.
-    func set(_ item: IntegrationItem, on: Bool) async {
+    /// Turns the plugin on or off after the user has seen what is run.
+    func set(on: Bool) async {
         isChanging = true
         defer { isChanging = false }
         message = nil
@@ -126,16 +84,11 @@ final class IntegrationModel {
             return
         }
         do {
-            switch item {
-            case .plugin:
-                try await setPlugin(on: on)
-            case .guidance:
-                try await setGuidance(on: on)
-            }
+            try await setPlugin(on: on)
         } catch let failure as ClaudeIntegration.Failure {
             message = failure.message
         } catch {
-            message = String(localized: "The change could not be written. Try again.")
+            message = String(localized: "Claude Code could not be run. Run these in a terminal:\n\(preview(turningOn: on))")
         }
         refresh()
     }
@@ -143,7 +96,7 @@ final class IntegrationModel {
     /// Installs or removes the plugin with Claude Code's own commands, off the main thread.
     private func setPlugin(on: Bool) async throws {
         guard let claude = ClaudeIntegration.claudeExecutable() else {
-            message = String(localized: "Claude Code was not found. Run these in a terminal:\n\(preview(.plugin, turningOn: on).content)")
+            message = String(localized: "Claude Code was not found. Run these in a terminal:\n\(preview(turningOn: on))")
             return
         }
         let integration = integration
@@ -152,28 +105,17 @@ final class IntegrationModel {
             if on { try integration.installPlugin(run: run) } else { try integration.uninstallPlugin(run: run) }
         }.value
         pluginState = on ? .installed : .absent
-        want([.plugin], on: on)
-    }
-
-    private func setGuidance(on: Bool) async throws {
-        let integration = integration
-        try await Task.detached { try integration.setGuidance(on: on) }.value
-        want([.guidance], on: on)
-    }
-
-    private func want(_ items: Set<IntegrationItem>, on: Bool) {
-        var wanted = Self.wanted
         // The plugin brings the hooks, so turning it on starts the check that they run.
-        if items.contains(.plugin), on != wanted.contains(.plugin) { IntegrationSignals.recordHooks(on: on, at: Date()) }
-        if on { wanted.formUnion(items) } else { wanted.subtract(items) }
-        UserDefaults.standard.set(wanted.map(\.rawValue).sorted(), forKey: Self.wantedKey)
+        if on != Self.wanted { IntegrationSignals.recordHooks(on: on, at: Date()) }
+        UserDefaults.standard.set(on ? ["plugin"] : [], forKey: Self.wantedKey)
     }
 
-    private static var wanted: Set<IntegrationItem> {
-        Set((UserDefaults.standard.stringArray(forKey: wantedKey) ?? []).compactMap(IntegrationItem.init(rawValue:)))
+    /// Stored as the list `["plugin"]`, the shape already saved on Macs that connected before.
+    private static var wanted: Bool {
+        UserDefaults.standard.stringArray(forKey: wantedKey)?.contains("plugin") == true
     }
 
-    /// Checks the parts the user turned on and Claude Code's version every hour (spec 7.7); runs
+    /// Checks the plugin the user turned on and Claude Code's version every hour (spec 7.7); runs
     /// for the app's lifetime.
     func watch() async {
         while !Task.isCancelled {

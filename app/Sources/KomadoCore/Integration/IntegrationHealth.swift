@@ -1,18 +1,16 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// What is wrong with the Claude Code integration the user turned on (spec 7.7): a part that went
-/// missing, a plugin turned off or installed from another copy of the app, hooks that never run,
-/// or a Claude Code too old for komado.
+/// What is wrong with the komado plugin the user turned on (spec 7.7): a plugin that went missing,
+/// was turned off or was installed from another copy of the app, hooks that never run, or a Claude
+/// Code too old for komado.
 public enum IntegrationHealth {
     /// The oldest Claude Code whose plugin commands komado uses are documented (`plugin install`
     /// with JSON output came in 2.1.268).
     public static let minimumClaudeVersion = [2, 1, 268]
 
     public enum Problem: Equatable, Sendable {
-        case missing(IntegrationItem)
-        /// In place but written by an earlier komado.
-        case outdated(IntegrationItem)
+        case pluginMissing
         case pluginDisabled
         case pluginElsewhere
         /// In place, but Claude Code does not run them.
@@ -23,37 +21,25 @@ public enum IntegrationHealth {
 
     /// `pluginState` is nil when Claude Code could not be asked; the plugin is then not judged.
     public static func problems(
-        wanted: Set<IntegrationItem>,
-        states: [IntegrationItem: Bool],
+        pluginWanted: Bool,
         pluginState: ClaudeIntegration.PluginState?,
-        integration: ClaudeIntegration,
         claudeVersionOutput: String?,
         hooksNotRunning: Bool = false
     ) -> [Problem] {
+        guard pluginWanted else { return [] }
         var problems: [Problem] = []
-        if wanted.contains(.plugin) {
-            switch pluginState {
-            case .installed?: if hooksNotRunning { problems.append(.hooksNotRunning) }
-            case .disabled?: problems.append(.pluginDisabled)
-            case .elsewhere?: problems.append(.pluginElsewhere)
-            case .absent?: problems.append(.missing(.plugin))
-            case nil: break
-            }
+        switch pluginState {
+        case .installed?: if hooksNotRunning { problems.append(.hooksNotRunning) }
+        case .disabled?: problems.append(.pluginDisabled)
+        case .elsewhere?: problems.append(.pluginElsewhere)
+        case .absent?: problems.append(.pluginMissing)
+        case nil: break
         }
-        if wanted.contains(.guidance) {
-            if states[.guidance] != true {
-                problems.append(.missing(.guidance))
-            } else if !integration.isCurrent(.guidance) {
-                problems.append(.outdated(.guidance))
-            }
-        }
-        if !wanted.isEmpty {
-            switch claudeVersionOutput.flatMap(version(in:)) {
-            case nil: problems.append(.claudeNotFound)
-            case let parsed? where parsed.lexicographicallyPrecedes(minimumClaudeVersion):
-                problems.append(.claudeTooOld(parsed.map(String.init).joined(separator: ".")))
-            default: break
-            }
+        switch claudeVersionOutput.flatMap(version(in:)) {
+        case nil: problems.append(.claudeNotFound)
+        case let parsed? where parsed.lexicographicallyPrecedes(minimumClaudeVersion):
+            problems.append(.claudeTooOld(parsed.map(String.init).joined(separator: ".")))
+        default: break
         }
         return problems
     }
@@ -66,8 +52,7 @@ public enum IntegrationHealth {
 
     public static func describe(_ problem: Problem) -> String {
         switch problem {
-        case .missing(let item): String(localized: "\(item.title) was turned on but is no longer in place.")
-        case .outdated(let item): String(localized: "\(item.title) is from an earlier komado. Turn it off and on again to update it.")
+        case .pluginMissing: String(localized: "The komado plugin was turned on but is no longer in place.")
         case .pluginDisabled: String(localized: "The komado plugin is turned off in Claude Code. Turn it on with /plugin or turn it off and on again here.")
         case .pluginElsewhere: String(localized: "The komado plugin is installed from another copy of komado. Turn the plugin off and on again.")
         case .hooksNotRunning:

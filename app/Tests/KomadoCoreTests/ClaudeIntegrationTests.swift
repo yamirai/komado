@@ -5,12 +5,8 @@ import Testing
 
 private let marketplace = "/Applications/Komado.app/Contents/Resources/ClaudePlugins"
 
-/// A stand-in for ~/.claude; tests never touch the real one.
 private func integration() -> ClaudeIntegration {
-    ClaudeIntegration(
-        claudeDirectory: FileManager.default.temporaryDirectory.appending(path: "komado-claude-\(UUID().uuidString)"),
-        marketplacePath: marketplace
-    )
+    ClaudeIntegration(marketplacePath: marketplace)
 }
 
 private func listed(enabled: Bool = true, folder: String = marketplace + "/plugins/komado") -> String {
@@ -72,42 +68,28 @@ private final class FakeClaude: @unchecked Sendable {
     #expect(claude.pluginState(inList: "not json") == nil)
 }
 
-@Test func turnsTheGuidanceOnAndOffAndShowsThePluginCommands() throws {
+@Test func showsThePluginCommands() {
     let claude = integration()
-    #expect(!claude.isOn(.guidance, pluginInstalled: false))
-    try claude.setGuidance(on: true)
-    #expect(claude.isOn(.guidance, pluginInstalled: false))
-    try claude.setGuidance(on: false)
-    #expect(!claude.isOn(.guidance, pluginInstalled: false))
-    #expect(claude.isOn(.plugin, pluginInstalled: true))
-    #expect(claude.preview(.plugin, turningOn: true).content.hasPrefix(
+    #expect(claude.preview(turningOn: true).hasPrefix(
         "claude plugin marketplace add --scope user \(marketplace)\nclaude plugin install --scope user komado@komado"
     ))
-    #expect(claude.preview(.plugin, turningOn: false).content
+    #expect(claude.preview(turningOn: false)
         == "claude plugin uninstall --scope user komado@komado\nclaude plugin marketplace remove komado")
     #expect(ClaudeIntegration.display([["plugin", "marketplace", "add", "/Applications/My komado.app"]])
         == "claude plugin marketplace add '/Applications/My komado.app'")
 }
 
-@Test func reportsWhatBrokeInTheIntegration() throws {
-    let claude = integration()
-    func problems(_ wanted: Set<IntegrationItem>, _ state: ClaudeIntegration.PluginState?, version: String? = "2.1.330 (Claude Code)", hooksNotRunning: Bool = false) -> [IntegrationHealth.Problem] {
-        IntegrationHealth.problems(
-            wanted: wanted, states: claude.states(pluginInstalled: state == .installed), pluginState: state,
-            integration: claude, claudeVersionOutput: version, hooksNotRunning: hooksNotRunning
-        )
+@Test func reportsWhatBrokeInTheIntegration() {
+    func problems(_ wanted: Bool, _ state: ClaudeIntegration.PluginState?, version: String? = "2.1.330 (Claude Code)", hooksNotRunning: Bool = false) -> [IntegrationHealth.Problem] {
+        IntegrationHealth.problems(pluginWanted: wanted, pluginState: state, claudeVersionOutput: version, hooksNotRunning: hooksNotRunning)
     }
-    #expect(problems([.plugin, .guidance], .absent, version: "2.0.9 (Claude Code)") == [.missing(.plugin), .missing(.guidance), .claudeTooOld("2.0.9")])
-    #expect(problems([.plugin], .disabled) == [.pluginDisabled])
-    #expect(problems([.plugin], .elsewhere) == [.pluginElsewhere])
-    #expect(problems([.plugin], .installed, hooksNotRunning: true) == [.hooksNotRunning])
-    #expect(problems([.plugin], nil, version: nil) == [.claudeNotFound])
-    #expect(problems([.plugin], .installed).isEmpty)
-    #expect(problems([], nil, version: nil).isEmpty)
-    // Guidance written by an earlier komado is still on, and reported as needing an update.
-    try FileManager.default.createDirectory(at: claude.claudeDirectory, withIntermediateDirectories: true)
-    try Data("<!-- komado:begin -->\nold\n<!-- komado:end -->\n".utf8).write(to: claude.claudeDirectory.appending(path: "CLAUDE.md"))
-    #expect(problems([.guidance], nil) == [.outdated(.guidance)])
+    #expect(problems(true, .absent, version: "2.0.9 (Claude Code)") == [.pluginMissing, .claudeTooOld("2.0.9")])
+    #expect(problems(true, .disabled) == [.pluginDisabled])
+    #expect(problems(true, .elsewhere) == [.pluginElsewhere])
+    #expect(problems(true, .installed, hooksNotRunning: true) == [.hooksNotRunning])
+    #expect(problems(true, nil, version: nil) == [.claudeNotFound])
+    #expect(problems(true, .installed).isEmpty)
+    #expect(problems(false, nil, version: nil).isEmpty)
 }
 
 @Test func findsClaudeCodeInItsUsualPlaces() throws {

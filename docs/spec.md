@@ -387,12 +387,9 @@ In the Connections tab of the Settings window:
 
 ### 7.7 Integration settings
 
-In the Claude Code tab of the Settings window, each of the following can be turned on or off:
+The Claude Code tab of the Settings window turns the komado plugin (the komado skill, the MCP server and the hooks) on and off. komado does not write to `~/.claude/CLAUDE.md`; the skill's description tells Claude when to ask a person (D-119).
 
-- The komado plugin (the komado skill, the MCP server and the hooks)
-- Adding the guidance to CLAUDE.md
-
-Show what will be run or written before installing. The app carries the plugin in a marketplace folder of its own (`Contents/Resources/ClaudePlugins`) and installs it with `claude plugin marketplace add --scope user <that folder>` and `claude plugin install --scope user komado@komado`. Claude Code reads the plugin from that folder, so updating the app updates the plugin. Turning it off runs `claude plugin uninstall` and `claude plugin marketplace remove`. The app finds `claude` through the login shell before running it. A plugin cannot add to CLAUDE.md, so the guidance is written there separately, enclosed in markers so it can be taken out. Check periodically, with `claude plugin list --json`, that nothing is broken (the plugin missing, turned off or installed from another copy of the app, hooks that never run, guidance from an earlier komado) and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
+Show what will be run before installing. The app carries the plugin in a marketplace folder of its own (`Contents/Resources/ClaudePlugins`) and installs it with `claude plugin marketplace add --scope user <that folder>` and `claude plugin install --scope user komado@komado`. Claude Code reads the plugin from that folder, so updating the app updates the plugin. Turning it off runs `claude plugin uninstall` and `claude plugin marketplace remove`. The app finds `claude` through the login shell before running it. Check periodically, with `claude plugin list --json`, that nothing is broken (the plugin missing, turned off or installed from another copy of the app, hooks that never run) and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
 
 ### 7.8 `~/.komado`
 
@@ -459,7 +456,7 @@ wording = "@tanaka"
 - Reject recipients who are not connected or do not exist, and return close suggestions.
 - If no recipient is given, use the first suggestion and say "Asking @tanaka" before sending.
 
-### 8.3 Skill and CLAUDE.md
+### 8.3 Skill
 
 - Skill: `skills/komado/SKILL.md` in the komado plugin (`app/resources/ClaudePlugins/plugins/komado`), which Claude Code shows as `/komado:komado`
   - What to ask (screen layout and wording, interpretation of the spec, priorities) and what not to ask (how to implement)
@@ -467,15 +464,8 @@ wording = "@tanaka"
   - How to write a question (2 to 4 options, one-line pros and cons and samples, the recommendation and its reason, evidence)
   - Never put secrets in a question
   - Keep working on other things while waiting. Treat a received answer as a record of a decision and tell the engineer before applying it
-- Addition to CLAUDE.md (`~/.claude/CLAUDE.md`):
-
-```markdown
-<!-- komado:begin -->
-When a design or spec decision is needed, do not decide on your own; use the komado skill to ask a PdM or a designer.
-<!-- komado:end -->
-```
-
-- The skill, the MCP server (8.1) and the hooks (8.4) are distributed together as the komado plugin bundled with the app (7.7). A plugin cannot add to CLAUDE.md, so the guidance is written separately.
+- The skill's description tells Claude to use it when a design or spec decision is needed; komado adds nothing to `CLAUDE.md` (D-119).
+- The skill, the MCP server (8.1) and the hooks (8.4) are distributed together as the komado plugin bundled with the app (7.7).
 
 ### 8.4 Delivering answers to the asking session
 
@@ -545,7 +535,7 @@ Aggregate from the server's data in a form that does not identify individuals. N
 |---|---|
 | v0.1 One round trip | App (inbox, menu bar), MCP (`komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`), hooks, minimal komado.dev API, terms of use and privacy policy, Google sign-in, connections, Japanese and English UI. Answers come from the app |
 | v0.2 Repeated use | Recipient suggestions, clarification requests (`komado_reply`), decision log and `komado_search` |
-| v0.3 Finishing the Claude Code integration | Skill, CLAUDE.md, answering from a session, copying a question for Claude, integration settings screen |
+| v0.3 Finishing the Claude Code integration | Skill, answering from a session, copying a question for Claude, integration settings screen |
 | v0.4 Adoption by organizations | Publishing the container and Docker Compose, `/.well-known/komado`, MDM, guidance for ZDR organizations |
 | v1.0 | Freezing the API, exporting data |
 

@@ -51,32 +51,12 @@
         }
       }
     },
-    "%@ is from an earlier komado. Turn it off and on again to update it.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ は以前の komado が書いたものです。一度オフにしてからオンにすると更新されます。"
-          }
-        }
-      }
-    },
     "%@ is not UTF-8 text, so it was left as it is.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ は UTF-8 のテキストではないため、そのままにしました。"
-          }
-        }
-      }
-    },
-    "%@ was turned on but is no longer in place.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ をオンにしましたが、見当たりません。"
           }
         }
       }
@@ -197,16 +177,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "すべて許可"
-          }
-        }
-      }
-    },
-    "Also turn on: %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あわせてオンにするもの：%@"
           }
         }
       }
@@ -491,16 +461,6 @@
         }
       }
     },
-    "Claude Code is connected.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code と連携しています。"
-          }
-        }
-      }
-    },
     "Claude Code still lists the komado plugin (%@).": {
       "localizations": {
         "ja": {
@@ -537,16 +497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code が見つかりませんでした。ターミナルで次を実行してください：\n%@"
-          }
-        }
-      }
-    },
-    "Claude Code's user configuration": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code の利用者の設定"
           }
         }
       }
@@ -961,32 +911,12 @@
         }
       }
     },
-    "Guidance in CLAUDE.md": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "CLAUDE.md の案内"
-          }
-        }
-      }
-    },
     "ID": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "ID"
-          }
-        }
-      }
-    },
-    "Install the komado plugin, which holds the komado skill, the MCP server and the hooks, with Claude Code's commands:": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "komado スキル、MCP サーバ、hooks が入った komado プラグインを、Claude Code のコマンドで入れます："
           }
         }
       }
@@ -1471,16 +1401,6 @@
         }
       }
     },
-    "Reminds Claude to use the komado skill for decisions.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "決めるときは komado のスキルを使うよう Claude に伝えます。"
-          }
-        }
-      }
-    },
     "Remove": {
       "localizations": {
         "ja": {
@@ -1941,32 +1861,12 @@
         }
       }
     },
-    "The block between the komado markers is taken out.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "komado の印で囲んだ部分を取り除きます。"
-          }
-        }
-      }
-    },
     "The change could not be saved. Try again.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "変更を保存できませんでした。もう一度試してください。"
-          }
-        }
-      }
-    },
-    "The change could not be written. Try again.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "変更を書き込めませんでした。もう一度試してください。"
           }
         }
       }
@@ -2017,6 +1917,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "komado プラグインが Claude Code でオフになっています。/plugin でオンにするか、ここでオフにしてからオンにしてください。"
+          }
+        }
+      }
+    },
+    "The komado plugin was turned on but is no longer in place.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado プラグインをオンにしましたが、入っていません。"
           }
         }
       }
@@ -2341,22 +2251,22 @@
         }
       }
     },
-    "Turn off %@?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ をオフにしますか？"
-          }
-        }
-      }
-    },
     "Turn off all your invites": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "自分の招待をすべて無効にする"
+          }
+        }
+      }
+    },
+    "Turn off the komado plugin?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado プラグインをオフにしますか？"
           }
         }
       }
@@ -2371,12 +2281,12 @@
         }
       }
     },
-    "Turn on %@?": {
+    "Turn on the komado plugin?": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ をオンにしますか？"
+            "value": "komado プラグインをオンにしますか？"
           }
         }
       }
@@ -2571,16 +2481,6 @@
         }
       }
     },
-    "Your organization chose these parts.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オンにする項目は組織が決めています。"
-          }
-        }
-      }
-    },
     "Your organization's komado server. Data from each server is kept apart.": {
       "localizations": {
         "ja": {
@@ -2661,12 +2561,12 @@
         }
       }
     },
-    "komado will make these changes. Your other settings keep their values.": {
+    "komado runs these Claude Code commands. Your other settings keep their values.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado は次の変更をします。ほかの設定はそのまま残ります。"
+            "value": "komado は次の Claude Code のコマンドを実行します。ほかの設定は今の値のまま残ります。"
           }
         }
       }

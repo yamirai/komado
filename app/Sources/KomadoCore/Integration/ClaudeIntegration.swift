@@ -4,18 +4,16 @@ import Foundation
 /// Connecting Claude Code to komado (spec 7.7, 8.1, 8.3, D-092): the skill, the MCP server and the
 /// hooks come as one plugin from the marketplace folder inside the app, installed with Claude
 /// Code's own commands. Claude Code reads a plugin from a local folder in place, so updating the
-/// app updates the plugin. The guidance in CLAUDE.md is written separately (ClaudeGuidance).
+/// app updates the plugin.
 public struct ClaudeIntegration: Sendable {
     public static let marketplace = "komado"
     public static let plugin = "komado@komado"
     public static let listArguments = ["plugin", "list", "--json"]
 
-    public let claudeDirectory: URL
     /// The marketplace folder inside the app, `Contents/Resources/ClaudePlugins`.
     public let marketplacePath: String
 
-    public init(claudeDirectory: URL, marketplacePath: String) {
-        self.claudeDirectory = claudeDirectory
+    public init(marketplacePath: String) {
         self.marketplacePath = marketplacePath
     }
 
@@ -36,6 +34,13 @@ public struct ClaudeIntegration: Sendable {
 
     public var uninstallCommands: [[String]] {
         [["plugin", "uninstall", "--scope", "user", Self.plugin], ["plugin", "marketplace", "remove", Self.marketplace]]
+    }
+
+    /// What turning the plugin on or off runs, shown before doing it.
+    public func preview(turningOn: Bool) -> String {
+        let commands = Self.display(turningOn ? installCommands : uninstallCommands)
+        let contents = String(localized: "The plugin holds the komado skill, the MCP server and the hooks. Claude Code reads it from \(pluginPath).")
+        return turningOn ? commands + "\n\n" + contents : commands
     }
 
     /// Commands as the user would type them in a terminal, one per line.

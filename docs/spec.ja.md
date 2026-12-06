@@ -387,12 +387,9 @@ Q1 保存ボタンはどこに置く？ → A 下に幅いっぱい
 
 ### 7.7 連携設定
 
-設定ウインドウの Claude Code のタブで、次をそれぞれオン・オフできる。
+設定ウインドウの Claude Code のタブで、komado プラグイン（komado スキル、MCP サーバ、hooks）をオン・オフする。komado は `~/.claude/CLAUDE.md` に書き込まない。いつ人に聞くかは、スキルの説明文が Claude に伝える（D-119）。
 
-- komado プラグイン（komado スキル、MCP サーバ、hooks）
-- CLAUDE.md への案内の追記
-
-実行するコマンドと書き込む中身を導入前に表示する。プラグインは、アプリの中のマーケットプレイスのフォルダ（`Contents/Resources/ClaudePlugins`）に入っており、`claude plugin marketplace add --scope user <そのフォルダ>` と `claude plugin install --scope user komado@komado` で入れる。Claude Code はプラグインをそのフォルダから読むので、アプリを更新すればプラグインも更新される。オフにすると `claude plugin uninstall` と `claude plugin marketplace remove` を実行する。`claude` の場所は、実行する前にログインシェル経由で調べる。プラグインは CLAUDE.md に書き足せないので、案内は別に CLAUDE.md に書き、取り除けるよう目印で囲む。壊れていないか（プラグインがない、オフになっている、別のアプリから入っている、hooks が動いていない、案内が古い komado のもの）を `claude plugin list --json` などで定期的に点検し、問題があれば設定画面に表示する。起動時に `claude --version` で対応バージョンを確かめる。
+実行するコマンドを導入前に表示する。プラグインは、アプリの中のマーケットプレイスのフォルダ（`Contents/Resources/ClaudePlugins`）に入っており、`claude plugin marketplace add --scope user <そのフォルダ>` と `claude plugin install --scope user komado@komado` で入れる。Claude Code はプラグインをそのフォルダから読むので、アプリを更新すればプラグインも更新される。オフにすると `claude plugin uninstall` と `claude plugin marketplace remove` を実行する。`claude` の場所は、実行する前にログインシェル経由で調べる。壊れていないか（プラグインがない、オフになっている、別のアプリから入っている、hooks が動いていない）を `claude plugin list --json` などで定期的に点検し、問題があれば設定画面に表示する。起動時に `claude --version` で対応バージョンを確かめる。
 
 ### 7.8 `~/.komado`
 
@@ -459,7 +456,7 @@ wording = "@tanaka"
 - つながっていない相手や存在しない宛先は拒否し、近い候補を返す。
 - 宛先の指定がなければ候補の 1 番目を使い、送る前に「@tanaka に聞きます」と伝える。
 
-### 8.3 スキルと CLAUDE.md
+### 8.3 スキル
 
 - スキル：komado プラグイン（`app/resources/ClaudePlugins/plugins/komado`）の `skills/komado/SKILL.md`。Claude Code では `/komado:komado` と表示される
   - 聞くべきこと（画面の配置や文言、仕様の解釈、優先度）と、聞かなくてよいこと（実装方法）
@@ -467,15 +464,8 @@ wording = "@tanaka"
   - 質問の書き方（選択肢 2〜4、一行の利点と欠点と見本、推奨と理由、根拠）
   - 秘密情報を質問に入れない
   - 待つ間も他の作業を続ける。届いた回答は決定の記録として扱い、反映する前にエンジニアに伝える
-- CLAUDE.md（`~/.claude/CLAUDE.md`）への追記：
-
-```markdown
-<!-- komado:begin -->
-デザインや仕様の判断が必要なときは勝手に決めず、komado スキルを使って PdM やデザイナーに聞く。
-<!-- komado:end -->
-```
-
-- スキル、MCP サーバ（8.1）、hooks（8.4）は、アプリに同梱した komado プラグインとしてまとめて配る（7.7）。プラグインは CLAUDE.md に書き足せないので、案内は別に書く。
+- スキルの説明文が、デザインや仕様の判断が必要なときにスキルを使うよう Claude に伝える。komado は `CLAUDE.md` に何も書き足さない（D-119）。
+- スキル、MCP サーバ（8.1）、hooks（8.4）は、アプリに同梱した komado プラグインとしてまとめて配る（7.7）。
 
 ### 8.4 回答を質問したセッションに届ける
 
@@ -545,7 +535,7 @@ wording = "@tanaka"
 |---|---|
 | v0.1 一周させる | アプリ（メインウインドウ、常駐）、MCP（`komado_ask`、`komado_status`、`komado_cancel`、`komado_inbox`）、hooks、komado.dev の最小の API、利用規約とプライバシーポリシー、Google ログイン、つながり、日英の画面。回答はアプリから |
 | v0.2 繰り返し使う | 宛先の候補、聞き返し（`komado_reply`）、決定ログと `komado_search` |
-| v0.3 Claude Code 連携の仕上げ | スキル、CLAUDE.md、セッションからの回答、Claude に聞くためのコピー、連携設定画面 |
+| v0.3 Claude Code 連携の仕上げ | スキル、セッションからの回答、Claude に聞くためのコピー、連携設定画面 |
 | v0.4 組織での導入 | コンテナと Docker Compose の公開、`/.well-known/komado`、MDM、ZDR 組織向けの案内 |
 | v1.0 | API の固定、データの書き出し |
 

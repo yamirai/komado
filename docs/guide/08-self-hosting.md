@@ -110,7 +110,6 @@ reads them only when they are enforced, once at launch
 | --- | --- |
 | `Server` | Replaces the user's server; the app hides **Change…** |
 | `HTMLNetwork`, `HTMLAllowlist` | What one-pager HTML may load; the stricter of the profile and the user's setting applies, and two allowlists are intersected |
-| `ClaudeIntegration` | Which parts connecting Claude Code turns on: `plugin`, `guidance` |
 
 For organizations that use Claude Code with zero data retention, the README describes fixing the
 server and distributing the komado plugin through Claude Code's managed settings.

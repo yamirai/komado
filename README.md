@@ -91,7 +91,6 @@ Set these managed preferences in the `dev.komado.app` domain:
 | `Server` | String | Your server's HTTPS URL. It replaces the user's setting, and the app hides **Change…** |
 | `HTMLNetwork` | String | `any`, `allowlist` or `none`: what one-page HTML samples may load. The stricter of this and the user's setting applies |
 | `HTMLAllowlist` | Array of strings | Domains for `allowlist` |
-| `ClaudeIntegration` | Array of strings | Exactly the parts connecting Claude Code turns on: `plugin` (the komado skill, the MCP server and the hooks) and `guidance` (the CLAUDE.md addition). Without it, connecting turns on `plugin` |
 
 ## Organizations with zero data retention
 
@@ -114,8 +113,7 @@ choose. For an organization that uses Claude Code with zero data retention:
   }
   ```
 
-  Set `ClaudeIntegration` in the MDM profile to `guidance` only, so connecting in the app does not
-  install the plugin a second time.
+  The app then shows the plugin as connected, since Claude Code reads it from the app's own folder.
 
 ## License
 
