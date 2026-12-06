@@ -17,8 +17,6 @@ export const DEFAULT_LIMITS = {
   uploadsPerHour: 120,
   /** Invites one user may create in an hour (D-105). */
   invitesPerHour: 30,
-  /** Connection requests by ID one user may leave pending from the last hour (D-105). */
-  connectionRequestsPerHour: 30,
   /** Uploads not yet attached to a question that one user may hold (D-100). */
   unattachedUploads: 50,
   /** Bytes one user may declare for uploads in 24 hours (D-100). */
@@ -66,9 +64,8 @@ export async function checkQuestionRate(
 }
 
 /**
- * Rejects the next answer, reply, upload, invite or connection request past the hourly limit;
- * answers and replies count together. Requests count while they are pending, so accepted ones and
- * connections made through invites do not use up the limit.
+ * Rejects the next answer, reply, upload or invite past the hourly limit; answers and replies
+ * count together.
  */
 export async function checkHourlyRate(
   db: Kysely<Database>,
@@ -81,7 +78,7 @@ export async function checkHourlyRate(
   if (Number(n) >= limit) throw rateLimited(HOUR);
 }
 
-type HourlyRate = "answers" | "uploads" | "invites" | "connectionRequests";
+type HourlyRate = "answers" | "uploads" | "invites";
 
 async function countSince(
   db: Kysely<Database>,
@@ -124,16 +121,6 @@ async function countSince(
         .selectFrom("invites")
         .select((eb) => eb.fn.countAll<number>().as("n"))
         .where("user_id", "=", userId)
-        .where("created_at", ">", since)
-        .executeTakeFirstOrThrow();
-      return n;
-    }
-    case "connectionRequests": {
-      const { n } = await db
-        .selectFrom("connections")
-        .select((eb) => eb.fn.countAll<number>().as("n"))
-        .where("requester_id", "=", userId)
-        .where("state", "=", "requested")
         .where("created_at", ">", since)
         .executeTakeFirstOrThrow();
       return n;

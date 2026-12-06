@@ -121,11 +121,11 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 }
 
 @Test func listsConnectedPeopleOtherThanThoseExcluded() {
-    func connection(_ id: String, _ state: Components.Schemas.ConnectionState) -> Connection {
-        .init(id: "con_\(id)", user: person(id), state: state, createdAt: Date())
+    func connection(_ id: String) -> Connection {
+        .init(id: "con_\(id)", user: person(id), createdAt: Date())
     }
     let people = Inbox.connectedPeople(
-        [connection("sato", .connected), connection("asker", .connected), connection("ito", .incoming), connection("abe", .connected)],
+        [connection("sato"), connection("asker"), connection("abe")],
         excluding: ["asker"]
     )
     #expect(people.map(\.userId) == ["abe", "sato"])

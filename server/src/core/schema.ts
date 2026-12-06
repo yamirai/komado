@@ -11,22 +11,17 @@ export interface UserTable {
   oidc_subject: string;
   handle: string | null;
   display_name: string | null;
-  discoverable: Generated<Flag>;
   created_at: string;
   updated_at: string;
 }
 
-export type ConnectionState = "requested" | "connected" | "blocked";
-
+/** A connection made by an invite: `requester_id` created the invite and `addressee_id` read it. */
 export interface ConnectionTable {
   id: string;
   requester_id: string;
   addressee_id: string;
   pair_key: string;
-  state: ConnectionState;
-  blocked_by: string | null;
   created_at: string;
-  updated_at: string;
 }
 
 export interface InviteTable {

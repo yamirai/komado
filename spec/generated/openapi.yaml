@@ -653,7 +653,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     post:
       operationId: Connections_create
-      description: Connect with an invite token, or send a connection request by ID.
+      description: Connect with the token of an invite link.
       parameters: []
       responses:
         '201':
@@ -725,92 +725,15 @@ paths:
   /v1/connections/{id}:
     delete:
       operationId: Connections_remove
-      description: Remove a connection; with block=true, also block the user.
       parameters:
         - name: id
           in: path
           required: true
           schema:
             $ref: '#/components/schemas/ConnectionId'
-        - name: block
-          in: query
-          required: false
-          schema:
-            type: boolean
-          explode: false
       responses:
         '204':
           description: There is no content to send for this request, but the headers may be useful.
-        '400':
-          description: The server could not understand the request due to invalid syntax.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '401':
-          description: Access is unauthorized.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: Access is forbidden.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
-          description: The request conflicts with the current state of the server.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '413':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '500':
-          description: Server error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-  /v1/connections/{id}/accept:
-    post:
-      operationId: Connections_accept
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/ConnectionId'
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Connection'
         '400':
           description: The server could not understand the request due to invalid syntax.
           content:
@@ -1021,7 +944,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     delete:
       operationId: V1_revokeInvites
-      description: Deletes every unused invite the user created, so a shared QR code or link stops working (D-107).
+      description: Deletes every unused invite the user created, so a shared link stops working (D-107).
       parameters: []
       responses:
         '204':
@@ -1147,7 +1070,7 @@ paths:
                 $ref: '#/components/schemas/Problem'
     patch:
       operationId: MeOps_update
-      description: First-time ID and display name, findable by ID.
+      description: First-time ID and display name.
       parameters: []
       responses:
         '200':
@@ -1881,77 +1804,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-  /v1/users/{handle}:
-    get:
-      operationId: V1_getUser
-      description: Users who turned off findability are not returned.
-      parameters:
-        - name: handle
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/Handle'
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/UserSummary'
-        '400':
-          description: The server could not understand the request due to invalid syntax.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '401':
-          description: Access is unauthorized.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: Access is forbidden.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
-          description: The request conflicts with the current state of the server.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '413':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '500':
-          description: Server error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
 security:
   - BearerAuth: []
 components:
@@ -2073,38 +1925,32 @@ components:
       required:
         - id
         - user
-        - state
         - createdAt
       properties:
         id:
           $ref: '#/components/schemas/ConnectionId'
         user:
           $ref: '#/components/schemas/UserSummary'
-        state:
-          $ref: '#/components/schemas/ConnectionState'
         createdAt:
           type: string
           format: date-time
     ConnectionId:
       type: string
       pattern: ^con_[0-9A-HJKMNP-TV-Z]{26}$
-    ConnectionState:
-      type: string
-      enum:
-        - requested
-        - incoming
-        - connected
-        - blocked
     CreateAssetRequest:
       anyOf:
         - $ref: '#/components/schemas/ImageAssetFields'
         - $ref: '#/components/schemas/HtmlAssetFields'
       description: The file to upload; the server checks its format and size before issuing the URL.
     CreateConnectionRequest:
-      anyOf:
-        - $ref: '#/components/schemas/InviteTokenConnection'
-        - $ref: '#/components/schemas/HandleConnection'
-      description: Connect with an invite token, or send a connection request by ID.
+      type: object
+      required:
+        - inviteToken
+      properties:
+        inviteToken:
+          type: string
+          maxLength: 256
+      description: Connect with the token of an invite link.
     CreateQuestionRequest:
       type: object
       required:
@@ -2183,13 +2029,6 @@ components:
       type: string
       pattern: ^@[a-z0-9_]{3,30}$
       description: The user-facing ID, such as `@tanaka` (D-013, D-063).
-    HandleConnection:
-      type: object
-      required:
-        - handle
-      properties:
-        handle:
-          $ref: '#/components/schemas/Handle'
     HtmlAssetFields:
       type: object
       required:
@@ -2324,19 +2163,10 @@ components:
         expiresAt:
           type: string
           format: date-time
-    InviteTokenConnection:
-      type: object
-      required:
-        - inviteToken
-      properties:
-        inviteToken:
-          type: string
-          maxLength: 256
     Me:
       type: object
       required:
         - userId
-        - discoverable
       properties:
         userId:
           $ref: '#/components/schemas/UserId'
@@ -2345,9 +2175,6 @@ components:
           description: Absent until the first-time setup.
         displayName:
           type: string
-        discoverable:
-          type: boolean
-          description: Whether other users can find this user by ID.
     Problem:
       type: object
       required:
@@ -2650,9 +2477,6 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-        discoverable:
-          type: boolean
-          description: Whether other users can find this user by ID.
       description: Fields to change on the signed-in user.
     Urgency:
       type: string

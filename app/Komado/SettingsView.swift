@@ -107,10 +107,6 @@ private struct AccountSettings: View {
                             Button("Save", action: saveDisplayName)
                         }
                     }
-                    Toggle(isOn: Binding(get: { me.discoverable }, set: { on in Task { await account.updateProfile(discoverable: on) } })) {
-                        Text("Let people find you by your ID")
-                        Text("When this is off, people can connect with you only through an invite you give them.")
-                    }
                     if let error = account.profileError {
                         Text(error).font(.caption).foregroundStyle(.red)
                     }

@@ -21,7 +21,6 @@ import { questionsContract } from "../questions-contract";
 import { readQuestionContract } from "../read-question-contract";
 import { removalContract } from "../removal-contract";
 import { repliesContract } from "../replies-contract";
-import { requestsContract } from "../requests-contract";
 import { retentionContract } from "../retention-contract";
 import { scopeContract } from "../scope-contract";
 import { syncContract } from "../sync-contract";
@@ -35,7 +34,6 @@ export function runContracts(databaseName: string, openDb: OpenDb): void {
     describe("me", () => meContract(openDb));
     describe("connections", () => connectionsContract(openDb));
     describe("public origin", () => publicOriginContract(openDb));
-    describe("requests", () => requestsContract(openDb));
     describe("removal", () => removalContract(openDb));
     describe("questions", () => questionsContract(openDb));
     describe("read question", () => readQuestionContract(openDb));

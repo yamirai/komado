@@ -121,34 +121,6 @@
         }
       }
     },
-    "%lld connection requests": {
-      "localizations": {
-        "en": {
-          "variations": {
-            "plural": {
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld connection request"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "%lld connection requests"
-                }
-              }
-            }
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "届いた申請 %lld 件"
-          }
-        }
-      }
-    },
     "%lld more in komado": {
       "localizations": {
         "ja": {
@@ -185,16 +157,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "あなた宛ての質問を見守り、決めるときの相談に乗る Claude Code のセッションです。"
-          }
-        }
-      }
-    },
-    "Accept": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "承認"
           }
         }
       }
@@ -359,26 +321,6 @@
         }
       }
     },
-    "Block": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ブロック"
-          }
-        }
-      }
-    },
-    "Block %@?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ をブロックしますか？"
-          }
-        }
-      }
-    },
     "Blocked": {
       "localizations": {
         "ja": {
@@ -395,16 +337,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "作業が止まっている"
-          }
-        }
-      }
-    },
-    "Block…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ブロック…"
           }
         }
       }
@@ -969,16 +901,6 @@
         }
       }
     },
-    "Decline": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "断る"
-          }
-        }
-      }
-    },
     "Delete account": {
       "localizations": {
         "ja": {
@@ -1329,16 +1251,6 @@
         }
       }
     },
-    "Let people find you by your ID": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ID で見つけてもらう"
-          }
-        }
-      }
-    },
     "Lets Claude ask you and your teammates, and hands answers back to the session that asked.": {
       "localizations": {
         "ja": {
@@ -1449,16 +1361,6 @@
         }
       }
     },
-    "No QR code was found in the image.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "画像に QR コードが見つかりませんでした。"
-          }
-        }
-      }
-    },
     "No answer for four hours": {
       "localizations": {
         "ja": {
@@ -1479,32 +1381,12 @@
         }
       }
     },
-    "No camera was found. Read the code from an image instead.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラが見つかりません。画像からコードを読み取ってください。"
-          }
-        }
-      }
-    },
     "No questions sent": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "送った質問はありません"
-          }
-        }
-      }
-    },
-    "No user with this ID can be found.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この ID の利用者は見つかりません。"
           }
         }
       }
@@ -1719,12 +1601,12 @@
         }
       }
     },
-    "Others find you and send you questions by this ID. It cannot be changed later.": {
+    "Others see you by this ID and send you questions to it. It cannot be changed later.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ほかの人はこの ID であなたを探し、質問を送ります。後から変えられません。"
+            "value": "ほかの人にはこの ID で表示され、質問はこの ID 宛てに届きます。後から変えられません。"
           }
         }
       }
@@ -1769,12 +1651,12 @@
         }
       }
     },
-    "Questions go only between people who are connected. Send an invite or a request by ID.": {
+    "Questions go only between people who are connected. Send them an invite link.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "質問は、つながっている人どうしでだけやりとりできます。招待を送るか、ID で申請してください。"
+            "value": "質問は、つながっている人どうしでだけやりとりできます。相手に招待リンクを送ってください。"
           }
         }
       }
@@ -1825,16 +1707,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "招待を読み取る…"
-          }
-        }
-      }
-    },
-    "Read from an image…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "画像から読み取る…"
           }
         }
       }
@@ -1939,26 +1811,6 @@
         }
       }
     },
-    "Requested": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "申請中"
-          }
-        }
-      }
-    },
-    "Requests for you": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "届いた申請"
-          }
-        }
-      }
-    },
     "Resend to": {
       "localizations": {
         "ja": {
@@ -2029,16 +1881,6 @@
         }
       }
     },
-    "Scan with the camera": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カメラで読み取る"
-          }
-        }
-      }
-    },
     "Search connections": {
       "localizations": {
         "ja": {
@@ -2089,26 +1931,6 @@
         }
       }
     },
-    "Send a request by ID": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ID で申請する"
-          }
-        }
-      }
-    },
-    "Send a request by ID…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ID で申請する…"
-          }
-        }
-      }
-    },
     "Send as is": {
       "localizations": {
         "ja": {
@@ -2119,22 +1941,22 @@
         }
       }
     },
-    "Send request": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "申請を送る"
-          }
-        }
-      }
-    },
     "Send supplement": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "補足を送る"
+          }
+        }
+      }
+    },
+    "Send this link to the person.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相手にこのリンクを送ってください。"
           }
         }
       }
@@ -2275,16 +2097,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "セッションを表示"
-          }
-        }
-      }
-    },
-    "Show this code to the person, or send them the link.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相手にこのコードを見せるか、リンクを送ってください。"
           }
         }
       }
@@ -2759,26 +2571,6 @@
         }
       }
     },
-    "They can accept or decline it. Only people who let others find them by ID can be found.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相手は承認するか断るかを選べます。見つけられるのは、ID で見つけてもらう設定をオンにしている人だけです。"
-          }
-        }
-      }
-    },
-    "They can no longer send you questions or requests.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相手は、あなたに質問や申請を送れなくなります。"
-          }
-        }
-      }
-    },
     "This ID is already in use.": {
       "localizations": {
         "ja": {
@@ -2879,16 +2671,6 @@
         }
       }
     },
-    "This is your own invite.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あなた自身の招待です。"
-          }
-        }
-      }
-    },
     "This link cannot be opened.": {
       "localizations": {
         "ja": {
@@ -2965,16 +2747,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "この質問は他の人に回されたため、ここでは取り下げられません。"
-          }
-        }
-      }
-    },
-    "This request is no longer waiting for an answer.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この申請はもう承認を待っていません。"
           }
         }
       }
@@ -3065,16 +2837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "確認のため %@ と入力"
-          }
-        }
-      }
-    },
-    "Unblock": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ブロックを解除"
           }
         }
       }
@@ -3219,26 +2981,6 @@
         }
       }
     },
-    "When this is off, people can connect with you only through an invite you give them.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "オフにすると、あなたが渡した招待からしかつながれなくなります。"
-          }
-        }
-      }
-    },
-    "Withdraw": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "申請を取り消す"
-          }
-        }
-      }
-    },
     "Working": {
       "localizations": {
         "ja": {
@@ -3275,16 +3017,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい招待で、あとからまたつながれます。"
-          }
-        }
-      }
-    },
-    "You cannot connect with this user.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この利用者とはつながれません。"
           }
         }
       }
@@ -3415,16 +3147,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "チームの Claude Code があなたに求める判断を 1 か所に集め、あなたの回答をそのセッションに届けます。"
-          }
-        }
-      }
-    },
-    "komado cannot use the camera. Allow it in System Settings > Privacy & Security > Camera, or read the code from an image.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "komado はカメラを使えません。システム設定 > プライバシーとセキュリティ > カメラ で許可するか、画像からコードを読み取ってください。"
           }
         }
       }

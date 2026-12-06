@@ -44,7 +44,7 @@ public final class SQLCipherLocalStore: LocalStore {
                     id TEXT PRIMARY KEY, state TEXT NOT NULL, title TEXT NOT NULL,
                     updated_at DATETIME NOT NULL, json BLOB NOT NULL);
                 CREATE TABLE decisions (question_id TEXT PRIMARY KEY, decided_at DATETIME NOT NULL, json BLOB NOT NULL);
-                CREATE TABLE connections (id TEXT PRIMARY KEY, state TEXT NOT NULL, json BLOB NOT NULL);
+                CREATE TABLE connections (id TEXT PRIMARY KEY, json BLOB NOT NULL);
                 CREATE TABLE replies (
                     id TEXT PRIMARY KEY, question_id TEXT NOT NULL, created_at DATETIME NOT NULL, json BLOB NOT NULL);
                 CREATE INDEX replies_by_question ON replies (question_id, created_at);
@@ -138,8 +138,8 @@ public final class SQLCipherLocalStore: LocalStore {
 
     private static func saveConnection(_ connection: Connection, _ db: Database) throws {
         try db.execute(
-            sql: "INSERT OR REPLACE INTO connections (id, state, json) VALUES (?, ?, ?)",
-            arguments: [connection.id, connection.state.rawValue, encoder.encode(connection)]
+            sql: "INSERT OR REPLACE INTO connections (id, json) VALUES (?, ?)",
+            arguments: [connection.id, encoder.encode(connection)]
         )
     }
 

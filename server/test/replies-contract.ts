@@ -132,11 +132,8 @@ export function repliesContract(openDb: OpenDb): void {
   it("refuses replies between users who are no longer connected", async () => {
     const asker = await member(h, "asker_r9");
     const removed = await member(h, "removed_r9");
-    const blocked = await member(h, "blocked_r9");
     const removedId = await connectMembers(h, asker, removed);
-    const blockedId = await connectMembers(h, asker, blocked);
     const toRemoved = await ask(h, asker, choiceCard(removed.handle));
-    const toBlocked = await ask(h, asker, choiceCard(blocked.handle));
 
     // A supplement goes from the asker to a recipient they removed.
     expect((await reply(toRemoved.id, removed, { version: 1, body: "Which screen?" })).status).toBe(
@@ -146,11 +143,5 @@ export function repliesContract(openDb: OpenDb): void {
     const supplement = await reply(toRemoved.id, asker, { version: 2, body: "The list." });
     expect(supplement.status).toBe(422);
     expect(await supplement.json()).toMatchObject({ code: "not_connected" });
-
-    // A clarification goes from a recipient the asker blocked.
-    await h.call("DELETE", `/v1/connections/${blockedId}?block=true`, { token: asker.token });
-    const clarification = await reply(toBlocked.id, blocked, { version: 1, body: "Which one?" });
-    expect(clarification.status).toBe(403);
-    expect(await clarification.json()).toMatchObject({ code: "blocked" });
   });
 }

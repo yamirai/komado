@@ -23,7 +23,6 @@ export const migrations: Record<string, Migration> = {
         .addColumn("oidc_subject", "text", (c) => c.notNull())
         .addColumn("handle", "text", (c) => c.unique())
         .addColumn("display_name", "text")
-        .addColumn("discoverable", "integer", (c) => c.notNull().defaultTo(1))
         .addColumn("created_at", "text", (c) => c.notNull())
         .addColumn("updated_at", "text", (c) => c.notNull())
         .addUniqueConstraint("users_oidc_unique", ["oidc_issuer", "oidc_subject"])
@@ -40,10 +39,7 @@ export const migrations: Record<string, Migration> = {
         )
         // The two user IDs in sorted order, so a pair has one row whichever side started it.
         .addColumn("pair_key", "text", (c) => c.notNull().unique())
-        .addColumn("state", "text", (c) => c.notNull())
-        .addColumn("blocked_by", "text", (c) => c.references("users.id").onDelete("cascade"))
         .addColumn("created_at", "text", (c) => c.notNull())
-        .addColumn("updated_at", "text", (c) => c.notNull())
         .execute();
 
       await db.schema
@@ -190,7 +186,6 @@ export const migrations: Record<string, Migration> = {
         ["invites_user", "invites", "user_id"],
         ["connections_requester", "connections", "requester_id"],
         ["connections_addressee", "connections", "addressee_id"],
-        ["connections_blocked_by", "connections", "blocked_by"],
         ["threads_owner", "threads", "owner_id"],
         ["questions_thread", "questions", "thread_id"],
         ["decisions_decided_by", "decisions", "decided_by"],

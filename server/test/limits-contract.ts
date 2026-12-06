@@ -107,32 +107,22 @@ export function limitsContract(openDb: OpenDb): void {
   });
 }
 
-/** Invites and connection requests by ID per hour (D-105). */
+/** Invites per hour (D-105). */
 export function connectionRateContract(openDb: OpenDb): void {
-  const h = useHarness(openDb, { limits: { invitesPerHour: 1, connectionRequestsPerHour: 1 } });
+  const h = useHarness(openDb, { limits: { invitesPerHour: 1 } });
 
-  it("limits invites and pending requests by ID per hour", async () => {
+  it("limits invites per hour", async () => {
     h.setNow(start);
     const sender = await member(h, "sender_c1");
-    const first = await member(h, "target_c1");
-    const second = await member(h, "target_c2");
     const invite = () => h.call("POST", "/v1/invites", { token: sender.token });
     expect((await invite()).status).toBe(201);
     const tooMany = await invite();
     expect(tooMany.status).toBe(429);
     expect(await tooMany.json()).toMatchObject({ code: "rate_limited" });
 
-    const request = (handle: string) =>
-      h.call("POST", "/v1/connections", { token: sender.token, body: { handle } });
-    expect((await request(first.handle)).status).toBe(201);
-    expect((await request(second.handle)).status).toBe(429);
-
     h.setNow(later(60 * 60 + 1));
     const token = await h.signIn("sender_c1");
     expect((await h.call("POST", "/v1/invites", { token })).status).toBe(201);
-    expect(
-      (await h.call("POST", "/v1/connections", { token, body: { handle: second.handle } })).status,
-    ).toBe(201);
   });
 }
 

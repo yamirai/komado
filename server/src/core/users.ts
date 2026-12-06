@@ -6,7 +6,7 @@ import { newId } from "./ids";
 import type { Database, UserTable } from "./schema";
 
 /** The user columns that requests and responses need. */
-export const userColumns = ["id", "handle", "display_name", "discoverable"] as const;
+export const userColumns = ["id", "handle", "display_name"] as const;
 export type UserRow = Pick<Selectable<UserTable>, (typeof userColumns)[number]>;
 
 type SummaryRow = Pick<Selectable<UserTable>, "id" | "handle" | "display_name">;
@@ -44,7 +44,6 @@ export function toMe(row: UserRow): Schemas["Me"] {
     userId: row.id,
     ...(row.handle === null ? {} : { handle: row.handle }),
     ...(row.display_name === null ? {} : { displayName: row.display_name }),
-    discoverable: row.discoverable === 1,
   };
 }
 

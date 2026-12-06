@@ -97,18 +97,13 @@ struct MenuPopover: View {
     @ViewBuilder
     private var notices: some View {
         let undoable = inbox.submitted
-        if undoable != nil || inbox.incomingRequests > 0 || consultSession.state == .stopped || consultSession.expiresSoon {
+        if undoable != nil || consultSession.state == .stopped || consultSession.expiresSoon {
             VStack(alignment: .leading, spacing: 6) {
                 if let undoable {
                     HStack {
                         Text("\(undoable.label). It is sent in a few seconds.").font(.callout).lineLimit(2)
                         Spacer()
                         Button("Undo") { Task { await inbox.undo() } }
-                    }
-                }
-                if inbox.incomingRequests > 0 {
-                    notice("\(inbox.incomingRequests) connection requests", systemImage: "person.crop.circle.badge.plus") {
-                        settings.open(.connections)
                     }
                 }
                 if consultSession.state == .stopped {

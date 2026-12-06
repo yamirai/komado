@@ -34,7 +34,7 @@ flowchart TB
 
 ## リクエストの流れ
 
-1. **ルーティング。** `createApp` は `/v1` の下にリソースごとに 1 つのモジュールをマウントする。`auth`、`me`、`invites`、`connections`、`users`、`questions`、`decisions`、`sync`、`assets` である（[`src/core/routes`](../../../server/src/core/routes)）。バージョンのない唯一のルートは `GET /.well-known/komado` で、対応する API のバージョンとログインプロバイダーを返す。
+1. **ルーティング。** `createApp` は `/v1` の下にリソースごとに 1 つのモジュールをマウントする。`auth`、`me`、`invites`、`connections`、`questions`、`decisions`、`sync`、`assets` である（[`src/core/routes`](../../../server/src/core/routes)）。バージョンのない唯一のルートは `GET /.well-known/komado` で、対応する API のバージョンとログインプロバイダーを返す。
 2. **モジュールごとの認証。** 全体に効くミドルウェアはない。ほとんどのモジュールは `requireMember`（[`src/core/env.ts`](../../../server/src/core/env.ts)）を使い、有効な `Authorization: Bearer` のアクセストークンと、ID を選び終えた利用者を求める（そうでなければ 409 `handle_required`）。`/v1/me` は ID を選ぶ場所なので `requireUser` を使う。ファイルの中身はトークンではなく署名付き URL で扱う。
 3. **検証。** `readBody` は、spec から生成したバリデータで JSON のボディを検査する（7 章）。JSON が不正なら 400 `invalid_json`、スキーマに合わなければ 422 `invalid_request` を返す。
 4. **ドメインロジック。** ルートは `createQuestion` や `answerQuestion` のような素の関数を呼ぶ。関数はデータベース、ログイン中の利用者、入力を受け取る。
@@ -66,8 +66,8 @@ sequenceDiagram
 
 | テーブル | 持つもの |
 | --- | --- |
-| `users` | issuer と subject、ID（`handle`）、表示名、discoverable |
-| `connections` | 利用者の組と、状態 `requested`、`connected`、`blocked` |
+| `users` | issuer と subject、ID（`handle`）、表示名 |
+| `connections` | つながった利用者の組（招待を作った人と、読み取った人） |
 | `invites` | ハッシュにした招待トークン。有効期間は 7 日 |
 | `threads` | 質問が属する作業 |
 | `questions` | 作業、質問者、宛先、JSON の質問カード、状態、`version`、質問したセッションの ID |
@@ -129,7 +129,6 @@ ID は種類の接頭辞と ULID で、`qst_01J…` のようになる（[`ids.t
 | 質問に付いていないアップロード（利用者ごと） | 50 |
 | 24 時間に申告できるアップロードの合計（利用者ごと） | 200 MiB |
 | 1 時間あたりの招待の発行 | 30 |
-| 1 時間あたりの ID での申請（承認待ちのもの） | 30 |
 | 同一の質問カードを統合する時間枠 | 600 秒 |
 
 どれも `LIMIT_…` の環境変数で変えられる（8 章）。

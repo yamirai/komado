@@ -58,7 +58,6 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: dev.komado.app.invite
             CFBundleURLSchemes: [komado]
-        NSCameraUsageDescription: komado uses the camera only to read a connection's QR code.
         # komado-ops sets the versions from the app tag; Sparkle compares CFBundleVersion (D-098).
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)

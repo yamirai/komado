@@ -56,7 +56,7 @@ private let configuration = OIDCAuthorization.Configuration.google(
             let n = issued.withLock { $0 += 1; return $0 }
             return (200, #"{"accessToken":"a\#(n)","refreshToken":"r\#(n)","expiresIn":3600}"#)
         default:
-            return (200, #"{"userId":"usr_01J0000000000000000000000","discoverable":true}"#)
+            return (200, #"{"userId":"usr_01J0000000000000000000000"}"#)
         }
     }
     let store = MemoryTokenStore()
@@ -146,7 +146,7 @@ private let configuration = OIDCAuthorization.Configuration.google(
             let n = refreshes.withLock { $0 += 1; return $0 }
             return (200, #"{"accessToken":"a\#(n)","refreshToken":"r\#(n)","expiresIn":3600}"#)
         }
-        return (200, #"{"userId":"usr_01J0000000000000000000000","discoverable":true}"#)
+        return (200, #"{"userId":"usr_01J0000000000000000000000"}"#)
     }
     let store = MemoryTokenStore(StoredTokens(accessToken: "old", refreshToken: "r0", accessExpiresAt: expired))
     let session = signedInSession(transport, store: store, now: { expired })

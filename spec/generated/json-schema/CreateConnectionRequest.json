@@ -1,43 +1,15 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "CreateConnectionRequest.json",
-    "oneOf": [
-        {
-            "$ref": "#/$defs/InviteTokenConnection"
-        },
-        {
-            "$ref": "#/$defs/HandleConnection"
-        }
-    ],
-    "description": "Connect with an invite token, or send a connection request by ID.",
-    "$defs": {
-        "InviteTokenConnection": {
-            "type": "object",
-            "properties": {
-                "inviteToken": {
-                    "type": "string",
-                    "maxLength": 256
-                }
-            },
-            "required": [
-                "inviteToken"
-            ]
-        },
-        "HandleConnection": {
-            "type": "object",
-            "properties": {
-                "handle": {
-                    "$ref": "#/$defs/Handle"
-                }
-            },
-            "required": [
-                "handle"
-            ]
-        },
-        "Handle": {
+    "type": "object",
+    "properties": {
+        "inviteToken": {
             "type": "string",
-            "pattern": "^@[a-z0-9_]{3,30}$",
-            "description": "The user-facing ID, such as `@tanaka` (D-013, D-063)."
+            "maxLength": 256
         }
-    }
+    },
+    "required": [
+        "inviteToken"
+    ],
+    "description": "Connect with the token of an invite link."
 }

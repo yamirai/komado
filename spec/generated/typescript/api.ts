@@ -121,7 +121,7 @@ export interface paths {
          */
         get: operations["Connections_list"];
         put?: never;
-        /** @description Connect with an invite token, or send a connection request by ID. */
+        /** @description Connect with the token of an invite link. */
         post: operations["Connections_create"];
         delete?: never;
         options?: never;
@@ -139,24 +139,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** @description Remove a connection; with block=true, also block the user. */
         delete: operations["Connections_remove"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/connections/{id}/accept": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Connections_accept"];
-        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -189,7 +172,7 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["V1_createInvite"];
-        /** @description Deletes every unused invite the user created, so a shared QR code or link stops working (D-107). */
+        /** @description Deletes every unused invite the user created, so a shared link stops working (D-107). */
         delete: operations["V1_revokeInvites"];
         options?: never;
         head?: never;
@@ -210,7 +193,7 @@ export interface paths {
         delete: operations["MeOps_delete"];
         options?: never;
         head?: never;
-        /** @description First-time ID and display name, findable by ID. */
+        /** @description First-time ID and display name. */
         patch: operations["MeOps_update"];
         trace?: never;
     };
@@ -345,23 +328,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/users/{handle}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** @description Users who turned off findability are not returned. */
-        get: operations["V1_getUser"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -418,17 +384,16 @@ export interface components {
         Connection: {
             id: components["schemas"]["ConnectionId"];
             user: components["schemas"]["UserSummary"];
-            state: components["schemas"]["ConnectionState"];
             /** Format: date-time */
             createdAt: string;
         };
         ConnectionId: string;
-        /** @enum {string} */
-        ConnectionState: "requested" | "incoming" | "connected" | "blocked";
         /** @description The file to upload; the server checks its format and size before issuing the URL. */
         CreateAssetRequest: components["schemas"]["ImageAssetFields"] | components["schemas"]["HtmlAssetFields"];
-        /** @description Connect with an invite token, or send a connection request by ID. */
-        CreateConnectionRequest: components["schemas"]["InviteTokenConnection"] | components["schemas"]["HandleConnection"];
+        /** @description Connect with the token of an invite link. */
+        CreateConnectionRequest: {
+            inviteToken: string;
+        };
         CreateQuestionRequest: {
             card: components["schemas"]["QuestionCard"];
             /** @description CLAUDE_CODE_SESSION_ID of the asking session. */
@@ -463,9 +428,6 @@ export interface components {
         };
         /** @description The user-facing ID, such as `@tanaka` (D-013, D-063). */
         Handle: string;
-        HandleConnection: {
-            handle: components["schemas"]["Handle"];
-        };
         HtmlAssetFields: {
             /** @enum {string} */
             kind: "html";
@@ -527,16 +489,11 @@ export interface components {
             /** Format: date-time */
             expiresAt: string;
         };
-        InviteTokenConnection: {
-            inviteToken: string;
-        };
         Me: {
             userId: components["schemas"]["UserId"];
             /** @description Absent until the first-time setup. */
             handle?: components["schemas"]["Handle"];
             displayName?: string;
-            /** @description Whether other users can find this user by ID. */
-            discoverable: boolean;
         };
         /** @description RFC 9457 Problem Details with a machine-readable code. */
         Problem: {
@@ -670,8 +627,6 @@ export interface components {
             /** @description Accepted only while unset; the ID cannot change once set. */
             handle?: components["schemas"]["Handle"];
             displayName?: string;
-            /** @description Whether other users can find this user by ID. */
-            discoverable?: boolean;
         };
         /** @enum {string} */
         Urgency: "blocking" | "soon" | "whenever";
@@ -1729,9 +1684,7 @@ export interface operations {
     };
     Connections_remove: {
         parameters: {
-            query?: {
-                block?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 id: components["schemas"]["ConnectionId"];
@@ -1746,109 +1699,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description The server could not understand the request due to invalid syntax. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Access is unauthorized. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Access is forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The server cannot find the requested resource. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The request conflicts with the current state of the server. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    Connections_accept: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["schemas"]["ConnectionId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Connection"];
-                };
             };
             /** @description The server could not understand the request due to invalid syntax. */
             400: {
@@ -3307,109 +3157,6 @@ export interface operations {
                         /** @description True when more events are waiting; call again right away. */
                         hasMore: boolean;
                     };
-                };
-            };
-            /** @description The server could not understand the request due to invalid syntax. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Access is unauthorized. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Access is forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The server cannot find the requested resource. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The request conflicts with the current state of the server. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    V1_getUser: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                handle: components["schemas"]["Handle"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserSummary"];
                 };
             };
             /** @description The server could not understand the request due to invalid syntax. */

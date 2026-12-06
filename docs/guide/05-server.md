@@ -39,7 +39,7 @@ and the public origin. Each entry builds those and hands them over.
 ## A request, step by step
 
 1. **Routing.** `createApp` mounts one module per resource under `/v1`: `auth`, `me`, `invites`,
-   `connections`, `users`, `questions`, `decisions`, `sync`, `assets`
+   `connections`, `questions`, `decisions`, `sync`, `assets`
    ([`src/core/routes`](../../server/src/core/routes)). The only unversioned route is
    `GET /.well-known/komado`, which returns the supported API versions and the sign-in provider.
 2. **Authentication per module.** There is no global middleware. Most modules use
@@ -91,8 +91,8 @@ ISO text timestamps, 0/1 integers and JSON as text.
 
 | Table | Holds |
 | --- | --- |
-| `users` | Issuer and subject, ID (`handle`), display name, discoverable |
-| `connections` | A pair of users and the state `requested`, `connected` or `blocked` |
+| `users` | Issuer and subject, ID (`handle`), display name |
+| `connections` | A pair of connected users: who made the invite and who read it |
 | `invites` | Hashed invite tokens, valid 7 days |
 | `threads` | The piece of work questions belong to |
 | `questions` | Thread, asker, recipient, the card as JSON, state, `version`, session ID |
@@ -177,7 +177,6 @@ and Node.js restarts ([`limits.ts`](../../server/src/core/limits.ts)). A request
 | Uploads not yet attached to a question, per user | 50 |
 | Bytes of uploads declared in 24 hours, per user | 200 MiB |
 | Invites per hour | 30 |
-| Connection requests by ID per hour, while pending | 30 |
 | Window for merging an identical card | 600 seconds |
 
 Each can be changed with a `LIMIT_…` environment variable (chapter 8).

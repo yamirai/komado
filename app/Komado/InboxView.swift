@@ -186,10 +186,6 @@ struct InboxView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if model.incomingRequests > 0 {
-                Button("\(model.incomingRequests) connection requests") { settings.open(.connections) }
-                    .buttonStyle(.link)
-            }
             switch consultSession.state {
             case .running(let expires):
                 Label("Consult session: watching until \(expires.formatted(date: .abbreviated, time: .shortened))", systemImage: "eye")

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, it } from "vitest";
-import { pairKey } from "../src/core/connections";
 import type { Schemas } from "../src/core/contract";
-import { newId } from "../src/core/ids";
 import { type Harness, json, type OpenDb, useHarness } from "./support/harness";
 
 type Invite = Schemas["Invite"];
@@ -57,7 +55,6 @@ export function connectionsContract(openDb: OpenDb): void {
     expect(connected.status).toBe(201);
     expect(await json<Connection>(connected)).toMatchObject({
       id: expect.stringMatching(/^con_/),
-      state: "connected",
       user: { userId: inviter.userId, handle: "@inviter_b", displayName: "inviter_b" },
     });
 
@@ -115,115 +112,55 @@ export function connectionsContract(openDb: OpenDb): void {
     h.setNow(start);
   });
 
-  it("does not connect a blocked pair", async () => {
-    h.setNow(start);
-    const inviter = await member(h, "inviter_d");
-    const reader = await member(h, "reader_d");
-    const now = start.toISOString();
-    await h.db
-      .insertInto("connections")
-      .values({
-        id: newId("con"),
-        requester_id: reader.userId,
-        addressee_id: inviter.userId,
-        pair_key: pairKey(inviter.userId, reader.userId),
-        state: "blocked",
-        blocked_by: inviter.userId,
-        created_at: now,
-        updated_at: now,
-      })
-      .execute();
-    const invite = await json<Invite>(
-      await h.call("POST", "/v1/invites", { token: inviter.token }),
-    );
-    const response = await h.call("POST", "/v1/connections", {
-      token: reader.token,
-      body: { inviteToken: invite.token },
-    });
-    expect(response.status).toBe(403);
-    expect(await response.json()).toMatchObject({ code: "blocked" });
-  });
-
-  it("leaves the invite for others when a blocked reader is refused", async () => {
-    h.setNow(start);
-    const inviter = await member(h, "inviter_f");
-    const blocked = await member(h, "blocked_f");
-    const later = await member(h, "later_f");
-    const now = start.toISOString();
-    await h.db
-      .insertInto("connections")
-      .values({
-        id: newId("con"),
-        requester_id: blocked.userId,
-        addressee_id: inviter.userId,
-        pair_key: pairKey(inviter.userId, blocked.userId),
-        state: "blocked",
-        blocked_by: inviter.userId,
-        created_at: now,
-        updated_at: now,
-      })
-      .execute();
-    const invite = await json<Invite>(
-      await h.call("POST", "/v1/invites", { token: inviter.token }),
-    );
-    const refused = await h.call("POST", "/v1/connections", {
-      token: blocked.token,
-      body: { inviteToken: invite.token },
-    });
-    expect(refused.status).toBe(403);
-    const accepted = await h.call("POST", "/v1/connections", {
-      token: later.token,
-      body: { inviteToken: invite.token },
-    });
-    expect(accepted.status).toBe(201);
-  });
-
-  it("lists the connections the user can see, oldest first", async () => {
+  it("lists the user's connections, oldest first", async () => {
     const me = await member(h, "lister_l");
-    const sent = await member(h, "sent_l");
-    const received = await member(h, "received_l");
-    const friend = await member(h, "friend_l");
-    const blockedByMe = await member(h, "blocked_by_me_l");
-    const blocksMe = await member(h, "blocks_me_l");
+    const first = await member(h, "first_l");
+    const second = await member(h, "second_l");
     const at = (minutes: number) => new Date(start.getTime() + minutes * 60_000);
-    const request = async (from: { token: string }, to: string) =>
-      json<Connection>(
-        await h.call("POST", "/v1/connections", { token: from.token, body: { handle: to } }),
+    const connect = async (inviter: { token: string }, reader: { token: string }) => {
+      const invite = await json<Invite>(
+        await h.call("POST", "/v1/invites", { token: inviter.token }),
       );
+      await h.call("POST", "/v1/connections", {
+        token: reader.token,
+        body: { inviteToken: invite.token },
+      });
+    };
 
     h.setNow(at(1));
-    await request(me, "@sent_l");
+    await connect(me, first);
     h.setNow(at(2));
-    await request(received, "@lister_l");
-    h.setNow(at(3));
-    const friendship = await request(friend, "@lister_l");
-    await h.call("POST", `/v1/connections/${friendship.id}/accept`, { token: me.token });
-    h.setNow(at(4));
-    const toBlock = await request(me, "@blocked_by_me_l");
-    await h.call("DELETE", `/v1/connections/${toBlock.id}?block=true`, { token: me.token });
-    h.setNow(at(5));
-    const blocking = await request(blocksMe, "@lister_l");
-    await h.call("DELETE", `/v1/connections/${blocking.id}?block=true`, {
-      token: blocksMe.token,
-    });
+    await connect(second, me);
 
     const response = await h.call("GET", "/v1/connections", { token: me.token });
     expect(response.status).toBe(200);
     const { connections } = await json<{ connections: Connection[] }>(response);
-    expect(connections.map((c) => [c.user.userId, c.state])).toEqual([
-      [sent.userId, "requested"],
-      [received.userId, "incoming"],
-      [friend.userId, "connected"],
-      [blockedByMe.userId, "blocked"],
-    ]);
-    expect(connections.some((c) => c.user.userId === blocksMe.userId)).toBe(false);
+    expect(connections.map((c) => c.user.userId)).toEqual([first.userId, second.userId]);
   });
 
-  it("rejects a body with both an invite token and an ID", async () => {
+  it("keeps one connection when a connected pair reads another invite", async () => {
+    h.setNow(start);
+    const inviter = await member(h, "inviter_k");
+    const reader = await member(h, "reader_k");
+    const read = async () => {
+      const invite = await json<Invite>(
+        await h.call("POST", "/v1/invites", { token: inviter.token }),
+      );
+      return json<Connection>(
+        await h.call("POST", "/v1/connections", {
+          token: reader.token,
+          body: { inviteToken: invite.token },
+        }),
+      );
+    };
+    expect((await read()).id).toBe((await read()).id);
+  });
+
+  it("rejects a body without an invite token", async () => {
     const reader = await member(h, "reader_e");
     const response = await h.call("POST", "/v1/connections", {
       token: reader.token,
-      body: { inviteToken: "t", handle: "@someone" },
+      body: { handle: "@someone" },
     });
     expect(response.status).toBe(422);
   });

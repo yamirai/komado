@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
-import { assertMayExchange, assertNotBlocked, connectedUserId } from "./connections";
+import { assertMayExchange, connectedUserId } from "./connections";
 import { ProblemError, questionNotFound } from "./problem";
 import type { Database } from "./schema";
 import { transition, undoTransition } from "./transitions";
@@ -37,7 +37,7 @@ export async function forwardQuestion(
     }
     throw new ProblemError(403, "not_recipient", "Only the recipient can do this");
   }
-  // A recipient the asker blocked or disconnected may no longer answer, so may not hand it on either.
+  // A recipient the asker disconnected from may no longer answer, so may not hand it on either.
   if (question.asker_id) await assertMayExchange(db, questionId, question.asker_id, userId);
   const targetId = await connectedUserId(db, userId, to);
   if (!targetId) {
@@ -54,8 +54,6 @@ export async function forwardQuestion(
       "Forward the question to someone other than its asker or yourself",
     );
   }
-  // The asker and the new recipient talk about this question, so neither may have blocked the other.
-  if (question.asker_id) await assertNotBlocked(db, question.asker_id, targetId);
 
   // The target becomes a party before the question is claimed for them, so at no point is the
   // recipient someone who cannot see it; someone it comes back to moves to the end of the history.

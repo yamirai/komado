@@ -205,30 +205,21 @@ export function answerConflictsContract(openDb: OpenDb): void {
   it("refuses answers between users who are no longer connected, leaving the question as it was", async () => {
     const asker = await member(h, "asker_a9");
     const removed = await member(h, "removed_a9");
-    const blocked = await member(h, "blocked_a9");
     const removedId = await connectMembers(h, asker, removed);
-    const blockedId = await connectMembers(h, asker, blocked);
-    const toRemoved = await ask(h, asker, choiceCard(removed.handle));
-    const toBlocked = await ask(h, asker, choiceCard(blocked.handle));
+    const question = await ask(h, asker, choiceCard(removed.handle));
     await h.call("DELETE", `/v1/connections/${removedId}`, { token: asker.token });
-    await h.call("DELETE", `/v1/connections/${blockedId}?block=true`, { token: asker.token });
 
-    for (const [question, who, status, code] of [
-      [toRemoved, removed, 422, "not_connected"],
-      [toBlocked, blocked, 403, "blocked"],
-    ] as const) {
-      const response = await h.call("POST", `/v1/questions/${question.id}/answer`, {
-        token: who.token,
-        body: { version: 1, optionId: "A", via: "app" },
-      });
-      expect(response.status).toBe(status);
-      expect(await response.json()).toMatchObject({ code });
-      const row = await h.db
-        .selectFrom("questions")
-        .select(["state", "version"])
-        .where("id", "=", question.id)
-        .executeTakeFirstOrThrow();
-      expect(row).toEqual({ state: question.state, version: 1 });
-    }
+    const response = await h.call("POST", `/v1/questions/${question.id}/answer`, {
+      token: removed.token,
+      body: { version: 1, optionId: "A", via: "app" },
+    });
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({ code: "not_connected" });
+    const row = await h.db
+      .selectFrom("questions")
+      .select(["state", "version"])
+      .where("id", "=", question.id)
+      .executeTakeFirstOrThrow();
+    expect(row).toEqual({ state: question.state, version: 1 });
   });
 }

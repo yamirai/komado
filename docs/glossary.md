@@ -53,13 +53,11 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Block | Refusing questions, answers and connection requests from a user, enforced by the server. | - | - | - |
 | Connection | The server-managed state in which two users can exchange questions and answers. | `connection` | workspace | - |
-| Connection request | A request to connect sent to a user found by ID, which takes effect when that user accepts it. | - | - | - |
 | Display name | The name shown on screen for a user. | `display_name` | - | - |
 | Favorite | A user pinned in the app, kept only on the local Mac. | - | - | - |
-| ID | The user-facing name such as `@tanaka`, unique within a server, unchangeable, and used to address and find users. | `handle` | handle (in UI and prose) | - |
-| Invite token | An expiring string carried by a QR code or an invite link that connects the two users as soon as it is read. | `invite` | - | - |
+| ID | The user-facing name such as `@tanaka`, unique within a server, unchangeable, and used to address users. | `handle` | handle (in UI and prose) | - |
+| Invite token | An expiring, single-use string carried by an invite link that connects the two users as soon as it is read. | `invite` | - | - |
 | User ID | The internal ID of a user, used to record decisions. | `user_id` (`usr_…`) | member ID | - |
 
 ## Questions and answers

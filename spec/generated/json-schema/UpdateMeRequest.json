@@ -11,10 +11,6 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 50
-        },
-        "discoverable": {
-            "type": "boolean",
-            "description": "Whether other users can find this user by ID."
         }
     },
     "description": "Fields to change on the signed-in user.",

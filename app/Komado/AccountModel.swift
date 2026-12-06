@@ -425,15 +425,14 @@ final class AccountModel {
         unansweredCount = toYou.count { !pending.contains($0.id) }
     }
 
-    /// Why the last change to the display name or to being found by ID did not go through.
+    /// Why the last change to the display name did not go through.
     private(set) var profileError: String?
 
-    /// Changes the display name or whether others can find the user by ID (spec 6.3).
-    func updateProfile(displayName: String? = nil, discoverable: Bool? = nil) async {
+    func updateProfile(displayName: String) async {
         profileError = nil
         let failed = String(localized: "The change could not be saved. Try again.")
         do {
-            switch try await session.client.meOpsUpdate(body: .json(.init(displayName: displayName, discoverable: discoverable))) {
+            switch try await session.client.meOpsUpdate(body: .json(.init(displayName: displayName))) {
             case .ok(let ok): keep(try ok.body.json)
             case .unprocessableContent: profileError = String(localized: "Enter a display name of up to 50 characters.")
             default: profileError = failed

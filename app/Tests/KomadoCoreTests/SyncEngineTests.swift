@@ -11,7 +11,7 @@ private let question = """
 
 private let listOperation = "Connections_list"
 private let noConnections = #"{"connections":[]}"#
-private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId":"usr_c","handle":"@c_user","displayName":"C"},"state":"connected","createdAt":"2026-08-01T00:00:00Z"}"#
+private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId":"usr_c","handle":"@c_user","displayName":"C"},"createdAt":"2026-08-01T00:00:00Z"}"#
 
 @Test func readsEveryWaitingPageAndKeepsTheCursor() async throws {
     let pages = Locked([

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// The link inside an invite's QR code: `komado://invite?token=…&server=…` (D-061).
+/// An invite link: `komado://invite?token=…&server=…` (D-061).
 public struct InviteLink: Equatable, Sendable {
     public let token: String
     public let server: URL

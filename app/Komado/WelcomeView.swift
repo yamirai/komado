@@ -33,7 +33,7 @@ struct WelcomeView: View {
                 .keyboardShortcut(.defaultAction)
             case .setUp:
                 Text("Choose your ID").font(.title2)
-                Text("Others find you and send you questions by this ID. It cannot be changed later.")
+                Text("Others see you by this ID and send you questions to it. It cannot be changed later.")
                 TextField("ID", text: $handle)
                 TextField("Display name", text: $displayName)
                 Button("Save") { Task { await account.setUp(handle: handle, displayName: displayName) } }
@@ -77,7 +77,7 @@ struct WelcomeView: View {
             step(
                 done: false,
                 title: "Connect with someone",
-                detail: "Questions go only between people who are connected. Send an invite or a request by ID.",
+                detail: "Questions go only between people who are connected. Send them an invite link.",
                 action: "Add…"
             ) { settings.open(.connections) }
             step(

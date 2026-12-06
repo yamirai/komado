@@ -21,7 +21,7 @@ private func replyEvent(_ id: String, question: String, minute: Int) -> String {
 }
 
 private func connectionJSON(_ id: String) -> String {
-    #"{"id":"\#(id)","user":\#(person("usr_c")),"state":"connected","createdAt":"2026-08-01T00:00:00Z"}"#
+    #"{"id":"\#(id)","user":\#(person("usr_c")),"createdAt":"2026-08-01T00:00:00Z"}"#
 }
 
 private func events(_ items: String...) throws -> [Components.Schemas.V1_SyncEvent] {
@@ -149,10 +149,10 @@ private final class MemoryKeyItem: CacheKeyItem, @unchecked Sendable {
     let file = try cacheFile()
     let store = try SQLCipherLocalStore(file: file, key: key, server: server, userID: "usr_a")
     try await store.apply(events(questionEvent("qst_1")), cursor: "5")
-    let me = Components.Schemas.Me(userId: "usr_a", handle: "@a_user", displayName: "A", discoverable: true)
+    let me = Components.Schemas.Me(userId: "usr_a", handle: "@a_user", displayName: "A")
     store.saveMe(me)
     // Only the user the cache belongs to is kept.
-    store.saveMe(.init(userId: "usr_b", handle: "@b_user", discoverable: true))
+    store.saveMe(.init(userId: "usr_b", handle: "@b_user"))
 
     let last = try SQLCipherLocalStore(file: file, key: key, server: server)
     #expect(last.userID == "usr_a")

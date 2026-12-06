@@ -15,12 +15,6 @@ import Testing
     #expect(InviteLink("komado://invite?server=https%3A%2F%2Fkomado.example.com") == nil)
 }
 
-@Test func drawsAQRCodeThatReadsBackAsTheLink() throws {
-    let text = "komado://invite?token=inv_abc&server=https%3A%2F%2Fkomado.example.com"
-    let image = try #require(QRCode.image(for: text))
-    #expect(try QRCode.read(from: image) == [text])
-}
-
 @Test func keepsFavoritesOnThisMacForEachUser() {
     let defaults = freshDefaults()
     let favorites = Favorites(server: exampleServer, userID: "usr_me", defaults: defaults)
@@ -37,11 +31,11 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
 }
 
 @Test func connectsThroughAnInviteAndSendsItsToken() async throws {
-    let connection = #"{"id":"con_1","user":{"userId":"usr_b","handle":"@b_user","displayName":"B"},"state":"connected","createdAt":"2026-11-21T00:00:00Z"}"#
+    let connection = #"{"id":"con_1","user":{"userId":"usr_b","handle":"@b_user","displayName":"B"},"createdAt":"2026-11-21T00:00:00Z"}"#
     let (connections, transport) = service(status: 201, json: connection)
     let link = try #require(InviteLink("komado://invite?token=inv_abc&server=https%3A%2F%2Fkomado.example.com"))
     let created = try await connections.connect(with: link)
-    #expect(created.state == .connected)
+    #expect(created.user.handle == "@b_user")
     let body = String(decoding: try #require(transport.sent.first?.body), as: UTF8.self)
     #expect(body.contains("inv_abc"))
 }
@@ -57,13 +51,10 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
     let link = try #require(InviteLink("komado://invite?token=inv_x&server=https%3A%2F%2Fkomado.example.com"))
     let cases: [(Int, String, ConnectionsService.Failure, @Sendable (ConnectionsService) async throws -> Void)] = [
         (404, "invite_not_found", .inviteNotFound, { _ = try await $0.connect(with: link) }),
-        (404, "user_not_found", .userNotFound, { _ = try await $0.request(handle: "@nobody") }),
-        (403, "blocked", .blocked, { _ = try await $0.request(handle: "@b_user") }),
         (409, "handle_required", .needsID, { _ = try await $0.createInvite() }),
         (409, "handle_required", .needsID, { try await $0.revokeInvites() }),
-        (409, "handle_required", .needsID, { _ = try await $0.request(handle: "@b_user") }),
-        (422, "invalid_request", .rejected, { _ = try await $0.request(handle: "@B") }),
-        (409, "not_pending", .notPending, { _ = try await $0.accept("con_1") }),
+        (409, "handle_required", .needsID, { _ = try await $0.connect(with: link) }),
+        (422, "invalid_request", .rejected, { _ = try await $0.connect(with: link) }),
         (404, "connection_not_found", .connectionNotFound, { try await $0.remove("con_1") }),
     ]
     for (status, code, failure, call) in cases {

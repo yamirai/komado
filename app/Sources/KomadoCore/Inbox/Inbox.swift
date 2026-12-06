@@ -36,7 +36,7 @@ public enum Inbox {
     /// Connected users other than those excluded, by name; whom a question can be handed to.
     public static func connectedPeople(_ connections: [Connection], excluding: Set<String>) -> [Components.Schemas.UserSummary] {
         connections
-            .filter { $0.state == .connected && !excluding.contains($0.user.userId) }
+            .filter { !excluding.contains($0.user.userId) }
             .map(\.user)
             .sorted { $0.displayName.localizedStandardCompare($1.displayName) == .orderedAscending }
     }

@@ -77,11 +77,11 @@ export function questionsContract(openDb: OpenDb): void {
   it("only sends to connected users", async () => {
     const asker = await member(h, "asker_q2");
     const stranger = await member(h, "stranger_q2");
-    const blocked = await member(h, "blocked_q2");
-    const connectionId = await connectMembers(h, asker, blocked);
-    await h.call("DELETE", `/v1/connections/${connectionId}?block=true`, { token: blocked.token });
+    const removed = await member(h, "removed_q2");
+    const connectionId = await connectMembers(h, asker, removed);
+    await h.call("DELETE", `/v1/connections/${connectionId}`, { token: removed.token });
 
-    for (const to of [stranger.handle, blocked.handle, asker.handle, "@nobody_q2"]) {
+    for (const to of [stranger.handle, removed.handle, asker.handle, "@nobody_q2"]) {
       const response = await h.call("POST", "/v1/questions", {
         token: asker.token,
         body: { card: choiceCard(to) },

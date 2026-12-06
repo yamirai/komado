@@ -11,7 +11,6 @@ import { inviteRoutes } from "./routes/invites";
 import { meRoutes } from "./routes/me";
 import { questionRoutes } from "./routes/questions";
 import { syncRoutes } from "./routes/sync";
-import { userRoutes } from "./routes/users";
 import { decisionRoutes } from "./routes/decisions";
 
 /** API versions this server serves, newest first; the previous one stays usable (D-020, D-054). */
@@ -52,7 +51,6 @@ export function createApp(
   app.route("/v1/me", meRoutes(deps));
   app.route("/v1/invites", inviteRoutes(deps));
   app.route("/v1/connections", connectionRoutes(deps));
-  app.route("/v1/users", userRoutes(deps));
   app.route("/v1/questions", questionRoutes(deps));
   app.route("/v1/decisions", decisionRoutes(deps));
   app.route("/v1/sync", syncRoutes(deps));

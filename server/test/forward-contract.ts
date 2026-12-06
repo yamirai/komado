@@ -100,35 +100,18 @@ export function forwardContract(openDb: OpenDb): void {
     expect((await answer(h, colleague, question.id, 3)).status).toBe(409);
   });
 
-  it("refuses a recipient the asker blocked or disconnected, as answering does", async () => {
-    const blockingAsker = await member(h, "asker_fb");
-    const blockedRecipient = await member(h, "recipient_fb");
+  it("refuses a recipient the asker disconnected, as answering does", async () => {
+    const removingAsker = await member(h, "asker_fb");
     const removedRecipient = await member(h, "recipient_fr");
-    const blockedLink = await connectMembers(h, blockingAsker, blockedRecipient);
-    const removedLink = await connectMembers(h, blockingAsker, removedRecipient);
-    await connectMembers(h, blockedRecipient, colleague);
+    const removedLink = await connectMembers(h, removingAsker, removedRecipient);
     await connectMembers(h, removedRecipient, colleague);
-    const toBlocked = await ask(
-      h,
-      blockingAsker,
-      choiceCard(blockedRecipient.handle, { title: "fb" }),
-    );
     const toRemoved = await ask(
       h,
-      blockingAsker,
+      removingAsker,
       choiceCard(removedRecipient.handle, { title: "fr" }),
     );
-    await h.call("DELETE", `/v1/connections/${blockedLink}?block=true`, {
-      token: blockingAsker.token,
-    });
-    await h.call("DELETE", `/v1/connections/${removedLink}`, { token: blockingAsker.token });
+    await h.call("DELETE", `/v1/connections/${removedLink}`, { token: removingAsker.token });
 
-    const fromBlocked = await forward(toBlocked.id, blockedRecipient, {
-      version: 1,
-      to: colleague.handle,
-    });
-    expect(fromBlocked.status).toBe(403);
-    expect(await fromBlocked.json()).toMatchObject({ code: "blocked" });
     const fromRemoved = await forward(toRemoved.id, removedRecipient, {
       version: 1,
       to: colleague.handle,
@@ -137,7 +120,7 @@ export function forwardContract(openDb: OpenDb): void {
     expect(await fromRemoved.json()).toMatchObject({ code: "not_connected" });
     // The question stays with the recipient, so the colleague never becomes a party.
     expect(
-      (await h.call("GET", `/v1/questions/${toBlocked.id}`, { token: colleague.token })).status,
+      (await h.call("GET", `/v1/questions/${toRemoved.id}`, { token: colleague.token })).status,
     ).toBe(404);
   });
 }

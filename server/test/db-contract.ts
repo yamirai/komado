@@ -105,9 +105,7 @@ export function dbContract(openDb: OpenDb): void {
       requester_id: a,
       addressee_id: b,
       pair_key: [a, b].sort().join(":"),
-      state: "requested" as const,
       created_at: now,
-      updated_at: now,
     };
     await h.db
       .insertInto("connections")
@@ -151,9 +149,7 @@ export function dbContract(openDb: OpenDb): void {
         requester_id: gone,
         addressee_id: other,
         pair_key: [gone, other].sort().join(":"),
-        state: "connected",
         created_at: now,
-        updated_at: now,
       })
       .execute();
     const threadId = newId("thr");

@@ -64,7 +64,7 @@ public struct QuestionsService: Sendable {
         case refused(AnswerRefusal)
         /// The question is no longer there for this user.
         case gone
-        /// The person chosen cannot be asked: not a connection, the asker, or blocked.
+        /// The person chosen cannot be asked: not a connection, or the asker.
         case recipientRefused
         /// The card was not accepted; the server's reason.
         case invalidCard(String)

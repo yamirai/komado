@@ -313,23 +313,9 @@ model QuestionDetail {
   decision?: Decision;
 }
 
-union ConnectionState {
-  /** A connection request this user sent */
-  "requested",
-
-  /** A connection request this user received */
-  "incoming",
-
-  "connected",
-
-  /** Blocked by this user */
-  "blocked",
-}
-
 model Connection {
   id: ConnectionId;
   user: UserSummary;
-  state: ConnectionState;
   createdAt: utcDateTime;
 }
 
@@ -346,9 +332,6 @@ model Me {
   handle?: Handle;
 
   displayName?: string;
-
-  /** Whether other users can find this user by ID. */
-  discoverable: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -436,26 +419,13 @@ model UpdateMeRequest {
   @minLength(1)
   @maxLength(50)
   displayName?: string;
-
-  /** Whether other users can find this user by ID. */
-  discoverable?: boolean;
 }
 
-model InviteTokenConnection {
+/** Connect with the token of an invite link. */
+@jsonSchema
+model CreateConnectionRequest {
   @maxLength(256)
   inviteToken: string;
-}
-
-model HandleConnection {
-  handle: Handle;
-}
-
-/** Connect with an invite token, or send a connection request by ID. */
-@jsonSchema
-@oneOf
-union CreateConnectionRequest {
-  InviteTokenConnection,
-  HandleConnection,
 }
 
 @jsonSchema
@@ -529,23 +499,18 @@ namespace V1 {
   interface MeOps {
     @get get(): Me | ProblemResponse;
 
-    /** First-time ID and display name, findable by ID. */
+    /** First-time ID and display name. */
     @patch update(@body body: UpdateMeRequest): Me | ProblemResponse;
 
     /** Deletes the account, its connections and the posts it sent. */
     @delete delete(): NoContentResponse | ProblemResponse;
   }
 
-  /** Users who turned off findability are not returned. */
-  @route("/users/{handle}")
-  @get
-  op getUser(@path handle: Handle): UserSummary | ProblemResponse;
-
   @route("/invites")
   @post
   op createInvite(): (CreatedResponse & Body<Invite>) | ProblemResponse;
 
-  /** Deletes every unused invite the user created, so a shared QR code or link stops working (D-107). */
+  /** Deletes every unused invite the user created, so a shared link stops working (D-107). */
   @route("/invites")
   @delete
   op revokeInvites(): NoContentResponse | ProblemResponse;
@@ -560,13 +525,10 @@ namespace V1 {
       connections: Connection[];
     } | ProblemResponse;
 
-    /** Connect with an invite token, or send a connection request by ID. */
+    /** Connect with the token of an invite link. */
     @post create(@body body: CreateConnectionRequest): (CreatedResponse & Body<Connection>) | ProblemResponse;
 
-    @route("/{id}/accept") @post accept(@path id: ConnectionId): Connection | ProblemResponse;
-
-    /** Remove a connection; with block=true, also block the user. */
-    @route("/{id}") @delete remove(@path id: ConnectionId, @query block?: boolean): NoContentResponse | ProblemResponse;
+    @route("/{id}") @delete remove(@path id: ConnectionId): NoContentResponse | ProblemResponse;
   }
 
   @route("/questions")

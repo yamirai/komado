@@ -1,19 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import { expect, it } from "vitest";
-import type { Schemas } from "../src/core/contract";
-import { type Harness, json, type OpenDb, useHarness } from "./support/harness";
+import { type Harness, type OpenDb, useHarness } from "./support/harness";
 import { connectMembers as connected, member } from "./support/members";
 
-type Connection = Schemas["Connection"];
+const row = (h: Harness, id: string) =>
+  h.db.selectFrom("connections").select("id").where("id", "=", id).executeTakeFirst();
 
-const state = (h: Harness, id: string) =>
-  h.db
-    .selectFrom("connections")
-    .select(["state", "blocked_by"])
-    .where("id", "=", id)
-    .executeTakeFirst();
-
-/** Removing connections and blocking (spec 6.3). */
+/** Removing connections (spec 6.3). */
 export function removalContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
 
@@ -27,43 +20,6 @@ export function removalContract(openDb: OpenDb): void {
       (await h.call("DELETE", `/v1/connections/${id}`, { token: stranger.token })).status,
     ).toBe(404);
     expect((await h.call("DELETE", `/v1/connections/${id}`, { token: b.token })).status).toBe(204);
-    expect(await state(h, id)).toBeUndefined();
-  });
-
-  it("withdraws or declines a request by removing it", async () => {
-    const a = await member(h, "decline_a");
-    const b = await member(h, "decline_b");
-    const request = await json<Connection>(
-      await h.call("POST", "/v1/connections", { token: a.token, body: { handle: b.handle } }),
-    );
-    expect(
-      (await h.call("DELETE", `/v1/connections/${request.id}`, { token: b.token })).status,
-    ).toBe(204);
-    expect(await state(h, request.id)).toBeUndefined();
-  });
-
-  it("blocks, keeps the block from the other side, and lets only the blocker lift it", async () => {
-    const a = await member(h, "block_a");
-    const b = await member(h, "block_b");
-    const id = await connected(h, a, b);
-
-    const blocked = await h.call("DELETE", `/v1/connections/${id}?block=true`, { token: a.token });
-    expect(blocked.status).toBe(204);
-    expect(await state(h, id)).toEqual({ state: "blocked", blocked_by: a.userId });
-
-    // The blocked side can neither lift nor take over the block, nor reconnect.
-    expect((await h.call("DELETE", `/v1/connections/${id}`, { token: b.token })).status).toBe(404);
-    expect(
-      (await h.call("DELETE", `/v1/connections/${id}?block=true`, { token: b.token })).status,
-    ).toBe(404);
-    expect(await state(h, id)).toEqual({ state: "blocked", blocked_by: a.userId });
-    const again = await h.call("POST", "/v1/connections", {
-      token: b.token,
-      body: { handle: a.handle },
-    });
-    expect(again.status).toBe(404);
-
-    expect((await h.call("DELETE", `/v1/connections/${id}`, { token: a.token })).status).toBe(204);
-    expect(await state(h, id)).toBeUndefined();
+    expect(await row(h, id)).toBeUndefined();
   });
 }

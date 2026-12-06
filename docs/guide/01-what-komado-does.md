@@ -30,8 +30,8 @@ other than the Mac app (spec 1).
 | **Recipient** | The one user the question is addressed to | `recipient_id`, `card.to` |
 | **Party** | Anyone who can read the question: the asker, the recipient, and earlier recipients who **forwarded** it (passed it on to someone else) | `question_parties` |
 
-Two users can send each other questions only once they are **connected**: one sends a connection
-request (by ID, invite link or QR code) and the other accepts. A user's **ID** looks like
+Two users can send each other questions only once they are **connected**: one sends an invite
+link and the other opens it. A user's **ID** looks like
 `@sato`; it is chosen once at first sign-in and cannot be changed.
 
 ## The question card

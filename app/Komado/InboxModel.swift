@@ -110,7 +110,6 @@ final class InboxModel {
     private(set) var fromYou: [Question] = []
     /// Newest first; only the search filters it between syncs.
     private(set) var allDecisions: [Decision] = []
-    private(set) var incomingRequests = 0
     private var questionsByID: [String: Question] = [:]
     private var decisionsByID: [String: Decision] = [:]
 
@@ -184,7 +183,7 @@ final class InboxModel {
     func showStored() async {
         guard let me = account.me?.userId else {
             // Signed out: nothing from the previous sign-in stays on screen.
-            (toYou, fromYou, allDecisions, incomingRequests) = ([], [], [], 0)
+            (toYou, fromYou, allDecisions) = ([], [], [])
             (questionsByID, decisionsByID, selection) = ([:], [:], nil)
             foundOnServer = []
             draftIDs = []
@@ -201,7 +200,6 @@ final class InboxModel {
         allDecisions = Inbox.decisions(await account.store.decisions())
         decisionsByID = Dictionary(allDecisions.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         refreshDecisions()
-        incomingRequests = await account.store.connections().count { $0.state == .incoming }
         refreshDrafts()
     }
 

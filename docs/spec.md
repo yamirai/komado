@@ -234,15 +234,10 @@ Note: keep the label "Save"
 
 ### 6.3 Accounts and connections
 
-| How to connect | Behavior |
-|---|---|
-| QR code / invite link | Issue an invite token with an expiry. The two users connect as soon as the other side reads it |
-| Find by ID | A connection request reaches the other user, and they connect when it is accepted. Users can turn off being findable by ID: they are then left out of the search and cannot be sent a request by ID. That the ID is taken still shows when someone tries to choose it (D-102) |
-
+- Users connect only by invite link (D-113). One of them issues an invite token with an expiry and sends the link; the two connect as soon as the other side reads it. An invite can be used once.
+- A connection either exists or not. Either side can remove it, and the two can connect again only with a new invite.
 - The server rejects questions, answers and clarification requests to users who are not connected.
-- Either side can remove a connection or block. The server enforces blocks.
-- A QR code carries an invite token, not the ID.
-- A question can be forwarded only to a user the forwarder is connected to. The person it was forwarded to can exchange with the asker only about that question. A recipient the asker blocked or is no longer connected with can neither answer nor forward the question.
+- A question can be forwarded only to a user the forwarder is connected to. The person it was forwarded to can exchange with the asker only about that question. A recipient who is no longer connected with the asker can neither answer nor forward the question.
 - On a self-hosted server, only users of that server can connect with each other.
 - Users can delete their account from the app. Deleting it also deletes their connections and the posts they sent. Questions sent to them stay for the asker and show an invalid recipient. Decisions they recorded stay in the asker's decision log, with the decider and the note removed.
 - An ID (`@tanaka`) is unique across the server and cannot be changed later. The ID of a deleted account cannot be used again. It is `@` followed by 3 to 30 lowercase letters, digits or `_`.
@@ -264,9 +259,8 @@ In the design document:
 | `POST` | `/assets` | Issue a signed URL for uploading an image or HTML |
 | `POST` | `/invites` | Issue an invite token |
 | `DELETE` | `/invites` | Revoke every unused invite token of the user (D-107) |
-| `POST` | `/connections` | Connect with an invite token, or send a connection request by ID |
-| `POST` | `/connections/{id}/accept` | Accept a connection request |
-| `DELETE` | `/connections/{id}` | Remove a connection. Blocking is specified here too |
+| `POST` | `/connections` | Connect with an invite token |
+| `DELETE` | `/connections/{id}` | Remove a connection |
 | `GET` | `/.well-known/komado` | API version and sign-in settings (OIDC issuer, client ID) |
 
 Added to make the design document work:
@@ -275,14 +269,13 @@ Added to make the design document work:
 |---|---|---|---|
 | `POST` | `/auth/token` | Exchange a Google ID token for a komado access token. Also refreshes it | Sign-in flow |
 | `POST` | `/auth/revoke` | End a sign-in by its refresh token, so its tokens stop working (D-106) | Signing out |
-| `GET` / `PATCH` / `DELETE` | `/me` | Get own profile, set the ID and display name the first time, findable by ID, delete the account | Setting the ID, deleting the account |
-| `GET` | `/users/{handle}` | Find a user by ID (users who turned off findability are not returned) | "Find by ID" |
-| `GET` | `/connections` | List the connections the user can see (sent and received requests, connections, and users they blocked), oldest first | Connection list |
+| `GET` / `PATCH` / `DELETE` | `/me` | Get own profile, set the ID and display name the first time, delete the account | Setting the ID, deleting the account |
+| `GET` | `/connections` | List the user's connections, oldest first | Connection list |
 | `POST` | `/questions/{id}/delivered` | Record that the decision was passed to the asking session | "Record handed-off on the server too" |
 | `GET` | `/assets/{id}` | Return a signed URL to parties only | "Who can read" |
 | `PUT` / `GET` | `/assets/{id}/content` | Upload or download the content through a signed URL, authorized by the URL's signature rather than an access token | Signed URLs |
 
-- The app reads the connection list with `GET /connections` when it syncs without a cursor (at launch or on a new Mac), and then follows changes to connections and incoming connection requests through `/sync` events. `/sync` keeps events only for the retention period, so it cannot rebuild older connections on its own.
+- The app reads the connection list with `GET /connections` when it syncs without a cursor (at launch or on a new Mac), and then follows changes to connections through `/sync` events. `/sync` keeps events only for the retention period, so it cannot rebuild older connections on its own.
 - Signed URLs for images and HTML point to the komado server itself (`/v1/assets/{id}/content`) and are valid for 15 minutes. The server checks the format, size and hash of what it receives before storing it. HTML is served as an attachment that does not run.
 - Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.
@@ -292,8 +285,8 @@ Added to make the design document work:
 
 | Table | Contents |
 |---|---|
-| `users` | Users (ID, display name, findable by ID) |
-| `connections` | State of connections, connection requests and blocks |
+| `users` | Users (ID and display name) |
+| `connections` | Connections: the user who made the invite and the user who read it |
 | `invites` | Invite tokens and their expiry |
 | `threads` | Threads (title and owner). The step is in each question card's `thread.step` |
 | `questions` | Question card contents, state, version, asker, recipient, asking session ID, forwarding history |
@@ -321,7 +314,7 @@ Added to make the design document work:
 
 ### 6.7 Abuse prevention
 
-- Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user, at most 50 uploads not yet attached to a question, and at most 200 MiB declared in 24 hours per user; invites 30 per hour and pending connection requests by ID 30 per hour per user.
+- Default send-rate limits (configurable): questions 60 per hour and 600 per day per user, and 20 per 10 minutes per session; answers, clarification requests and supplements 300 per hour per user; uploads 120 per hour per user, at most 50 uploads not yet attached to a question, and at most 200 MiB declared in 24 hours per user; invites 30 per hour per user.
 - Every JSON request body is limited to 1 MiB and refused before it is read (413 `too_large`), including on the token route before sign-in. File contents keep their own per-file limits. Free strings in request bodies have length limits, such as 8192 characters for an ID token and 2048 for a link URL.
 - Merge identical questions that arrive within 10 minutes into one.
 - Detect and reject secrets in known formats (API key prefixes, private keys and so on).
@@ -336,8 +329,8 @@ Added to make the design document work:
 - Launch at login with `SMAppService`; the General tab of the Settings window turns this off and on. Show the number of unanswered questions in the menu bar. While one of the app's windows is open, the app also shows in the Dock with that number as its badge and has an app menu; clicking the Dock icon brings the main window back. With no window open it is in the menu bar only (D-109).
 - The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Forward…, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
 - Besides the main window, the app has one Settings window (⌘,) with the tabs General, Account, Connections, Claude Code and Advanced, and a first-run window that walks through the terms, signing in and choosing an ID, then offers connecting Claude Code, connecting with someone and opening the consult session (D-111). The first-run window opens by itself whenever someone has to agree, sign in or choose an ID.
-- The Account tab shows the ID, changes the display name and whether others can find the user by ID (6.3), exports the user's data, signs out and deletes the account.
-- The menu bar icon opens a popover (D-110): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer in its undo window with Undo, incoming connection requests, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button and the same 10-second undo as in the main window. Asking for clarification, forwarding and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
+- The Account tab shows the ID, changes the display name, exports the user's data, signs out and deletes the account.
+- The menu bar icon opens a popover (D-110): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer in its undo window with Undo, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button and the same 10-second undo as in the main window. Asking for clarification, forwarding and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
 - When a question addressed to the user arrives, show a macOS notification. To stop notifications, the user turns on a macOS Focus.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
 - Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, the answer gets a new undo window at the next launch, with a notification, and is sent after it (D-108).
@@ -347,7 +340,7 @@ Added to make the design document work:
 
 | Area | Contents |
 |---|---|
-| Sidebar | Four boxes at the top, each with a count: "For you" (questions waiting), "Sent" (questions that need a supplement), "Decision log" and "Sessions" (sessions waiting for confirmation). Below them, the chosen box's list. Each question row shows the title, the asker, the time waiting, the thread name and the progress. At the bottom, incoming connection requests (which open the Connections tab), the consult session's status and the time of the last sync |
+| Sidebar | Four boxes at the top, each with a count: "For you" (questions waiting), "Sent" (questions that need a supplement), "Decision log" and "Sessions" (sessions waiting for confirmation). Below them, the chosen box's list. Each question row shows the title, the asker, the time waiting, the thread name and the progress. At the bottom, the consult session's status and the time of the last sync |
 | Center | Who asked whom, how long it has waited, the thread and its progress, "Blocking" and "Task request" → prior decisions (collapsed) → title and summary → constraints → option cards → supporting material in numbered order → attached links → clarification requests and supplements. The decision bar at the bottom |
 | Preview | Only while a page is open: the explainer HTML, which opens with its question, or an option's HTML sample. Tabs switch between the explainer and the samples; the toolbar's Preview button shows and hides it |
 
@@ -365,9 +358,8 @@ Added to make the design document work:
 
 In the Connections tab of the Settings window:
 
-- Incoming connection requests come first, each with "Decline" and "Accept".
-- The list of connections can be searched. Each person can be made a favorite, and removed or blocked from the context menu or the − button after a confirmation.
-- The + menu adds someone, each way in a small sheet of its own: create an invite link (the QR code and the link), read an invite (a pasted link, the camera or an image), or send a request by ID.
+- The list of connections can be searched. Each person can be made a favorite, and removed from the context menu or the − button after a confirmation.
+- The + menu adds someone, each way in a small sheet of its own: create an invite link (the link to copy and send), or read an invite (a pasted link). Opening a `komado://invite` link also reads it. Either way, the app asks before connecting.
 - "Turn off all your invites" revokes every unused invite (D-107).
 - The app computes recipient suggestions locally (8.2).
 
@@ -566,7 +558,7 @@ Four layers against sending by mistake:
 | Secrets get mixed in | Forbidden by the skill; detected and rejected by the server | Tests with known formats |
 | Malicious images, HTML or links | Format and size checks, disposable WKWebView, link destination confirmation | Tests for each restriction in 7.4 |
 | Mass sending of questions | Send-rate limits, merging identical content | Tests for the limits |
-| Questions or HTML arrive from strangers | Accept only from connected users. ID connections need approval, QR codes carry invite tokens, blocking | Sends to users who are not connected are rejected |
+| Questions or HTML arrive from strangers | Accept only from connected users, who connect only by an invite link one of them sends | Sends to users who are not connected are rejected |
 
 Vulnerabilities are received through GitHub private vulnerability reporting, fixed in a private fork, and applied to komado.dev before disclosure.
 
@@ -615,8 +607,8 @@ Aggregate from the server's data in a form that does not identify individuals. N
 These are points not in the design document that this spec fills in and settles.
 
 1. **How MCP and hooks are installed in v0.1**: the integration settings screen comes in v0.3, but v0.1 already needs MCP and hooks. In v0.1, show the content at first launch and install it all at once; per-item on/off comes in v0.3.
-2. **API additions**: `/auth/token`, `/me`, `/users/{handle}`, `GET /connections`, `/questions/{id}/delivered`, `GET /assets/{id}` (6.4).
-3. **Delivering the connection list and connection requests**: the list through `GET /connections`, and changes to it through `/sync`.
+2. **API additions**: `/auth/token`, `/me`, `GET /connections`, `/questions/{id}/delivered`, `GET /assets/{id}` (6.4).
+3. **Delivering the connection list**: the list through `GET /connections`, and changes to it through `/sync`.
 4. **State identifiers**: `open`, `clarifying`, `decided`, `delivered`, `cancelled`.
 5. **Where the reason for a recommendation goes**: add `options[].recommendReason`.
 6. **`kind` of `<komado-message>`**: `answer`, `reply`, `question`, `server`.

@@ -103,7 +103,7 @@ export function retentionContract(openDb: OpenDb): void {
     const { connections } = await json<{ connections: { id: string; state: string }[] }>(
       await h.call("GET", "/v1/connections", { token }),
     );
-    expect(connections).toEqual([expect.objectContaining({ id, state: "connected" })]);
+    expect(connections).toEqual([expect.objectContaining({ id })]);
     h.setNow(start);
   });
 

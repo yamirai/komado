@@ -2,19 +2,18 @@
 import KomadoAPI
 import KomadoCore
 import SwiftUI
-import UniformTypeIdentifiers
 
-/// The Connections tab of the Settings window (spec 7.3): requests waiting for the user, the people
-/// connected, and adding someone by invite or by ID.
+/// The Connections tab of the Settings window (spec 7.3): the people connected, and adding someone
+/// by invite link.
 struct ConnectionsSettings: View {
     @Bindable var model: ConnectionsModel
     @State private var adding: Adding?
     @State private var selection: String?
     @State private var filter = ""
-    @State private var removing: (connection: Connection, block: Bool)?
+    @State private var removing: Connection?
 
     enum Adding: String, Identifiable {
-        case invite, read, request
+        case invite, read
         var id: String { rawValue }
     }
 
@@ -35,22 +34,8 @@ struct ConnectionsSettings: View {
             TextField("Search connections", text: $filter)
                 .textFieldStyle(.roundedBorder)
             List(selection: $selection) {
-                if !incoming.isEmpty {
-                    Section("Requests for you") {
-                        ForEach(incoming, id: \.id) { connection in
-                            HStack {
-                                PersonLabel(user: connection.user)
-                                Spacer()
-                                Button("Decline") { Task { await model.remove(connection) } }
-                                Button("Accept") { Task { await model.accept(connection) } }
-                                    .buttonStyle(.borderedProminent)
-                            }
-                            .tag(connection.id)
-                        }
-                    }
-                }
-                Section("Connections (\(others.count))") {
-                    ForEach(others, id: \.id) { connection in
+                Section("Connections (\(shown.count))") {
+                    ForEach(shown, id: \.id) { connection in
                         row(connection).tag(connection.id)
                     }
                 }
@@ -68,7 +53,6 @@ struct ConnectionsSettings: View {
                 Menu {
                     Button("Create an invite link…") { adding = .invite }
                     Button("Read an invite…") { adding = .read }
-                    Button("Send a request by ID…") { adding = .request }
                 } label: {
                     Image(systemName: "plus")
                 }
@@ -77,7 +61,7 @@ struct ConnectionsSettings: View {
                 .fixedSize()
                 .accessibilityLabel("Add someone")
                 Button {
-                    if let selected { removing = (selected, false) }
+                    if let selected { removing = selected }
                 } label: {
                     Image(systemName: "minus")
                 }
@@ -108,19 +92,12 @@ struct ConnectionsSettings: View {
             titleVisibility: .visible
         ) {
             if let removing {
-                Button(removing.block ? String(localized: "Block") : String(localized: "Remove"), role: .destructive) {
-                    let target = removing
-                    Task { await model.remove(target.connection, block: target.block) }
+                Button("Remove", role: .destructive) {
+                    Task { await model.remove(removing) }
                 }
             }
         } message: {
-            if let removing {
-                Text(
-                    removing.block
-                        ? String(localized: "They can no longer send you questions or requests.")
-                        : String(localized: "You can connect again later with a new invite.")
-                )
-            }
+            Text("You can connect again later with a new invite.")
         }
     }
 
@@ -132,22 +109,20 @@ struct ConnectionsSettings: View {
         }
     }
 
-    private var incoming: [Connection] { matching.filter { $0.state == .incoming } }
     /// Favorites first, so pinning someone moves them to the top.
-    private var others: [Connection] {
-        let rest = matching.filter { $0.state != .incoming }
-        return rest.filter(isFavorite) + rest.filter { !isFavorite($0) }
+    private var shown: [Connection] {
+        matching.filter(isFavorite) + matching.filter { !isFavorite($0) }
     }
 
     private func isFavorite(_ connection: Connection) -> Bool {
         model.favoriteIDs.contains(connection.user.userId)
     }
-    private var selected: Connection? { model.connections.first { $0.id == selection && $0.state != .incoming } }
+    private var selected: Connection? { model.connections.first { $0.id == selection } }
 
     private var removalTitle: String {
         guard let removing else { return "" }
-        let name = "\(removing.connection.user.displayName) \(removing.connection.user.handle)"
-        return removing.block ? String(localized: "Block \(name)?") : String(localized: "Remove \(name)?")
+        let name = "\(removing.user.displayName) \(removing.user.handle)"
+        return String(localized: "Remove \(name)?")
     }
 
     @ViewBuilder
@@ -155,16 +130,6 @@ struct ConnectionsSettings: View {
         HStack {
             PersonLabel(user: connection.user)
             Spacer()
-            switch connection.state {
-            case .requested:
-                Text("Requested").foregroundStyle(.secondary)
-                Button("Withdraw") { Task { await model.remove(connection) } }
-            case .blocked:
-                Text("Blocked").foregroundStyle(.secondary)
-                Button("Unblock") { Task { await model.remove(connection) } }
-            case .connected, .incoming:
-                EmptyView()
-            }
             Button {
                 model.toggleFavorite(connection)
             } label: {
@@ -182,11 +147,7 @@ struct ConnectionsSettings: View {
             Button(isFavorite(connection) ? String(localized: "Remove from favorites") : String(localized: "Add to favorites")) {
                 model.toggleFavorite(connection)
             }
-            if connection.state == .connected {
-                Button("Remove…") { removing = (connection, false) }
-                Divider()
-                Button("Block…") { removing = (connection, true) }
-            }
+            Button("Remove…") { removing = connection }
         }
     }
 }
@@ -208,18 +169,12 @@ private struct AddConnectionSheet: View {
     let kind: ConnectionsSettings.Adding
     let done: () -> Void
     @State private var inviteText = ""
-    @State private var handle = "@"
-    @State private var scanning = false
-    @State private var cameraProblem: String?
-    @State private var choosingImage = false
-    @State private var working = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             switch kind {
             case .invite: invite
             case .read: read
-            case .request: request
             }
             if let message = model.message {
                 Text(message).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
@@ -228,25 +183,16 @@ private struct AddConnectionSheet: View {
         .padding(20)
         .frame(width: 440)
         .onAppear { model.message = nil }
-        .fileImporter(isPresented: $choosingImage, allowedContentTypes: [.image]) { result in
-            guard case .success(let url) = result else { return }
-            readInvite(fromImageAt: url)
-        }
     }
 
     private var invite: some View {
         Group {
             Text("Your invite").font(.headline)
             if let invite = model.invite {
-                HStack(alignment: .top, spacing: 16) {
-                    if let image = model.inviteImage {
-                        Image(decorative: image, scale: 2).interpolation(.none)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text("Show this code to the person, or send them the link.")
-                        Text(invite.url.absoluteString).textSelection(.enabled).font(.caption)
-                        Text("Valid until \(invite.expiresAt.formatted()). It can be used once.").font(.caption).foregroundStyle(.secondary)
-                    }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Send this link to the person.")
+                    Text(invite.url.absoluteString).textSelection(.enabled).font(.caption)
+                    Text("Valid until \(invite.expiresAt.formatted()). It can be used once.").font(.caption).foregroundStyle(.secondary)
                 }
                 HStack {
                     Button("Copy link") {
@@ -270,30 +216,9 @@ private struct AddConnectionSheet: View {
     private var read: some View {
         Group {
             Text("Read an invite").font(.headline)
-            if scanning {
-                Group {
-                    if let cameraProblem {
-                        Text(cameraProblem)
-                    } else {
-                        QRCameraView(
-                            onRead: { text in
-                                scanning = false
-                                review(text)
-                            },
-                            onUnavailable: { cameraProblem = $0 }
-                        )
-                    }
-                }
-                .frame(width: 400, height: 300)
-            }
             TextField("Invite link", text: $inviteText)
                 .onSubmit { review(inviteText) }
             HStack {
-                Button("Scan with the camera") {
-                    cameraProblem = nil
-                    scanning = true
-                }
-                Button("Read from an image…") { choosingImage = true }
                 Spacer()
                 Button("Cancel", action: done).keyboardShortcut(.cancelAction)
                 Button("Next") { review(inviteText) }
@@ -303,45 +228,9 @@ private struct AddConnectionSheet: View {
         }
     }
 
-    private var request: some View {
-        Group {
-            Text("Send a request by ID").font(.headline)
-            Text("They can accept or decline it. Only people who let others find them by ID can be found.")
-                .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            TextField("ID", text: $handle)
-            HStack {
-                Spacer()
-                Button("Cancel", action: done).keyboardShortcut(.cancelAction)
-                Button("Send request") {
-                    Task {
-                        working = true
-                        await model.request(handle: handle)
-                        working = false
-                        if model.message == nil { done() }
-                    }
-                }
-                .keyboardShortcut(.defaultAction)
-                .disabled(working || handle.count < 2)
-            }
-        }
-    }
-
     /// A readable invite closes the sheet; the Connections tab then asks to confirm it.
     private func review(_ text: String) {
         model.review(inviteText: text)
         if model.pendingInvite != nil { done() }
-    }
-
-    private func readInvite(fromImageAt url: URL) {
-        let accessing = url.startAccessingSecurityScopedResource()
-        defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
-            let image = CGImageSourceCreateImageAtIndex(source, 0, nil),
-            let text = (try? QRCode.read(from: image))?.first
-        else {
-            model.message = String(localized: "No QR code was found in the image.")
-            return
-        }
-        review(text)
     }
 }

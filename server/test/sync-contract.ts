@@ -55,7 +55,7 @@ export function syncContract(openDb: OpenDb): void {
     const first = await sync(h, answerer);
     expect(first.events.map((e) => e.type)).toEqual(["connection"]);
     expect(first.events[0]).toMatchObject({
-      connection: { state: "connected", user: { userId: asker.userId } },
+      connection: { user: { userId: asker.userId } },
     });
 
     const question = await ask(h, asker, choiceCard(answerer.handle));
@@ -87,23 +87,6 @@ export function syncContract(openDb: OpenDb): void {
 
     const bad = await h.call("GET", "/v1/sync?cursor=abc", { token: answerer.token });
     expect(bad.status).toBe(422);
-  });
-
-  it("shows a block as removed to the blocked side and as blocked to the blocker", async () => {
-    const a = await member(h, "block_s2");
-    const b = await member(h, "blocked_s2");
-    const id = await connectMembers(h, a, b);
-    const [ca, cb] = [(await sync(h, a)).cursor, (await sync(h, b)).cursor];
-    await h.call("DELETE", `/v1/connections/${id}?block=true`, { token: a.token });
-    expect((await sync(h, a, ca)).events).toEqual([
-      expect.objectContaining({
-        type: "connection",
-        connection: expect.objectContaining({ state: "blocked" }),
-      }),
-    ]);
-    expect((await sync(h, b, cb)).events).toEqual([
-      expect.objectContaining({ type: "connection_removed", connectionId: id }),
-    ]);
   });
 
   it("tells connections about a new display name", async () => {
