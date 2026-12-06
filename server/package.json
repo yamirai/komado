@@ -7,7 +7,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc -p .",
-    "build": "esbuild src/entry/node.ts --bundle --platform=node --format=esm --external:better-sqlite3 --external:pg --external:pg-native --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --outfile=dist/node.mjs",
+    "build": "esbuild src/entry/node.ts --bundle --platform=node --format=esm --external:better-sqlite3 --external:pg --external:pg-native --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\" --log-level=warning --metafile=dist/meta.json --outfile=dist/node.mjs && node scripts/third-party-licenses.mjs",
     "start": "node dist/node.mjs"
   },
   "dependencies": {

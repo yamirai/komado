@@ -3,14 +3,18 @@ Copyright 2026 yamirai
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 
+The full license texts of the server packages below ship with the self-hosted
+server image in THIRD_PARTY_LICENSES.txt.
+
+== In the Mac app (Komado.app, komado-mcp and komado-hook) ==
+
 This product includes GRDB (https://github.com/groue/GRDB.swift),
 Copyright (C) 2015-2025 Gwendal Roué, licensed under the MIT License
 (see app/Vendor/GRDB/LICENSE).
 
 This product includes SQLCipher (https://www.zetetic.net/sqlcipher/),
 Copyright (c) 2025, ZETETIC LLC, licensed under the SQLCipher Community
-Edition Open Source License (BSD-style; see
-https://github.com/sqlcipher/SQLCipher.swift/blob/main/LICENSE.md).
+Edition Open Source License (BSD-style).
 
 This product includes Sparkle (https://sparkle-project.org),
 Copyright (c) 2006-2013 Andy Matuschak and the other authors named in its
@@ -18,4 +22,63 @@ license, licensed under the MIT License. Sparkle includes parts from bsdiff
 (Copyright 2003-2005 Colin Percival, BSD-style), sais-lite (Copyright (c)
 2008-2010 Yuta Mori, MIT License), ed25519 (Copyright (c) 2015 Orson Peters,
 zlib License) and SUSignatureVerifier (Copyright (c) 2011 Mark Hamlin,
-BSD-style); see https://github.com/sparkle-project/Sparkle/blob/2.x/LICENSE.
+BSD-style).
+
+This product includes TOMLKit (https://github.com/LebJe/TOMLKit),
+Copyright (c) 2024 Jeff Lebrun, licensed under the MIT License, which includes
+toml++ (https://github.com/marzer/tomlplusplus), Copyright (c) Mark Gillard,
+licensed under the MIT License.
+
+This product includes the MCP Swift SDK
+(https://github.com/modelcontextprotocol/swift-sdk), Copyright (c) 2024-2025
+Model Context Protocol a Series of LF Projects, LLC., licensed under the
+Apache License, Version 2.0 and, for contributions not yet relicensed, the
+MIT License.
+
+This product includes EventSource (https://github.com/mattt/eventsource),
+Copyright 2025 Mattt, licensed under the MIT License.
+
+This product includes Swift OpenAPI Runtime
+(https://github.com/apple/swift-openapi-runtime) and Swift OpenAPI URLSession
+(https://github.com/apple/swift-openapi-urlsession), Copyright 2023 The
+SwiftOpenAPIGenerator Project, licensed under the Apache License, Version 2.0.
+Their NOTICE files state that they contain derivations of various scripts and
+templates from SwiftNIO (https://github.com/apple/swift-nio), coder
+implementations inspired by swift-http-structured-headers
+(https://github.com/apple/swift-http-structured-headers), header character set
+validation logic inspired by swift-http-types, and AsyncSequence
+implementations from Swift Async Algorithms
+(https://github.com/apple/swift-async-algorithms) and Swift
+(https://github.com/apple/swift), all under the Apache License, Version 2.0.
+
+This product includes Swift HTTP Types (https://github.com/apple/swift-http-types),
+Copyright 2023 The Swift HTTP Types Project, licensed under the Apache License,
+Version 2.0. Its NOTICE file states that it contains a derivation of various
+scripts from SwiftNIO (Apache License, Version 2.0).
+
+This product includes SwiftLog (https://github.com/apple/swift-log),
+Copyright 2018, 2019 The SwiftLog Project, licensed under the Apache License,
+Version 2.0. Its NOTICE file states that it contains a derivation of the lock
+implementation and various scripts from SwiftNIO (Apache License, Version 2.0).
+
+This product includes Swift Collections
+(https://github.com/apple/swift-collections) and Swift System
+(https://github.com/apple/swift-system), licensed under the Apache License,
+Version 2.0 with the Runtime Library Exception.
+
+== In the server (node.mjs and the request validators in spec/generated) ==
+
+This product includes Hono (https://hono.dev), Copyright (c) 2021 - present,
+Yusuke Wada and Hono contributors, and @hono/node-server, Copyright (c) 2022 -
+present, Yusuke Wada and Hono contributors, licensed under the MIT License.
+
+This product includes jose (https://github.com/panva/jose), Copyright (c) 2018
+Filip Skokan, licensed under the MIT License.
+
+This product includes Kysely (https://kysely.dev), Copyright (c) 2022 Sami
+Koskimäki, licensed under the MIT License.
+
+This product includes code generated from Ajv (https://ajv.js.org), Copyright
+(c) 2015-2021 Evgeny Poberezkin, and ajv-formats
+(https://github.com/ajv-validator/ajv-formats), Copyright (c) 2020 Evgeny
+Poberezkin, licensed under the MIT License.

@@ -87,8 +87,10 @@ messages and issues are written as if they were public already:
   customer material, internal domains, credentials or tokens.
 - Avoid personal e-mail addresses, home-directory paths and machine details in fixtures and
   documentation.
-- Add a dependency only after checking its license, and add its notice to
-  [`NOTICE`](../../NOTICE) when it ships in the app.
+- Add a dependency only after checking its license. When the app links it or the server bundle
+  folds it in, add its copyright notice, and the NOTICE text of an Apache-2.0 package, to
+  [`NOTICE`](../../NOTICE); compare `NOTICE` with `app/Package.resolved` and the packages listed in
+  `server/dist/THIRD_PARTY_LICENSES.txt` after `pnpm --dir server build` whenever dependencies change.
 
 Security problems are reported privately, as described in [`SECURITY.md`](../../SECURITY.md).
 
