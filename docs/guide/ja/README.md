@@ -50,7 +50,6 @@ flowchart LR
 | Claude に聞くためにコピー | 自分宛ての質問をデータとして包んでコピーし、自分の Claude Code セッションに貼って判断を手伝ってもらう操作 |
 | OIDC | OpenID Connect。komado がパスワードの代わりに使うログインの標準 |
 | TypeSpec | API を書く言語（7 章） |
-| MDM | Mobile Device Management。組織が Mac に設定を配る仕組み（8 章） |
 | `komado-ops` | komado.dev の配備と署名つきアプリのビルドを行う非公開リポジトリ。komado のコードは置かない |
 | spec 4、D-088 | 「spec 4」は [`docs/spec.ja.md`](../../spec.ja.md) の 4 節、`D-088` は [`docs/decisions.md`](../../decisions.md) の 1 行 |
 

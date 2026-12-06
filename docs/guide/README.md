@@ -60,7 +60,6 @@ app bundle; they reach the app over a Unix socket and never go out to the networ
 | Copy for Claude | Copying a question sent to you, wrapped as data, to paste into your own Claude Code session for help deciding |
 | OIDC | OpenID Connect, the sign-in standard komado relies on instead of passwords |
 | TypeSpec | The language the API is written in (chapter 7) |
-| MDM | Mobile device management: how an organization pushes settings to its Macs (chapter 8) |
 | `komado-ops` | The private repository that deploys komado.dev and builds the signed app; no komado code lives there |
 | spec 4, D-088 | "spec 4" is section 4 of [`docs/spec.md`](../spec.md); `D-088` is a line in [`docs/decisions.md`](../decisions.md) |
 

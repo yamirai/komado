@@ -204,10 +204,6 @@ private struct AdvancedSettings: View {
                 if network == .allowlist {
                     TextField("Domains, separated by commas", text: $domains)
                 }
-                if ManagedSettings.current.htmlNetwork != nil {
-                    Text("Your organization also limits this; the stricter of the two applies.")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
                 HStack {
                     if let message {
                         Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -245,7 +241,7 @@ private struct AdvancedSettings: View {
         }
     }
 
-    /// Shows what config.toml says, not what the organization's profile makes of it.
+    /// Shows what config.toml says now, which may not be in effect until komado opens again.
     private func load() {
         let current = (try? KomadoHome().loadConfig().htmlNetwork) ?? account.htmlNetwork
         saved = current
@@ -283,14 +279,7 @@ struct ServerSetting: View {
         LabeledContent("Server") {
             HStack {
                 Text(server.host() ?? server.absoluteString).textSelection(.enabled)
-                // A server set by the organization's profile is not the user's to change (D-093).
-                if ManagedSettings.current.server == nil {
-                    Button("Change…") { changing = true }
-                } else {
-                    Image(systemName: "lock.fill").foregroundStyle(.secondary)
-                        .help("Set by your organization")
-                        .accessibilityLabel("Set by your organization")
-                }
+                Button("Change…") { changing = true }
             }
         }
         .sheet(isPresented: $changing) { changeSheet }

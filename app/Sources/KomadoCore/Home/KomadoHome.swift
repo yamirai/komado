@@ -83,7 +83,7 @@ public struct KomadoConfig: Equatable, Sendable {
 
     /// The config file with `[html]` set to `network`: its `network` line, and for an allowlist its
     /// `allowlist` array, are replaced where they are or added under the table, and the table is
-    /// added at the end when there is none, so every other line the user wrote stays (D-112).
+    /// added at the end when there is none, so every other line the user wrote stays (D-120).
     public static func settingHTMLNetwork(_ network: HTMLNetwork, in text: String) -> String {
         let newline = newline(in: text)
         var lines = text.components(separatedBy: newline)

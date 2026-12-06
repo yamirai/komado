@@ -91,7 +91,7 @@ is yours to protect.
 
 ## How the app finds your server
 
-1. The user (or an MDM profile) sets the server to `https://komado.example.com`.
+1. The user sets the server to `https://komado.example.com`.
 2. The app reads `https://komado.example.com/.well-known/komado`. It must list API version `v1`
    and name the sign-in provider (`issuer` and `clientId`).
 3. The app reads the provider's `/.well-known/openid-configuration`; the issuer, the authorization
@@ -100,18 +100,10 @@ is yours to protect.
 
 If any step fails, the first-run window says which one.
 
-## What an organization can enforce
+## Organizations
 
-An MDM configuration profile sets managed preferences in the `dev.komado.app` domain. The app
-reads them only when they are enforced, once at launch
-([`ManagedSettings.swift`](../../app/Sources/KomadoCore/Home/ManagedSettings.swift)):
-
-| Key | Effect |
-| --- | --- |
-| `Server` | Replaces the user's server; the app hides **Change…** |
-| `HTMLNetwork`, `HTMLAllowlist` | What one-pager HTML may load; the stricter of the profile and the user's setting applies, and two allowlists are intersected |
-
-For organizations that use Claude Code with zero data retention, the README describes fixing the
+Every setting comes from `~/.komado/config.toml` on each Mac (D-120); komado reads no managed
+preferences. For organizations that use Claude Code with zero data retention, the README describes fixing the
 server and distributing the komado plugin through Claude Code's managed settings.
 
 ## Keeping it running

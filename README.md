@@ -80,24 +80,15 @@ Keep `/data` and the PostgreSQL data on encrypted storage, and back them up.
 
 In the komado window, choose **Change…** next to the server, enter `https://komado.example.com`,
 and reopen komado. The app checks `https://komado.example.com/.well-known/komado` first. The same
-setting is `server` in `~/.komado/config.toml`. To set it for everyone, use an MDM profile (below).
-
-### MDM configuration profile
-
-Set these managed preferences in the `dev.komado.app` domain:
-
-| Key | Type | Meaning |
-| --- | --- | --- |
-| `Server` | String | Your server's HTTPS URL. It replaces the user's setting, and the app hides **Change…** |
-| `HTMLNetwork` | String | `any`, `allowlist` or `none`: what one-page HTML samples may load. The stricter of this and the user's setting applies |
-| `HTMLAllowlist` | Array of strings | Domains for `allowlist` |
+setting is `server` in `~/.komado/config.toml`.
 
 ## Organizations with zero data retention
 
 komado itself calls no AI API: question cards, answers and files go only to the komado server you
 choose. For an organization that uses Claude Code with zero data retention:
 
-- **Fix the server.** Set `Server` in the MDM profile so nobody signs in to komado.dev by mistake.
+- **Point every Mac at your server.** Set `server` in `~/.komado/config.toml` so nobody signs in to
+  komado.dev by mistake.
 - **Distribute the komado plugin centrally**, through Claude Code's managed settings, instead of
   letting each user connect it. The plugin holds the komado skill, the MCP server and the hooks, and
   the app carries it in its own marketplace folder. For an app in `/Applications`, the settings are:

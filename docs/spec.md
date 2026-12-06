@@ -372,7 +372,6 @@ In the Connections tab of the Settings window:
 | `none` | Block everything |
 
 - The restriction is applied twice: serve the page through an app-specific URL scheme with a CSP header, and also block through WKWebView content rules. Under `allowlist` and `none`, WebRTC, which neither of them governs, is also taken away from the page in every frame before its own code runs.
-- MDM can set it too, and the stricter of MDM and the user's setting applies (v0.4).
 
 ### 7.5 Attached links
 
@@ -404,7 +403,7 @@ Show what will be run before installing. The app carries the plugin in a marketp
 - Do not put secrets here (they go in the Keychain).
 - Respect files the user has edited. When the default content changes, show the difference instead of overwriting.
 - The connected server is `server` in `config.toml`. If unset, it is `https://app.komado.dev`. HTTPS only.
-- The Advanced tab of the Settings window changes `server` and `[html]` by rewriting only their own lines of `config.toml`; every other line and comment stays (D-112). A value the organization's profile sets is shown and cannot be changed (D-093). Both apply when komado is opened again.
+- The Advanced tab of the Settings window changes `server` and `[html]` by rewriting only their own lines of `config.toml`; every other line and comment stays (D-120). Both apply when komado is opened again.
 
 ### 7.9 Distribution
 
@@ -536,7 +535,7 @@ Aggregate from the server's data in a form that does not identify individuals. N
 | v0.1 One round trip | App (inbox, menu bar), MCP (`komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`), hooks, minimal komado.dev API, terms of use and privacy policy, Google sign-in, connections, Japanese and English UI. Answers come from the app |
 | v0.2 Repeated use | Recipient suggestions, clarification requests (`komado_reply`), decision log and `komado_search` |
 | v0.3 Finishing the Claude Code integration | Skill, answering from a session, copying a question for Claude, integration settings screen |
-| v0.4 Adoption by organizations | Publishing the container and Docker Compose, `/.well-known/komado`, MDM, guidance for ZDR organizations |
+| v0.4 Adoption by organizations | Publishing the container and Docker Compose, `/.well-known/komado`, guidance for ZDR organizations |
 | v1.0 | Freezing the API, exporting data |
 
 ### Open items

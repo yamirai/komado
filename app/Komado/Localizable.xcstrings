@@ -1611,16 +1611,6 @@
         }
       }
     },
-    "Set by your organization": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "組織が設定しています"
-          }
-        }
-      }
-    },
     "Settings file": {
       "localizations": {
         "ja": {
@@ -2467,16 +2457,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "招待を無効にしました。"
-          }
-        }
-      }
-    },
-    "Your organization also limits this; the stricter of the two applies.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "組織もこの設定を制限しています。厳しい方が使われます。"
           }
         }
       }

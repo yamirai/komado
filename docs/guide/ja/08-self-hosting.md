@@ -63,23 +63,16 @@ Compose では `DATABASE_URL` で PostgreSQL につなぐ。`DATABASE_URL` が�
 
 ## アプリがサーバを見つける方法
 
-1. 利用者（または MDM プロファイル）が、接続先を `https://komado.example.com` に設定する。
+1. 利用者が、接続先を `https://komado.example.com` に設定する。
 2. アプリが `https://komado.example.com/.well-known/komado` を読む。API のバージョン `v1` を含み、ログインのプロバイダ（`issuer` と `clientId`）を示している必要がある。
 3. アプリがプロバイダの `/.well-known/openid-configuration` を読む。イシュア、認可エンドポイント、トークンエンドポイントはすべて HTTPS でなければならない。
 4. 利用者が PKCE でログインし、アプリが `POST /v1/auth/token` で ID トークンを交換する。
 
 どの段階で失敗しても、初回の手順の窓に、失敗した段階が表示される。
 
-## 組織が強制できること
+## 組織での使い方
 
-MDM の構成プロファイルは、`dev.komado.app` のドメインに管理された設定を置く。アプリは、設定が強制されているときだけ、起動時に 1 回読む（[`ManagedSettings.swift`](../../../app/Sources/KomadoCore/Home/ManagedSettings.swift)）。
-
-| キー | 効果 |
-| --- | --- |
-| `Server` | 利用者の接続先を置き換え、アプリは **変更…** を隠す |
-| `HTMLNetwork`、`HTMLAllowlist` | ペライチの HTML が読み込めるもの。プロファイルと利用者の設定のうち厳しいほうが効き、2 つの許可リストは共通部分を取る |
-
-Claude Code をゼロデータ保持（ZDR）で使う組織向けに、README は接続先の固定と、Claude Code の管理された設定による komado プラグインの配布を説明している。
+設定はすべて、各 Mac の `~/.komado/config.toml` から読む（D-120）。komado は管理された設定（MDM）を読まない。Claude Code をゼロデータ保持（ZDR）で使う組織向けに、README は接続先の固定と、Claude Code の管理された設定による komado プラグインの配布を説明している。
 
 ## 動かし続ける
 

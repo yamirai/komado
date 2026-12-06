@@ -17,9 +17,8 @@ Connections, Claude Code, Advanced).
 2. Prepares `~/.komado` and reads `config.toml` (below). If the file cannot be read, the app runs
    with defaults and HTML kept off the network, and the first-run window and the Advanced tab of
    the Settings window say why.
-3. Applies the organization's managed preferences, if an MDM profile sets any (chapter 8).
-4. Creates `AccountModel`, `ConnectionsModel`, `InboxModel`, `IntegrationModel` and `Updates`.
-5. After launch, starts the socket server and the hourly check of the Claude Code integration.
+3. Creates `AccountModel`, `ConnectionsModel`, `InboxModel`, `IntegrationModel` and `Updates`.
+4. After launch, starts the socket server and the hourly check of the Claude Code integration.
 
 The app starts in the menu bar only (`LSUIElement`). `DockPresence`
 ([`Komado/DockPresence.swift`](../../app/Komado/DockPresence.swift)) switches it to a regular app,
