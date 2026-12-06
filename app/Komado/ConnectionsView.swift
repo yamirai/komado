@@ -133,7 +133,15 @@ struct ConnectionsSettings: View {
     }
 
     private var incoming: [Connection] { matching.filter { $0.state == .incoming } }
-    private var others: [Connection] { matching.filter { $0.state != .incoming } }
+    /// Favorites first, so pinning someone moves them to the top.
+    private var others: [Connection] {
+        let rest = matching.filter { $0.state != .incoming }
+        return rest.filter(isFavorite) + rest.filter { !isFavorite($0) }
+    }
+
+    private func isFavorite(_ connection: Connection) -> Bool {
+        model.favoriteIDs.contains(connection.user.userId)
+    }
     private var selected: Connection? { model.connections.first { $0.id == selection && $0.state != .incoming } }
 
     private var removalTitle: String {
@@ -145,13 +153,6 @@ struct ConnectionsSettings: View {
     @ViewBuilder
     private func row(_ connection: Connection) -> some View {
         HStack {
-            Button {
-                model.toggleFavorite(connection)
-            } label: {
-                Image(systemName: model.favoriteIDs.contains(connection.user.userId) ? "star.fill" : "star")
-            }
-            .buttonStyle(.borderless)
-            .accessibilityLabel("Favorite")
             PersonLabel(user: connection.user)
             Spacer()
             switch connection.state {
@@ -164,8 +165,23 @@ struct ConnectionsSettings: View {
             case .connected, .incoming:
                 EmptyView()
             }
+            Button {
+                model.toggleFavorite(connection)
+            } label: {
+                Image(systemName: isFavorite(connection) ? "star.fill" : "star")
+                    .foregroundStyle(isFavorite(connection) ? Color.yellow : Color.secondary)
+                    .frame(width: 22, height: 22)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.borderless)
+            .help(isFavorite(connection) ? String(localized: "Remove from favorites") : String(localized: "Add to favorites"))
+            .accessibilityLabel("Favorite")
+            .accessibilityAddTraits(isFavorite(connection) ? .isSelected : [])
         }
         .contextMenu {
+            Button(isFavorite(connection) ? String(localized: "Remove from favorites") : String(localized: "Add to favorites")) {
+                model.toggleFavorite(connection)
+            }
             if connection.state == .connected {
                 Button("Remove…") { removing = (connection, false) }
                 Divider()
