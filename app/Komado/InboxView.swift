@@ -3,41 +3,72 @@ import KomadoAPI
 import KomadoCore
 import SwiftUI
 
-/// The main window (spec 7.2): the sections on the left, the question in the center and its
-/// supporting material on the right.
+/// The main window (spec 7.2): the boxes and their list on the left, the question in the center,
+/// and the explainer or a sample in the preview on the right while one is open.
 struct InboxView: View {
     @Bindable var model: InboxModel
     let sessions: SessionsModel
+    let consultSession: ConsultSessionModel
+    let settings: SettingsNavigator
+    @State private var sessionSelection: String?
 
     var body: some View {
         NavigationSplitView {
             sidebar
         } detail: {
-            let open = model.openCard
-            center(open)
-                .safeAreaInset(edge: .bottom, spacing: 0) { UndoBanner(model: model) }
-                .inspector(isPresented: Binding(get: { model.preview != nil && open != nil }, set: { if !$0 { model.preview = nil } })) {
-                    if let open {
-                        PreviewPane(open: open, preview: $model.preview, assets: model.assets, network: model.htmlNetwork)
-                            .id(open.questionID)
-                    }
+            let open = model.showsSessions ? nil : model.openCard
+            Group {
+                if model.showsSessions {
+                    sessionDetail
+                } else {
+                    center(open)
                 }
-                .toolbar {
-                    ToolbarItem {
-                        Button {
-                            model.preview = model.preview == nil ? Self.firstPage(of: open) : nil
-                        } label: {
-                            Label("Preview", systemImage: "sidebar.right")
-                        }
-                        .help("Show or hide the explainer and the samples")
-                        .disabled(Self.firstPage(of: open) == nil)
-                    }
+            }
+            .safeAreaInset(edge: .bottom, spacing: 0) { UndoBanner(model: model) }
+            .inspector(isPresented: Binding(get: { model.preview != nil && open != nil }, set: { if !$0 { model.preview = nil } })) {
+                if let open {
+                    PreviewPane(open: open, preview: $model.preview, assets: model.assets, network: model.htmlNetwork)
+                        .id(open.questionID)
                 }
+            }
+            .toolbar {
+                ToolbarItemGroup {
+                    Toggle(isOn: Binding(get: { model.isAway }, set: { away in Task { await model.setAway(away) } })) {
+                        Label("Away", systemImage: "moon")
+                    }
+                    .help("Stops notifications on this Mac and tells askers that you are away.")
+                    .disabled(model.myUserID == nil)
+                    Button {
+                        Task { await model.refresh() }
+                    } label: {
+                        Label("Refresh", systemImage: "arrow.clockwise")
+                    }
+                    .help("Refresh")
+                    Button {
+                        model.preview = model.preview == nil ? Self.firstPage(of: open) : nil
+                    } label: {
+                        Label("Preview", systemImage: "sidebar.right")
+                    }
+                    .help("Show or hide the explainer and the samples")
+                    .disabled(Self.firstPage(of: open) == nil)
+                }
+            }
         }
+        .navigationTitle(title)
         .task(id: model.listRevision) { await model.showStored() }
         .focusedSceneValue(\.inbox, model)
         .onChange(of: model.draftsRevision) { model.refreshDrafts() }
         .onChange(of: model.section) { model.selection = nil }
+    }
+
+    /// The window's title is the box shown, as in Mail.
+    private var title: String {
+        if model.showsSessions { return String(localized: "Sessions") }
+        switch model.section {
+        case .toYou: return String(localized: "For you")
+        case .fromYou: return String(localized: "Sent")
+        case .decisions: return String(localized: "Decision log")
+        }
     }
 
     /// The page the preview opens on: the explainer, otherwise the first sample.
@@ -49,58 +80,134 @@ struct InboxView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            if model.isAway {
-                Label("Away", systemImage: "moon").frame(maxWidth: .infinity, alignment: .leading).padding(8)
+            VStack(spacing: 2) {
+                box("For you", systemImage: "tray", count: model.toYou.count, selected: !model.showsSessions && model.section == .toYou) {
+                    model.section = .toYou
+                }
+                box("Sent", systemImage: "paperplane", count: model.needSupplementCount, selected: !model.showsSessions && model.section == .fromYou) {
+                    model.section = .fromYou
+                }
+                box("Decision log", systemImage: "checkmark.seal", count: 0, selected: !model.showsSessions && model.section == .decisions) {
+                    model.section = .decisions
+                }
+                box(
+                    "Sessions",
+                    systemImage: "terminal",
+                    count: sessions.sessions.count { $0.activity == .waitingForConfirmation },
+                    selected: model.showsSessions
+                ) {
+                    model.showsSessions = true
+                }
             }
-            Picker("Questions to show", selection: $model.section) {
-                Text("For you").tag(Inbox.Section.toYou)
-                Text("Sent").tag(Inbox.Section.fromYou)
-                Text("Decision log").tag(Inbox.Section.decisions)
-            }
-            .pickerStyle(.segmented)
-            .labelsHidden()
             .padding(8)
-            list
+            Divider()
+            if let filter = model.threadFilter, !model.showsSessions {
+                HStack {
+                    Label(filter.title, systemImage: "line.3.horizontal.decrease.circle").lineLimit(1)
+                    Spacer()
+                    Button {
+                        model.threadFilter = nil
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                    }
+                    .buttonStyle(.borderless)
+                    .accessibilityLabel("Show every thread")
+                }
+                .font(.callout)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+            }
+            if model.showsSessions {
+                SessionList(model: sessions, selection: $sessionSelection)
+            } else {
+                list
+            }
             footer
         }
-        .navigationSplitViewColumnWidth(min: 240, ideal: 300)
+        .navigationSplitViewColumnWidth(min: 260, ideal: 300)
+    }
+
+    /// One of the four boxes, a row like the top of Mail's sidebar.
+    private func box(_ title: LocalizedStringKey, systemImage: String, count: Int, selected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack {
+                Label(title, systemImage: systemImage)
+                Spacer()
+                if count > 0 {
+                    Text(verbatim: "\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
+                }
+            }
+            .padding(.horizontal, 8).padding(.vertical, 5)
+            .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.accentColor.opacity(0.18) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     @ViewBuilder
     private var list: some View {
         switch model.section {
         case .toYou:
-            if model.toYou.isEmpty {
+            if model.shownToYou.isEmpty {
                 ContentUnavailableView("Nothing for you to decide", systemImage: "checkmark.circle")
             } else {
-                List(model.toYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: true, hasDraft: model.draftIDs.contains($0.id)) }
+                List(model.shownToYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: true, hasDraft: model.draftIDs.contains($0.id)) }
             }
         case .fromYou:
-            List(model.fromYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: false, hasDraft: false) }
-        case .decisions:
-            List(model.decisions, id: \.id, selection: $model.selection) { decision in
-                VStack(alignment: .leading) {
-                    Text(decision.card.title)
-                    Text("\(decision.card.thread.title) · \(decision.decidedAt.formatted(.relative(presentation: .named)))")
-                        .font(.caption).foregroundStyle(.secondary)
-                }
+            if model.shownFromYou.isEmpty {
+                ContentUnavailableView(
+                    "No questions sent",
+                    systemImage: "paperplane",
+                    description: Text("When Claude Code needs a decision while you work, it asks from here.")
+                )
+            } else {
+                List(model.shownFromYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: false, hasDraft: false) }
             }
-            .searchable(text: $model.decisionSearch, prompt: "Search titles and threads")
-            .task(id: model.decisionSearch) { await model.searchServer() }
+        case .decisions:
+            List(model.shownDecisions, id: \.id, selection: $model.selection) { DecisionRow(decision: $0) }
+                .searchable(text: $model.decisionSearch, prompt: "Search titles and threads")
+                .task(id: model.decisionSearch) { await model.searchServer() }
         }
     }
 
     private var footer: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             if model.incomingRequests > 0 {
-                Text("\(model.incomingRequests) connection requests").font(.caption)
+                Button("\(model.incomingRequests) connection requests") { settings.open(.connections) }
+                    .buttonStyle(.link)
+            }
+            switch consultSession.state {
+            case .running(let expires):
+                Label("Consult session: watching until \(expires.formatted(date: .abbreviated, time: .shortened))", systemImage: "eye")
+                    .foregroundStyle(.secondary)
+            case .stopped:
+                Button("Consult session stopped: reopen…") { settings.open(.claudeCode) }
+                    .buttonStyle(.link)
+            case .notOpened:
+                EmptyView()
             }
             if let synced = model.lastSyncedAt {
-                Text("Synced \(synced.formatted(.relative(presentation: .named)))").font(.caption).foregroundStyle(.secondary)
+                Text("Synced \(synced.formatted(.relative(presentation: .named)))").foregroundStyle(.secondary)
             }
         }
+        .font(.caption)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
+    }
+
+    @ViewBuilder
+    private var sessionDetail: some View {
+        if let session = sessions.sessions.first(where: { $0.id == sessionSelection }) {
+            SessionDetail(
+                session: session,
+                questions: model.fromYou.filter { $0.sessionId != nil && $0.sessionId == session.sessionID }
+            ) { question in
+                model.section = .fromYou
+                model.selection = question.id
+            }
+        } else {
+            ContentUnavailableView("Select a session", systemImage: "terminal")
+        }
     }
 
     @ViewBuilder
@@ -113,7 +220,9 @@ struct InboxView: View {
                             .padding([.horizontal, .top], 24)
                     }
                     if let question = open.question {
-                        QuestionMeta(question: question, mine: open.ownQuestion != nil)
+                        QuestionMeta(question: question, mine: open.ownQuestion != nil) {
+                            model.threadFilter = InboxModel.ThreadFilter(id: question.threadId, title: question.card.thread.title)
+                        }
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .padding([.horizontal, .top], 24)
                     }
@@ -217,6 +326,7 @@ private struct DecisionSummary: View {
 private struct QuestionMeta: View {
     let question: Question
     let mine: Bool
+    let filterThread: () -> Void
 
     var body: some View {
         HStack(spacing: 8) {
@@ -229,6 +339,11 @@ private struct QuestionMeta: View {
                     .background(Capsule().fill(.quaternary))
             }
             Text(line).foregroundStyle(.secondary).textSelection(.enabled)
+            Text(verbatim: "·").foregroundStyle(.secondary)
+            // The thread leads to its other questions and decisions (spec 7.2).
+            Button(thread, action: filterThread)
+                .buttonStyle(.link)
+                .help("Show only this thread")
         }
         .font(.callout)
     }
@@ -238,7 +353,30 @@ private struct QuestionMeta: View {
             ? String(localized: "To \(question.recipient.map { "\($0.displayName) \($0.handle)" } ?? question.card.to)")
             : String(localized: "From \(question.asker.displayName) \(question.asker.handle)")
         let waiting = question.createdAt.formatted(.relative(presentation: .named))
-        let thread = [question.card.thread.title, question.card.thread.step].compactMap { $0 }.joined(separator: " ")
-        return [person, waiting, thread].joined(separator: " · ")
+        return [person, waiting].joined(separator: " · ")
+    }
+
+    private var thread: String {
+        [question.card.thread.title, question.card.thread.step].compactMap { $0 }.joined(separator: " ")
+    }
+}
+
+/// A past decision in the Decision log: what was chosen, by whom and when.
+private struct DecisionRow: View {
+    let decision: Decision
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(decision.card.title).lineLimit(1)
+            Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        }
+    }
+
+    private var detail: String {
+        let chosen = decision.optionId.flatMap { id in decision.card.options?.first { $0.id == id } }
+            .map { String(localized: "Decided on \($0.id): \($0.label)") }
+        let who = decision.decidedBy?.displayName ?? String(localized: "a deleted account")
+        return [chosen, who, decision.decidedAt.formatted(.relative(presentation: .named)), decision.card.thread.title]
+            .compactMap { $0 }.joined(separator: " · ")
     }
 }

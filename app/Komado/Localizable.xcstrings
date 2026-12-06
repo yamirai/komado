@@ -91,16 +91,6 @@
         }
       }
     },
-    "%@ · %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ · %2$@"
-          }
-        }
-      }
-    },
     "%@. It is sent in %lld seconds.": {
       "localizations": {
         "ja": {
@@ -869,6 +859,16 @@
         }
       }
     },
+    "Consult session: watching until %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッション：%@ ごろまで見守り中"
+          }
+        }
+      }
+    },
     "Copy link": {
       "localizations": {
         "ja": {
@@ -925,6 +925,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "決定：%1$@ · %2$@"
+          }
+        }
+      }
+    },
+    "Decided on %@: %@": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@：%2$@ に決定"
           }
         }
       }
@@ -1135,6 +1145,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイル"
+          }
+        }
+      }
+    },
+    "Folder": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フォルダ"
           }
         }
       }
@@ -1479,12 +1499,12 @@
         }
       }
     },
-    "No question selected": {
+    "No questions sent": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "質問が選ばれていません"
+            "value": "送った質問はありません"
           }
         }
       }
@@ -1569,22 +1589,22 @@
         }
       }
     },
+    "Only background sessions can be opened in komado.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado で開けるのは、バックグラウンドのセッションだけです。"
+          }
+        }
+      }
+    },
     "Only these domains": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "指定したドメインだけ"
-          }
-        }
-      }
-    },
-    "Open": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開く"
           }
         }
       }
@@ -1665,6 +1685,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問を開く"
+          }
+        }
+      }
+    },
+    "Open the session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションを開く"
           }
         }
       }
@@ -1769,12 +1799,12 @@
         }
       }
     },
-    "Questions to show": {
+    "Questions this session sent": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "表示する質問"
+            "value": "このセッションが送った質問"
           }
         }
       }
@@ -2049,6 +2079,16 @@
         }
       }
     },
+    "Select a session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッションを選んでください"
+          }
+        }
+      }
+    },
     "Send a request by ID": {
       "localizations": {
         "ja": {
@@ -2139,6 +2179,16 @@
         }
       }
     },
+    "Sessions": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "セッション"
+          }
+        }
+      }
+    },
     "Set Up…": {
       "localizations": {
         "ja": {
@@ -2179,12 +2229,32 @@
         }
       }
     },
+    "Show every thread": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "すべての作業を表示"
+          }
+        }
+      }
+    },
     "Show in Finder": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "Finder で表示"
+          }
+        }
+      }
+    },
+    "Show only this thread": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この作業だけを表示"
           }
         }
       }
@@ -2295,6 +2365,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "問題が起きました。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "State": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状態"
           }
         }
       }
@@ -3135,6 +3215,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問者の Claude が作ったページと見本が、外部とどこまで通信できるかを決めます。"
+          }
+        }
+      }
+    },
+    "When Claude Code needs a decision while you work, it asks from here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業中に Claude Code が判断を求めると、ここから質問が送られます。"
           }
         }
       }

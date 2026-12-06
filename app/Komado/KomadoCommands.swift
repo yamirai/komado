@@ -42,6 +42,9 @@ struct KomadoCommands: Commands {
             Button("Decision Log") { inbox?.section = .decisions }
                 .keyboardShortcut("3")
                 .disabled(inbox == nil)
+            Button("Sessions") { inbox?.showsSessions = true }
+                .keyboardShortcut("4")
+                .disabled(inbox == nil)
             Divider()
             Button("Refresh") { Task { await inbox?.refresh() } }
                 .keyboardShortcut("r")

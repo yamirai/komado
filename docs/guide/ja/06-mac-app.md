@@ -6,7 +6,7 @@
 
 ## 起動
 
-[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーのポップオーバー（`MenuPopover`）とウィンドウ（メインウインドウ、初回の手順の窓、設定ウインドウ（一般・アカウント・つながり・Claude Code・詳細）、セッションの一覧、セッションごとの端末の窓）を宣言する。
+[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーのポップオーバー（`MenuPopover`）とウィンドウ（メインウインドウ、初回の手順の窓、設定ウインドウ（一般・アカウント・つながり・Claude Code・詳細）、セッションごとの端末の窓）を宣言する。
 [`Komado/AppDelegate.swift`](../../../app/Komado/AppDelegate.swift) がモデルを組み立てる。
 
 1. 初回の起動で、ログイン時にアプリを開く設定を登録する。
@@ -90,7 +90,7 @@ flowchart LR
 ## 相談セッションとセッションの表示
 
 - **相談セッション**は、`~/.komado` で動くバックグラウンドの Claude Code セッションで、宛先の人が読んで決めるのを助ける。`claude --bg` と `/loop 10m` で起動する（[`ConsultSessionLauncher.swift`](../../../app/Sources/KomadoCore/ConsultSession/ConsultSessionLauncher.swift)）。使えるのは komado の MCP サーバだけである（`--strict-mcp-config`）。`.claude/settings.json` は読み取りのツールを許可し、`komado_answer` と `komado_reply` は毎回確認し、それ以外は拒否する。利用者が編集したファイルは上書きせず、アプリが差分を示す。
-- **セッションの表示**は、15 秒ごとに `claude agents --json` でセッションを一覧し、端末のビュー（SwiftTerm）で `claude attach` を実行してセッションを開く。
+- **セッションの表示**は、メインウインドウのセッションのボックスで、15 秒ごとに `claude agents --json` でセッションを一覧し、端末のビュー（SwiftTerm）で `claude attach` を実行してセッションを開く。
 
 ## Claude Code プラグインと CLAUDE.md の案内
 

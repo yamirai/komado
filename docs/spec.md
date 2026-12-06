@@ -347,7 +347,7 @@ Added to make the design document work:
 
 | Area | Contents |
 |---|---|
-| Sidebar | "For you", "Sent", "Decision log". Each row shows the title, the asker, the time waiting, the thread name and the progress. Away at the top; the consult session's status and the time of the last sync at the bottom. The number of incoming connection requests |
+| Sidebar | Four boxes at the top, each with a count: "For you" (questions waiting), "Sent" (questions that need a supplement), "Decision log" and "Sessions" (sessions waiting for confirmation). Below them, the chosen box's list. Each question row shows the title, the asker, the time waiting, the thread name and the progress. At the bottom, incoming connection requests (which open the Connections tab), the consult session's status and the time of the last sync |
 | Center | Who asked whom, how long it has waited, the thread and its progress, "Blocking" and "Task request" → prior decisions (collapsed) → title and summary → constraints → option cards → supporting material in numbered order → attached links → clarification requests and supplements. The decision bar at the bottom |
 | Preview | Only while a page is open: the explainer HTML, which opens with its question, or an option's HTML sample. Tabs switch between the explainer and the samples; the toolbar's Preview button shows and hides it |
 
@@ -356,7 +356,10 @@ Added to make the design document work:
 - **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" and "Forward" are separate buttons. ⌘↩ decides: the question leaves "For you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
 - **Draft**: when opened, its content is already in the decision bar, with "Send as is", "Edit" and "Discard".
 - **Sent**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered to Claude) and allows "Supplement", "Resend to another recipient" and "Cancel".
-- **Decision log**: search by title or thread name. Shows the question card as of the decision, the chosen option, the note and who decided.
+- **Decision log**: search by title or thread name. Each row shows the chosen option, who decided and when. Shows the question card as of the decision, the chosen option, the note and who decided.
+- **Sessions**: the Claude Code sessions (7.6), the consult session first. A session shows its state, its folder, the questions it sent and "Open the session".
+- **Threads**: the thread name in a card shows only that thread's questions and decisions in the boxes until the filter is cleared.
+- **Toolbar**: Away, Refresh and Preview. The window title is the box shown.
 
 ### 7.3 Managing connections
 
@@ -394,7 +397,7 @@ In the Connections tab of the Settings window:
 
 - Embed a terminal emulator (SwiftTerm) and run `claude attach <id>` on a PTY. Closing only detaches.
 - The same session can be attached from the app and a terminal at the same time. Both show the same screen and share the input line, and closing one leaves the other and the session running.
-- Read `claude agents --json` periodically and show the state (working, waiting for input, waiting for confirmation). If a `sessionId` matches a question's session ID, show "Open this session".
+- Read `claude agents --json` periodically and show the state (working, waiting for input, waiting for confirmation) in the Sessions box of the main window. If a `sessionId` matches a question's session ID, show "Open this session".
   - The output is a JSON array with one object per session: `kind` (`background` or `interactive`), `sessionId`, `name`, `cwd` and `startedAt`. A background session also has `id`, which `claude attach` takes, and `state`; an interactive one has `pid` and `status`. The state is `busy` (working), `idle` (waiting for input) or `blocked` (waiting for confirmation). Show any other value as it is, and keep a session without `sessionId`.
 - Only background sessions can be opened.
 - The app only relays the user's keystrokes; komado never types text itself. The only text it passes to a session is the fixed `/loop 10m` when it starts the consult session (8.5).

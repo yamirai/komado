@@ -147,7 +147,7 @@ struct MenuPopover: View {
             Button("Open komado") { show("inbox") }
             Menu {
                 Button("Settings…") { settings.open(settings.tab) }
-                Button("Claude Code sessions…") { show("sessions") }
+                Button("Claude Code sessions…") { inbox.showSessions() }
                 Divider()
                 Button("Quit komado") { NSApplication.shared.terminate(nil) }
             } label: {

@@ -10,7 +10,7 @@ session, the Claude Code plugin and updates fit in. All paths are under [`app/`]
 
 [`Komado/KomadoApp.swift`](../../app/Komado/KomadoApp.swift) declares the menu bar popover (`MenuPopover`) and the
 windows: the main window, the first-run window, the Settings window (General, Account,
-Connections, Claude Code, Advanced), the session list and one terminal window per session.
+Connections, Claude Code, Advanced) and one terminal window per session.
 [`Komado/AppDelegate.swift`](../../app/Komado/AppDelegate.swift) builds the models:
 
 1. Registers the app to open at login on first launch.
@@ -141,7 +141,7 @@ To add a tool: add it to `KomadoMCPServer`, add a method to `BridgeMethods`, and
   It gets only komado's MCP server (`--strict-mcp-config`), and its `.claude/settings.json` allows
   reading tools, asks before every `komado_answer` and `komado_reply`, and denies the rest. A file
   the user edited is never overwritten; the app shows the difference instead.
-- The **sessions view** lists `claude agents --json` every 15 seconds and opens a session with
+- The **sessions view**, the Sessions box of the main window, lists `claude agents --json` every 15 seconds and opens a session with
   `claude attach` in a terminal view (SwiftTerm).
 
 ## The Claude Code plugin and the CLAUDE.md guidance

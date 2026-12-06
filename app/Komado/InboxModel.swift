@@ -30,7 +30,18 @@ final class InboxModel {
     }
 
     private let account: AccountModel
-    var section: Inbox.Section = .toYou
+    var section: Inbox.Section = .toYou {
+        didSet { showsSessions = false }
+    }
+    /// The fourth box of the sidebar: Claude Code's sessions rather than questions (D-111).
+    var showsSessions = false
+    /// A thread chosen from a card, to see only its questions and decisions in the boxes.
+    var threadFilter: ThreadFilter?
+
+    struct ThreadFilter: Equatable {
+        let id: String
+        let title: String
+    }
     /// Changing the selection drops what belonged to the previous card.
     var selection: String? {
         didSet {
@@ -83,6 +94,10 @@ final class InboxModel {
     var listRevision: [Int] { [account.syncRevision, account.undoable.count] }
     var lastSyncedAt: Date? { account.lastSyncedAt }
     var isAway: Bool { account.me?.away ?? false }
+
+    func setAway(_ away: Bool) async {
+        await account.setAway(away)
+    }
     var myUserID: String? { account.me?.userId }
     var assets: AssetLoader { account.assets }
     var htmlNetwork: HTMLNetwork { account.htmlNetwork }
@@ -313,15 +328,35 @@ final class InboxModel {
     var canAskForClarification: Bool { openCard?.answerableVersion != nil && openCard?.state == .open }
     var canForward: Bool { openCard?.answerableVersion != nil }
 
+    /// The box's list as shown: all of it, or only the chosen thread.
+    var shownToYou: [Question] { toYou.filter(inThread) }
+    var shownFromYou: [Question] { fromYou.filter(inThread) }
+    var shownDecisions: [Decision] {
+        guard let threadFilter else { return decisions }
+        return decisions.filter { $0.card.thread.id == threadFilter.id || questionsByID[$0.questionId]?.threadId == threadFilter.id }
+    }
+
+    private func inThread(_ question: Question) -> Bool {
+        threadFilter.map { question.threadId == $0.id } ?? true
+    }
+
+    /// Sent questions whose recipient asked for clarification, waiting for the user's supplement.
+    var needSupplementCount: Int { fromYou.count { $0.state == .clarifying } }
+
+    func showSessions() {
+        showsSessions = true
+        revealRequest += 1
+    }
+
     func selectNext() { moveSelection(by: 1) }
     func selectPrevious() { moveSelection(by: -1) }
 
     private func moveSelection(by step: Int) {
         let ids: [String] =
             switch section {
-            case .toYou: toYou.map(\.id)
-            case .fromYou: fromYou.map(\.id)
-            case .decisions: decisions.map(\.id)
+            case .toYou: shownToYou.map(\.id)
+            case .fromYou: shownFromYou.map(\.id)
+            case .decisions: shownDecisions.map(\.id)
             }
         guard !ids.isEmpty else { return }
         guard let current = selection, let index = ids.firstIndex(of: current) else {

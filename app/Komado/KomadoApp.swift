@@ -24,7 +24,7 @@ struct KomadoApp: App {
         .menuBarExtraStyle(.window)
 
         Window("komado", id: "inbox") {
-            InboxView(model: delegate.inbox, sessions: delegate.sessions)
+            InboxView(model: delegate.inbox, sessions: delegate.sessions, consultSession: delegate.consultSession, settings: delegate.settings)
         }
         .defaultSize(width: 1100, height: 700)
         .keyboardShortcut("0")
@@ -34,10 +34,6 @@ struct KomadoApp: App {
             WelcomeView(account: delegate.account, integration: delegate.integration, settings: delegate.settings)
         }
         .windowResizability(.contentSize)
-
-        Window("Claude Code sessions", id: "sessions") {
-            SessionsView(model: delegate.sessions)
-        }
 
         WindowGroup("Claude Code session", id: "session", for: String.self) { $sessionID in
             if let sessionID {
