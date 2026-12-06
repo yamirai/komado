@@ -30,8 +30,14 @@ final class DockPresence {
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
         guard open else { return }
-        // The Dock icon appears without the badge set while komado was in the menu bar only.
-        Self.setBadge(Self.badgeCount)
+        // The Dock icon appears without the badge set while komado was in the menu bar only, and a
+        // badge set before the policy change has reached the Dock is not shown, so it is set again
+        // a moment later, cleared first so the Dock sees a change.
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            NSApp.dockTile.badgeLabel = nil
+            Self.setBadge(Self.badgeCount)
+        }
         // Becoming a regular app does not bring it forward by itself.
         NSApp.activate()
     }
