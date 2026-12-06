@@ -2,7 +2,7 @@
 import { type Kysely, PostgresAdapter, sql } from "kysely";
 import type { Migration } from "kysely/migration";
 
-// Portable types across D1, PostgreSQL and SQLite (D-006, D-057): text IDs and ISO 8601 text
+// Portable types across D1, PostgreSQL and SQLite (D-122, D-057): text IDs and ISO 8601 text
 // timestamps, 0/1 integers for booleans, JSON stored as text.
 
 // The only dialect-specific column: events need a database-assigned sequence for the /sync cursor.

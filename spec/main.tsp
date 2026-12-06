@@ -507,7 +507,7 @@ namespace V1 {
   interface Connections {
     /**
      * Every connection the user can see, oldest first. The app reads it when it syncs without a
-     * cursor, since /sync keeps events only for the retention period (D-087).
+     * cursor, since /sync keeps events only for the retention period (spec 6.4).
      */
     @get list(): {
       connections: Connection[];

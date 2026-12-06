@@ -7,7 +7,7 @@ import { json, type OpenDb, useHarness } from "./support/harness";
 
 type Tokens = Schemas["TokenResponse"];
 
-// Sign-in and token handling, run against every database the server supports (D-006, D-058).
+// Sign-in and token handling, run against every database the server supports (D-122, D-058).
 export function authContract(openDb: OpenDb): void {
   const h = useHarness(openDb, {
     verifyIdToken: async (token) => {

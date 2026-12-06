@@ -53,7 +53,7 @@ public actor SyncEngine {
         var cursor = await store.cursor()
         if cursor == nil {
             // /sync keeps events only for the retention period, so connections older than that come
-            // from the list; the events that follow bring any change made after it (D-087).
+            // from the list; the events that follow bring any change made after it (spec 6.4).
             let list = try await client.connectionsList().ok.body.json
             try Task.checkCancellation()
             await store.replaceConnections(list.connections)

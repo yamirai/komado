@@ -24,7 +24,7 @@ import { scopeContract } from "../scope-contract";
 import { syncContract } from "../sync-contract";
 import type { OpenDb } from "./harness";
 
-/** Every contract runs on every database the server supports (D-006). */
+/** Every contract runs on every database the server supports (D-122). */
 export function runContracts(databaseName: string, openDb: OpenDb): void {
   describe(databaseName, () => {
     describe("schema", () => dbContract(openDb));

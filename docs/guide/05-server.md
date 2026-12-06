@@ -124,7 +124,7 @@ from being skipped. The app may see the same event twice, which is harmless beca
 current states.
 
 Events are kept only for the retention period. An app that syncs from the beginning therefore
-reads the connection list first (`GET /v1/connections`, D-087).
+reads the connection list first (`GET /v1/connections`, spec 6.4).
 
 ## Changing a question's state safely
 

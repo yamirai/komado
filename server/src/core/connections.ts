@@ -149,7 +149,7 @@ export async function findConnection(
   return (await readConnections(db, viewerId, id))[0];
 }
 
-/** Every connection of `viewerId`, oldest first (D-087). */
+/** Every connection of `viewerId`, oldest first (spec 6.4). */
 export function listConnections(
   db: Kysely<Database>,
   viewerId: string,
