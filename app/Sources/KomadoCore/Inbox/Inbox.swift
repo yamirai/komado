@@ -4,7 +4,7 @@ import KomadoAPI
 
 /// The inbox's sections (spec 7.2), computed from what the app has synced.
 public enum Inbox {
-    public enum Section: Sendable {
+    public enum Section: Sendable, CaseIterable {
         case toYou, fromYou, decisions
     }
 

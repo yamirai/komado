@@ -2,7 +2,7 @@
 import KomadoCore
 import SwiftUI
 
-/// The tabs of the Settings window (D-111).
+/// The tabs of the Settings window (spec 7.1).
 enum SettingsTab: Hashable {
     case general, account, connections, claudeCode, advanced
 }
@@ -21,12 +21,11 @@ final class SettingsNavigator {
     }
 }
 
-/// The Settings window, opened with ⌘, (D-111).
+/// The Settings window, opened with ⌘, (spec 7.1).
 struct SettingsView: View {
     let account: AccountModel
     let connections: ConnectionsModel
     let integration: IntegrationModel
-    let consultSession: ConsultSessionModel
     @Bindable var navigator: SettingsNavigator
     @Environment(\.openWindow) private var openWindow
 
@@ -41,7 +40,7 @@ struct SettingsView: View {
             ConnectionsSettings(model: connections)
                 .tabItem { Label("Connections", systemImage: "person.2") }
                 .tag(SettingsTab.connections)
-            ClaudeCodeSettings(integration: integration, consultSession: consultSession)
+            ClaudeCodeSettings(integration: integration)
                 .tabItem { Label("Claude Code", systemImage: "terminal") }
                 .tag(SettingsTab.claudeCode)
             AdvancedSettings(account: account)

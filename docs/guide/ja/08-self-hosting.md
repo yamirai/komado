@@ -80,7 +80,7 @@ MDM の構成プロファイルは、`dev.komado.app` のドメインに管理�
 | `HTMLNetwork`、`HTMLAllowlist` | ペライチの HTML が読み込めるもの。プロファイルと利用者の設定のうち厳しいほうが効き、2 つの許可リストは共通部分を取る |
 | `ClaudeIntegration` | Claude Code とつなぐときに入れる部分：`plugin`、`guidance` |
 
-Claude Code をゼロデータ保持（ZDR）で使う組織向けに、README は接続先の固定、Claude Code の管理された設定による komado プラグインの配布、バックグラウンドのセッションなしで使える機能を説明している。
+Claude Code をゼロデータ保持（ZDR）で使う組織向けに、README は接続先の固定と、Claude Code の管理された設定による komado プラグインの配布を説明している。
 
 ## 動かし続ける
 

@@ -34,10 +34,9 @@ struct KomadoCommands: Commands {
         }
         CommandGroup(before: .sidebar) {
             Group {
-                Button("For You") { inbox?.box = .toYou }.keyboardShortcut("1")
-                Button("Sent") { inbox?.box = .fromYou }.keyboardShortcut("2")
-                Button("Decision Log") { inbox?.box = .decisions }.keyboardShortcut("3")
-                Button("Sessions") { inbox?.box = .sessions }.keyboardShortcut("4")
+                Button("For You") { inbox?.section = .toYou }.keyboardShortcut("1")
+                Button("Sent") { inbox?.section = .fromYou }.keyboardShortcut("2")
+                Button("Decision Log") { inbox?.section = .decisions }.keyboardShortcut("3")
                 Divider()
                 Button("Refresh") { Task { await inbox?.refresh() } }.keyboardShortcut("r")
             }
@@ -54,6 +53,9 @@ struct KomadoCommands: Commands {
             Button("Ask for Clarification…") { inbox?.isAskingForClarification = true }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(inbox?.canAskForClarification != true)
+            Button("Copy for Claude") { inbox?.copyForClaude() }
+                .keyboardShortcut("c", modifiers: [.command, .shift])
+                .disabled(inbox?.canCopyForClaude != true)
             Divider()
             Group {
                 Button("Next Question") { inbox?.selectNext() }.keyboardShortcut("]")

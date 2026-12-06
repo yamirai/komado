@@ -111,35 +111,30 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
+| Copy for Claude | Copying a question waiting for the user, wrapped as data, to paste into the user's own Claude Code session. | `InboxReport.forClaude` | - | - |
 | Decision bar | The strip fixed at the bottom of the center pane for deciding and asking for clarification. | - | - | - |
 | Decision log | The box of past decisions, searchable by title or thread name. | - | Decisions box | Decisions box |
 | For you | The box of unanswered questions addressed to the user. | - | To you | To you |
-| Integration settings | The Claude Code tab of the Settings window, which turns the komado plugin and the CLAUDE.md guidance on and off and opens the consult session. | - | - | - |
+| Integration settings | The Claude Code tab of the Settings window, which turns the komado plugin and the CLAUDE.md guidance on and off. | - | - | - |
 | komado app | The Mac app that stays in the menu bar and shows in the Dock while one of its windows is open. | - | - | - |
-| Main window | The window for reading questions and deciding, with the For you, Sent, Decision log and Sessions boxes. | - | Inbox | Inbox |
+| Main window | The window for reading questions and deciding, with the For you, Sent and Decision log boxes. | - | Inbox | Inbox |
 | Menu bar popover | The panel the menu bar icon opens, which lists the questions for the user and decides them. | - | - | - |
 | Option card | A card that lays options side by side for comparison. | - | - | - |
 | Preview | The pane at the right of the main window that shows the explainer page or an option's HTML sample while one is open. | - | Right panel | Right panel |
 | See the sample | Opening an option's HTML sample in the preview. | - | Try it out | Try it out |
 | Sent | The box of questions the user has sent. | - | From you | From you |
-| Session view | The feature that opens a Claude Code session in a terminal inside the app. | - | - | - |
-| Sessions box | The box of the main window that lists Claude Code sessions and their state. | - | - | - |
 | Settings window | The window opened with ⌘, that holds the General, Account, Connections, Claude Code and Advanced tabs. | - | - | - |
 
 ## Claude Code integration
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Ask rule | A setting that shows the confirmation screen every time a given tool runs, applied to `komado_answer` and `komado_reply`. | `permissions.ask` | - | - |
 | Asking session | The Claude Code session that sent a question, to which its answer is returned. | `session_id` | - | - |
-| Background session | A Claude Code session that keeps running after its terminal closes and is opened with `claude attach`. | `claude --bg` | - | - |
 | Confirmation screen | The screen where Claude Code asks for the user's permission before running a tool. | - | - | - |
-| Consult session | The background Claude Code session running in `~/.komado` that watches the questions for the user and that the answerer consults before deciding. | `komado` (session name), `ConsultSession` | Side window | Side window |
 | Hooks | The Claude Code mechanism that runs at fixed points, used to pass received answers to a session. | `Stop`, `UserPromptSubmit` | - | - |
 | komado plugin | The Claude Code plugin bundled with the app that holds the komado skill, the MCP server and the hooks, installed from the marketplace folder inside the app. | `komado@komado`, `ClaudeIntegration.plugin` | - | - |
 | komado skill | Instructions that teach Claude what to ask and how. | `app/resources/ClaudePlugins/plugins/komado/skills/komado/` | - | - |
 | komado-mcp | The stdio MCP server bundled with the app that connects Claude Code and the app. | `komado-mcp` | - | - |
-| loop.md | The instructions the consult session repeats with `/loop`. | `~/.komado/.claude/loop.md` | HEARTBEAT.md | - |
 | Marker | The comment that marks the range the app wrote, used to undo it. | `<!-- komado:begin -->` | - | - |
 | MCP tools | The seven tools `komado_search`, `komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`, `komado_answer` and `komado_reply`. | `komado_*` | - | - |
 | Session | One Claude Code conversation, whose ID is recorded on each question it sends. | - | - | - |

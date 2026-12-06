@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import Foundation
+import AppKit
 import KomadoAPI
 import KomadoCore
 
@@ -36,32 +36,9 @@ final class InboxModel {
     }
 
     private let account: AccountModel
-    /// The sidebar's four boxes: three of questions and Claude Code's sessions (D-111).
-    enum Box: CaseIterable {
-        case toYou, fromYou, decisions, sessions
-    }
-
-    /// The box shown; another box starts with nothing selected.
-    var box: Box = .toYou {
-        didSet { if box != oldValue { selection = nil } }
-    }
-
-    /// The box of questions shown, for the code that only deals with questions.
-    var section: Inbox.Section {
-        get {
-            switch box {
-            case .fromYou: .fromYou
-            case .decisions: .decisions
-            case .toYou, .sessions: .toYou
-            }
-        }
-        set {
-            box = switch newValue {
-            case .toYou: .toYou
-            case .fromYou: .fromYou
-            case .decisions: .decisions
-            }
-        }
+    /// The box shown in the sidebar (D-118); another box starts with nothing selected.
+    var section: Inbox.Section = .toYou {
+        didSet { if section != oldValue { selection = nil } }
     }
     /// A thread chosen from a card, to see only its questions and decisions in the boxes.
     var threadFilter: ThreadFilter?
@@ -278,15 +255,27 @@ final class InboxModel {
     /// Sent questions whose recipient asked for clarification, waiting for the user's supplement.
     var needSupplementCount: Int { fromYou.count { $0.state == .clarifying } }
 
-    func showSessions() {
-        box = .sessions
-        revealRequest += 1
-    }
-
     /// The option whose sample is in the preview, if any.
     var previewingOptionID: String? {
         if case .sample(let optionID) = preview { return optionID }
         return nil
+    }
+
+    /// The question just copied for Claude, while the button says so.
+    private(set) var copiedQuestionID: String?
+
+    var canCopyForClaude: Bool { openCard.map { $0.answerableVersion != nil && $0.question != nil } ?? false }
+
+    /// Puts the open question on the clipboard for the user's own Claude session (spec 7.2, D-117).
+    func copyForClaude() {
+        guard let open = openCard, open.answerableVersion != nil, let question = open.question else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(InboxReport.forClaude(question), forType: .string)
+        copiedQuestionID = question.id
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            if copiedQuestionID == question.id { copiedQuestionID = nil }
+        }
     }
 
     /// The decision bar's button: the option and kind being decided.
@@ -299,11 +288,10 @@ final class InboxModel {
 
     private func moveSelection(by step: Int) {
         let ids: [String] =
-            switch box {
+            switch section {
             case .toYou: shownToYou.map(\.id)
             case .fromYou: shownFromYou.map(\.id)
             case .decisions: shownDecisions.map(\.id)
-            case .sessions: []
             }
         guard !ids.isEmpty else { return }
         guard let current = selection, let index = ids.firstIndex(of: current) else {

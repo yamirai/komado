@@ -2,18 +2,18 @@
 
 [ガイドの目次](./README.md) · 前へ：[5. サーバの中身](./05-server.md) · 次へ：[7. API の契約](./07-api-contract.md) · [English](../06-mac-app.md)
 
-この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答の送り方、ソケットが呼び出し元を判定する方法、相談セッション・Claude Code プラグイン・更新の組み合わせを見る。パスはすべて [`app/`](../../../app) の下である。
+この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答の送り方、ソケットが呼び出し元を判定する方法、Claude に聞くためのコピー・Claude Code プラグイン・更新の組み合わせを見る。パスはすべて [`app/`](../../../app) の下である。
 
 ## 起動
 
-[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーのポップオーバー（`MenuPopover`）とウィンドウ（メインウインドウ、初回の手順の窓、設定ウインドウ（一般・アカウント・つながり・Claude Code・詳細）、セッションごとの端末の窓）を宣言する。
+[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーのポップオーバー（`MenuPopover`）とウィンドウ（メインウインドウ、初回の手順の窓、設定ウインドウ（一般・アカウント・つながり・Claude Code・詳細））を宣言する。
 [`Komado/AppDelegate.swift`](../../../app/Komado/AppDelegate.swift) がモデルを組み立てる。
 
 1. 初回の起動で、ログイン時にアプリを開く設定を登録する。
 2. `~/.komado` を用意し、`config.toml`（後述）を読む。ファイルを読めないときは、既定値と HTML のネットワーク遮断で動き、初回の手順の窓と、設定ウインドウの詳細のタブが理由を示す。
 3. MDM プロファイルが設定していれば、組織の管理された設定を適用する（8 章）。
-4. `AccountModel`、`ConnectionsModel`、`InboxModel`、`IntegrationModel`、`SessionsModel`、`ConsultSessionModel`、`Updates` を作る。
-5. 起動後に、ソケットサーバと、Claude Code 連携および相談セッションの 1 時間ごとの確認を始める。
+4. `AccountModel`、`ConnectionsModel`、`InboxModel`、`IntegrationModel`、`Updates` を作る。
+5. 起動後に、ソケットサーバと、Claude Code 連携の 1 時間ごとの確認を始める。
 
 アプリはメニューバーだけで起動する（`LSUIElement`）。窓をどれか開いている間は、`DockPresence`（[`Komado/DockPresence.swift`](../../../app/Komado/DockPresence.swift)）が通常のアプリに切り替え、Dock のアイコンとアプリのメニュー（`KomadoCommands`）を出す（D-109）。
 
@@ -26,7 +26,6 @@
 | `config.toml` | `server`（HTTPS の URL。既定は `https://app.komado.dev`）と、`[html] network = any / allowlist / none` および `allowlist` |
 | `cache.db` | 暗号化したローカルのキャッシュ |
 | `run/komado.sock` | `komado-mcp` と `komado-hook` 用のソケット（権限 0600） |
-| `CLAUDE.md`、`.claude/` | 相談セッションへの指示と設定 |
 
 ## ログイン
 
@@ -86,10 +85,9 @@ flowchart LR
 
 ツールを足すには、`KomadoMCPServer` に足し、`BridgeMethods` にメソッドを足し、両方をテストする（`KomadoMCPTests`、`KomadoCoreTests`）。
 
-## 相談セッションとセッションの表示
+## Claude に聞くためのコピー
 
-- **相談セッション**は、`~/.komado` で動くバックグラウンドの Claude Code セッションで、宛先の人が読んで決めるのを助ける。`claude --bg` と `/loop 10m` で起動する（[`ConsultSessionLauncher.swift`](../../../app/Sources/KomadoCore/ConsultSession/ConsultSessionLauncher.swift)）。使えるのは komado の MCP サーバだけである（`--strict-mcp-config`）。`.claude/settings.json` は読み取りのツールを許可し、`komado_answer` と `komado_reply` は毎回確認し、それ以外は拒否する。利用者が編集したファイルは上書きせず、アプリが差分を示す。
-- **セッションの表示**は、メインウインドウのセッションのボックスで、15 秒ごとに `claude agents --json` でセッションを一覧し、端末のビュー（SwiftTerm）で `claude attach` を実行してセッションを開く。
+アプリは自分では Claude のセッションを動かさない（D-117）。「Claude に聞くためにコピー」（`InboxModel.copyForClaude`）は、開いている質問を [`InboxReport.forClaude`](../../../app/Sources/KomadoCore/Bridge/InboxReport.swift) が書く形でクリップボードに置く。中身は、判断を手伝ってほしいことと、komado のツールは利用者に頼まれたときだけ使うことを伝える 1 行と、`komado_inbox` が返すのと同じ `<komado-message>` で包んだ質問である。利用者はこれを自分の Claude Code セッションに貼る。そこからの回答は `komado_answer` を通り、Claude Code の権限の確認を経る。
 
 ## Claude Code プラグインと CLAUDE.md の案内
 

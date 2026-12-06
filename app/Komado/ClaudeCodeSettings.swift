@@ -3,10 +3,9 @@ import KomadoCore
 import SwiftUI
 
 /// The Claude Code tab of the Settings window: connecting Claude Code, which shows exactly what is
-/// run and written before doing it (D-092), and the consult session (spec 8.5).
+/// run and written before doing it (D-092).
 struct ClaudeCodeSettings: View {
     let integration: IntegrationModel
-    let consultSession: ConsultSessionModel
     /// The change waiting for the user to confirm it after seeing what is written.
     @State private var pending: Change?
 
@@ -15,19 +14,16 @@ struct ClaudeCodeSettings: View {
         let on: Bool
         var id: String { "\(item)-\(on)" }
     }
-    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
         Form {
             connection
-            consult
         }
         .formStyle(.grouped)
         .sheet(item: $pending) { change in confirmation(change) }
         .onAppear {
             integration.refresh()
             integration.markOffered()
-            consultSession.refreshFiles()
         }
     }
 
@@ -71,51 +67,6 @@ struct ClaudeCodeSettings: View {
             }
         } header: {
             Text("Connect Claude Code")
-        }
-    }
-
-    private var consult: some View {
-        Section {
-            Text("A Claude Code session in ~/.komado checks the questions sent to you every ten minutes and sums each up in one line. It can only read; it answers only when you tell it to, and Claude Code asks you first.")
-                .fixedSize(horizontal: false, vertical: true)
-            switch consultSession.state {
-            case .notOpened:
-                EmptyView()
-            case .running(let expires):
-                Label("Watching until about \(expires.formatted(date: .abbreviated, time: .shortened)).", systemImage: "eye")
-            case .stopped:
-                Label("The consult session has stopped.", systemImage: "eye.slash").foregroundStyle(.orange)
-            }
-            HStack {
-                if case .running = consultSession.state {
-                    Button("Show the session") { openWindow(id: "session", value: ConsultSessionLauncher.sessionName) }
-                }
-                Spacer()
-                Button(
-                    consultSession.state == .notOpened
-                        ? String(localized: "Open the consult session")
-                        : String(localized: "Reopen the consult session")
-                ) {
-                    Task { await consultSession.open() }
-                }
-                .disabled(consultSession.isOpening)
-            }
-            ForEach(consultSession.updates, id: \.path) { update in
-                Text("You edited ~/.komado/\(update.path), and komado's version has changed:")
-                    .fixedSize(horizontal: false, vertical: true)
-                ScrollView { Text(update.difference).font(.caption.monospaced()).textSelection(.enabled) }
-                    .frame(maxHeight: 160)
-                HStack {
-                    Spacer()
-                    Button("Keep mine") { consultSession.resolve(update, accept: false) }
-                    Button("Use komado's version") { consultSession.resolve(update, accept: true) }
-                }
-            }
-            if let message = consultSession.message {
-                Text(message).foregroundStyle(.secondary).textSelection(.enabled)
-            }
-        } header: {
-            Text("Consult session")
         }
     }
 

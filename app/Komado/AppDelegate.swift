@@ -9,10 +9,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let connections: ConnectionsModel
     let inbox: InboxModel
     let integration = IntegrationModel()
-    let sessions = SessionsModel()
     let updates = Updates()
     let settings = SettingsNavigator()
-    let consultSession = ConsultSessionModel(mcpPath: Bundle.main.bundleURL.appending(path: "Contents/MacOS/komado-mcp").path)
     private var notifications: Notifications?
     private let dockPresence = DockPresence()
     private var bridge: BridgeServer?
@@ -44,10 +42,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         account.notify = { notifications.post($0) }
         account.notifyStranded = { notifications.postStranded($0) }
         account.notifyNeglected = { notifications.postNeglected($0) }
-        let consultSession = consultSession
-        consultSession.notify = { notifications.postConsultSession($0) }
-        let settings = settings
-        notifications.openConsultSession = { settings.open(.claudeCode) }
         let integration = integration
         account.onSignedIn = { integration.offerOnce() }
         account.requestNotificationPermission = { notifications.requestPermission() }
@@ -57,7 +51,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         dockPresence.start()
         Task { await integration.watch() }
-        Task { await consultSession.watch() }
         let methods = BridgeMethods(account: account)
         let bridge = BridgeServer(socket: KomadoHome().socket, verifier: CodeSignaturePeerVerifier()) { request in
             await methods.handle(request)

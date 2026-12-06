@@ -23,6 +23,22 @@ struct RecommendedBadge: View {
     }
 }
 
+/// Copies the open question for the user's own Claude session, and says so for a moment (spec 7.2).
+struct CopyForClaudeButton: View {
+    let inbox: InboxModel
+    let questionID: String
+
+    var body: some View {
+        let copied = inbox.copiedQuestionID == questionID
+        Button {
+            inbox.copyForClaude()
+        } label: {
+            Label(copied ? String(localized: "Copied") : String(localized: "Copy for Claude"), systemImage: copied ? "checkmark" : "doc.on.doc")
+        }
+        .help("Copy this question to paste into your own Claude Code session")
+    }
+}
+
 extension OpenWindowAction {
     /// Opens the window in front: a menu bar app is not active when its popover is used, so the
     /// window would otherwise open behind others.

@@ -48,24 +48,6 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Opens the consult session's settings.
-    var openConsultSession: (@MainActor () -> Void)?
-
-    /// A day before the consult session's /loop ends, and when it stops (spec 8.5).
-    func postConsultSession(_ notice: ConsultSessionWatch.Notice) {
-        let content = UNMutableNotificationContent()
-        switch notice {
-        case .expiresSoon:
-            content.title = String(localized: "The consult session stops within a day")
-            content.body = String(localized: "Reopen it to keep watching your questions.")
-        case .stopped:
-            content.title = String(localized: "The consult session has stopped")
-            content.body = String(localized: "Questions sent to you are not being checked. Reopen it.")
-        }
-        content.userInfo = ["consultSession": true]
-        center.add(UNNotificationRequest(identifier: "consult-session-\(notice.rawValue)", content: content, trigger: nil))
-    }
-
     /// Posts at once; opening it shows the question in the inbox.
     private func add(_ content: UNMutableNotificationContent, id: String, opening questionID: String, in section: Inbox.Section) {
         content.userInfo = ["questionID": questionID, "fromYou": section == .fromYou]
@@ -85,10 +67,6 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse
     ) async {
         let info = response.notification.request.content.userInfo
-        if info["consultSession"] as? Bool == true {
-            await openConsultSession?()
-            return
-        }
         guard let id = info["questionID"] as? String else { return }
         await open(id, info["fromYou"] as? Bool == true ? .fromYou : .toYou)
     }

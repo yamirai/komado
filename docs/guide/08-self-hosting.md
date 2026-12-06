@@ -113,8 +113,7 @@ reads them only when they are enforced, once at launch
 | `ClaudeIntegration` | Which parts connecting Claude Code turns on: `plugin`, `guidance` |
 
 For organizations that use Claude Code with zero data retention, the README describes fixing the
-server, distributing the komado plugin through Claude Code's managed settings, and what still works
-without background sessions.
+server and distributing the komado plugin through Claude Code's managed settings.
 
 ## Keeping it running
 

@@ -116,10 +116,6 @@ choose. For an organization that uses Claude Code with zero data retention:
 
   Set `ClaudeIntegration` in the MDM profile to `guidance` only, so connecting in the app does not
   install the plugin a second time.
-- **When background sessions are turned off**, the consult session cannot start. People decide in the
-  komado app, which needs no Claude session. A Claude session the user works in can still read the
-  inbox with `komado_inbox`, and an answer sent from it with `komado_answer` goes out once the user
-  allows it in Claude Code's permission prompt.
 
 ## License
 

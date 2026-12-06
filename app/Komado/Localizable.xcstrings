@@ -121,26 +121,6 @@
         }
       }
     },
-    "A Claude Code session in ~/.komado checks the questions sent to you every ten minutes and sums each up in one line. It can only read; it answers only when you tell it to, and Claude Code asks you first.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~/.komado で動く Claude Code のセッションが、届いた質問を 10 分ごとに確かめ、1 行ずつ要点をまとめます。できるのは読むことだけで、回答はあなたが指示したときだけ、Claude Code の確認を経て送ります。"
-          }
-        }
-      }
-    },
-    "A Claude Code session that watches the questions for you and helps you decide.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あなた宛ての質問を見守り、決めるときの相談に乗る Claude Code のセッションです。"
-          }
-        }
-      }
-    },
     "Account": {
       "localizations": {
         "ja": {
@@ -481,16 +461,6 @@
         }
       }
     },
-    "Claude Code could not be run.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code を実行できませんでした。"
-          }
-        }
-      }
-    },
     "Claude Code could not be run. Run these in a terminal:\n%@": {
       "localizations": {
         "ja": {
@@ -531,36 +501,6 @@
         }
       }
     },
-    "Claude Code session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code のセッション"
-          }
-        }
-      }
-    },
-    "Claude Code sessions": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code のセッション一覧"
-          }
-        }
-      }
-    },
-    "Claude Code sessions…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code のセッション…"
-          }
-        }
-      }
-    },
     "Claude Code still lists the komado plugin (%@).": {
       "localizations": {
         "ja": {
@@ -597,16 +537,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code が見つかりませんでした。ターミナルで次を実行してください：\n%@"
-          }
-        }
-      }
-    },
-    "Claude Code's sessions could not be read.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code のセッションを読み取れませんでした。"
           }
         }
       }
@@ -701,42 +631,22 @@
         }
       }
     },
-    "Consult session": {
+    "Copied": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "相談セッション"
+            "value": "コピーしました"
           }
         }
       }
     },
-    "Consult session stopped: reopen…": {
+    "Copy for Claude": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "相談セッションが止まっています：開き直す…"
-          }
-        }
-      }
-    },
-    "Consult session stops within a day: reopen…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションが 1 日以内に止まります：開き直す…"
-          }
-        }
-      }
-    },
-    "Consult session: watching until %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッション：%@ ごろまで見守り中"
+            "value": "Claude に聞くためにコピー"
           }
         }
       }
@@ -747,6 +657,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "リンクをコピー"
+          }
+        }
+      }
+    },
+    "Copy this question to paste into your own Claude Code session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この質問をコピーして、自分の Claude Code のセッションに貼り付けます"
           }
         }
       }
@@ -991,16 +911,6 @@
         }
       }
     },
-    "Folder": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "フォルダ"
-          }
-        }
-      }
-    },
     "For You": {
       "localizations": {
         "ja": {
@@ -1141,16 +1051,6 @@
         }
       }
     },
-    "Keep mine": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自分のものを残す"
-          }
-        }
-      }
-    },
     "Key %lld": {
       "localizations": {
         "ja": {
@@ -1261,16 +1161,6 @@
         }
       }
     },
-    "No Claude Code sessions": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude Code のセッションはありません"
-          }
-        }
-      }
-    },
     "No answer for four hours": {
       "localizations": {
         "ja": {
@@ -1371,16 +1261,6 @@
         }
       }
     },
-    "Only background sessions can be opened in komado.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "komado で開けるのは、バックグラウンドのセッションだけです。"
-          }
-        }
-      }
-    },
     "Only these domains": {
       "localizations": {
         "ja": {
@@ -1451,16 +1331,6 @@
         }
       }
     },
-    "Open the consult session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションを開く"
-          }
-        }
-      }
-    },
     "Open the question": {
       "localizations": {
         "ja": {
@@ -1471,42 +1341,12 @@
         }
       }
     },
-    "Open the session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セッションを開く"
-          }
-        }
-      }
-    },
     "Open this link in your browser?": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "このリンクをブラウザで開きますか？"
-          }
-        }
-      }
-    },
-    "Open this session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このセッションを開く"
-          }
-        }
-      }
-    },
-    "Open…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開く…"
           }
         }
       }
@@ -1567,26 +1407,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問は、つながっている人どうしでだけやりとりできます。相手に招待リンクを送ってください。"
-          }
-        }
-      }
-    },
-    "Questions sent to you are not being checked. Reopen it.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "届いた質問を確かめていません。開き直してください。"
-          }
-        }
-      }
-    },
-    "Questions this session sent": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このセッションが送った質問"
           }
         }
       }
@@ -1701,26 +1521,6 @@
         }
       }
     },
-    "Reopen it to keep watching your questions.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "質問の見守りを続けるには、開き直してください。"
-          }
-        }
-      }
-    },
-    "Reopen the consult session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションを開き直す"
-          }
-        }
-      }
-    },
     "Resend to": {
       "localizations": {
         "ja": {
@@ -1831,16 +1631,6 @@
         }
       }
     },
-    "Select a session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セッションを選んでください"
-          }
-        }
-      }
-    },
     "Send supplement": {
       "localizations": {
         "ja": {
@@ -1887,16 +1677,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "接続先"
-          }
-        }
-      }
-    },
-    "Sessions": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セッション"
           }
         }
       }
@@ -1981,16 +1761,6 @@
         }
       }
     },
-    "Show the session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セッションを表示"
-          }
-        }
-      }
-    },
     "Showing the sample": {
       "localizations": {
         "ja": {
@@ -2067,16 +1837,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "問題が起きました。もう一度試してください。"
-          }
-        }
-      }
-    },
-    "State": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "状態"
           }
         }
       }
@@ -2211,82 +1971,12 @@
         }
       }
     },
-    "The consult session did not start (%@).": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションを起動できませんでした（%@）。"
-          }
-        }
-      }
-    },
-    "The consult session has stopped": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションが止まりました"
-          }
-        }
-      }
-    },
-    "The consult session has stopped.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションが止まっています。"
-          }
-        }
-      }
-    },
-    "The consult session is open and watching for new questions.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションを開きました。新着の質問の見守りを始めます。"
-          }
-        }
-      }
-    },
-    "The consult session is open. Paste %@, which is on the clipboard, into it to start watching.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションを開きました。クリップボードにある %@ を貼り付けると、見守りが始まります。"
-          }
-        }
-      }
-    },
-    "The consult session stops within a day": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "相談セッションが 1 日以内に止まります"
-          }
-        }
-      }
-    },
     "The export could not be saved.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "書き出したファイルを保存できませんでした。"
-          }
-        }
-      }
-    },
-    "The files in ~/.komado could not be written.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~/.komado のファイルを書き込めませんでした。"
           }
         }
       }
@@ -2701,32 +2391,12 @@
         }
       }
     },
-    "Unknown": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "不明"
-          }
-        }
-      }
-    },
     "Use @ and 3 to 30 lowercase letters, digits or _.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "@ に続けて、英小文字・数字・_ を 3〜30 文字で入力してください。"
-          }
-        }
-      }
-    },
-    "Use komado's version": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "komado の版を使う"
           }
         }
       }
@@ -2757,36 +2427,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "回答待ち"
-          }
-        }
-      }
-    },
-    "Waiting for confirmation": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "確認待ち"
-          }
-        }
-      }
-    },
-    "Waiting for input": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "入力待ち"
-          }
-        }
-      }
-    },
-    "Watching until about %@.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ごろまで見守ります。"
           }
         }
       }
@@ -2831,16 +2471,6 @@
         }
       }
     },
-    "Working": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作業中"
-          }
-        }
-      }
-    },
     "You are not connected with anyone yet": {
       "localizations": {
         "ja": {
@@ -2867,16 +2497,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "新しい招待で、あとからまたつながれます。"
-          }
-        }
-      }
-    },
-    "You edited ~/.komado/%@, and komado's version has changed:": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "~/.komado/%@ はあなたが編集したファイルで、komado の版が変わりました："
           }
         }
       }

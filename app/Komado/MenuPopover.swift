@@ -3,12 +3,11 @@ import KomadoAPI
 import KomadoCore
 import SwiftUI
 
-/// What the menu bar icon opens (D-110): the questions waiting for the user, which can be decided
+/// What the menu bar icon opens (D-118): the questions waiting for the user, which can be decided
 /// here as well; asking for clarification and the samples stay in the main window.
 struct MenuPopover: View {
     let account: AccountModel
     @Bindable var inbox: InboxModel
-    let consultSession: ConsultSessionModel
     let settings: SettingsNavigator
     @Environment(\.openWindow) private var openWindow
     /// The question open in the popover, or nil for the list.
@@ -97,35 +96,14 @@ struct MenuPopover: View {
     @ViewBuilder
     private var notices: some View {
         let refused = inbox.refusal
-        if refused != nil || consultSession.state == .stopped || consultSession.expiresSoon {
-            VStack(alignment: .leading, spacing: 6) {
-                if let refused {
-                    HStack {
-                        Label(refused.refusal.message, systemImage: "exclamationmark.triangle").font(.callout).lineLimit(2)
-                        Spacer()
-                        Button("OK") { inbox.dismissRefusal() }
-                    }
-                }
-                if consultSession.state == .stopped {
-                    notice("Consult session stopped: reopen…", systemImage: "eye.slash") { settings.open(.claudeCode) }
-                } else if consultSession.expiresSoon {
-                    notice("Consult session stops within a day: reopen…", systemImage: "clock") { settings.open(.claudeCode) }
-                }
+        if let refused {
+            HStack {
+                Label(refused.refusal.message, systemImage: "exclamationmark.triangle").font(.callout).lineLimit(2)
+                Spacer()
+                Button("OK") { inbox.dismissRefusal() }
             }
             .padding(12)
         }
-    }
-
-    private func notice(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                Label(title, systemImage: systemImage)
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(.secondary)
-            }
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
     }
 
     private var footer: some View {
@@ -137,7 +115,6 @@ struct MenuPopover: View {
             Button("Open komado") { openWindow.inFront(id: "inbox") }
             Menu {
                 Button("Settings…") { settings.open(settings.tab) }
-                Button("Claude Code sessions…") { inbox.showSessions() }
                 Divider()
                 Button("Quit komado") { NSApplication.shared.terminate(nil) }
             } label: {
@@ -178,6 +155,7 @@ private struct MenuQuestion: View {
                 Button(action: back) { Label("For you", systemImage: "chevron.left") }
                     .buttonStyle(.borderless)
                 Spacer()
+                CopyForClaudeButton(inbox: inbox, questionID: open.questionID).buttonStyle(.borderless)
                 Button("Open in komado", action: openInKomado).buttonStyle(.borderless)
             }
             ScrollView {

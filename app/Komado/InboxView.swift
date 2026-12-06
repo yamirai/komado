@@ -7,23 +7,13 @@ import SwiftUI
 /// and the explainer or a sample in the preview on the right while one is open.
 struct InboxView: View {
     @Bindable var model: InboxModel
-    let sessions: SessionsModel
-    let consultSession: ConsultSessionModel
-    let settings: SettingsNavigator
-    @State private var sessionSelection: String?
 
     var body: some View {
         NavigationSplitView {
             sidebar
         } detail: {
-            let open = model.box == .sessions ? nil : model.openCard
-            Group {
-                if model.box == .sessions {
-                    sessionDetail
-                } else {
-                    center(open)
-                }
-            }
+            let open = model.openCard
+            center(open)
             .safeAreaInset(edge: .bottom, spacing: 0) { RefusalBanner(model: model) }
             .inspector(isPresented: Binding(get: { model.preview != nil && open != nil }, set: { if !$0 { model.preview = nil } })) {
                 if let open {
@@ -52,57 +42,46 @@ struct InboxView: View {
         .navigationTitle(title)
         .task(id: model.listRevision) { await model.showStored() }
         .focusedSceneValue(\.inbox, model)
-        // The Sessions box's count while another box is shown; the box itself reads every 15 s.
-        .task {
-            while !Task.isCancelled {
-                await sessions.refreshIfStale()
-                try? await Task.sleep(for: .seconds(60))
-            }
-        }
     }
 
     /// The window's title is the box shown, as in Mail.
-    private var title: String { Self.title(model.box) }
+    private var title: String { Self.title(model.section) }
 
-    private static func title(_ box: InboxModel.Box) -> String {
+    private static func title(_ box: Inbox.Section) -> String {
         switch box {
         case .toYou: String(localized: "For you")
         case .fromYou: String(localized: "Sent")
         case .decisions: String(localized: "Decision log")
-        case .sessions: String(localized: "Sessions")
         }
     }
 
-    private static func icon(_ box: InboxModel.Box) -> String {
+    private static func icon(_ box: Inbox.Section) -> String {
         switch box {
         case .toYou: "tray"
         case .fromYou: "paperplane"
         case .decisions: "checkmark.seal"
-        case .sessions: "terminal"
         }
     }
 
-    /// What needs the user in each box: questions waiting, sent questions that need a supplement,
-    /// and sessions waiting for confirmation.
-    private func count(_ box: InboxModel.Box) -> Int {
+    /// What needs the user in each box: questions waiting and sent questions that need a supplement.
+    private func count(_ box: Inbox.Section) -> Int {
         switch box {
         case .toYou: model.toYou.count
         case .fromYou: model.needSupplementCount
         case .decisions: 0
-        case .sessions: sessions.sessions.count { $0.activity == .waitingForConfirmation }
         }
     }
 
     private var sidebar: some View {
         VStack(spacing: 0) {
             VStack(spacing: 2) {
-                ForEach(InboxModel.Box.allCases, id: \.self) { box in
+                ForEach(Inbox.Section.allCases, id: \.self) { box in
                     boxRow(box)
                 }
             }
             .padding(8)
             Divider()
-            if let filter = model.threadFilter, model.box != .sessions {
+            if let filter = model.threadFilter {
                 HStack {
                     Label(filter.title, systemImage: "line.3.horizontal.decrease.circle").lineLimit(1)
                     Spacer()
@@ -119,13 +98,7 @@ struct InboxView: View {
             }
             // The list takes the rest of the column, so an empty one keeps the boxes at the top
             // and its message in the middle of the list's own space.
-            Group {
-                if model.box == .sessions {
-                    SessionList(model: sessions, selection: $sessionSelection)
-                } else {
-                    list
-                }
-            }
+            list
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             // Room between the divider above and the first row's selection.
             .contentMargins(.top, 6, for: .scrollContent)
@@ -135,12 +108,12 @@ struct InboxView: View {
         .navigationSplitViewColumnWidth(min: 260, ideal: 300)
     }
 
-    /// One of the four boxes, a row like the top of Mail's sidebar.
-    private func boxRow(_ box: InboxModel.Box) -> some View {
-        let selected = model.box == box
+    /// One of the three boxes, a row like the top of Mail's sidebar.
+    private func boxRow(_ box: Inbox.Section) -> some View {
+        let selected = model.section == box
         let count = count(box)
         return Button {
-            model.box = box
+            model.section = box
         } label: {
             HStack {
                 Label(Self.title(box), systemImage: Self.icon(box))
@@ -185,16 +158,6 @@ struct InboxView: View {
 
     private var footer: some View {
         VStack(alignment: .leading, spacing: 4) {
-            switch consultSession.state {
-            case .running(let expires):
-                Label("Consult session: watching until \(expires.formatted(date: .abbreviated, time: .shortened))", systemImage: "eye")
-                    .foregroundStyle(.secondary)
-            case .stopped:
-                Button("Consult session stopped: reopen…") { settings.open(.claudeCode) }
-                    .buttonStyle(.link)
-            case .notOpened:
-                EmptyView()
-            }
             if let synced = model.lastSyncedAt {
                 Text("Synced \(synced.formatted(.relative(presentation: .named)))").foregroundStyle(.secondary)
             }
@@ -202,21 +165,6 @@ struct InboxView: View {
         .font(.caption)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(8)
-    }
-
-    @ViewBuilder
-    private var sessionDetail: some View {
-        if let session = sessions.sessions.first(where: { $0.id == sessionSelection }) {
-            SessionDetail(
-                session: session,
-                questions: model.fromYou.filter { $0.sessionId != nil && $0.sessionId == session.sessionID }
-            ) { question in
-                model.box = .fromYou
-                model.selection = question.id
-            }
-        } else {
-            ContentUnavailableView("Select a session", systemImage: "terminal")
-        }
     }
 
     @ViewBuilder
@@ -229,11 +177,16 @@ struct InboxView: View {
                             .padding([.horizontal, .top], 24)
                     }
                     if let question = open.question {
-                        QuestionMeta(question: question, mine: open.ownQuestion != nil) {
-                            model.threadFilter = InboxModel.ThreadFilter(id: question.threadId, title: question.card.thread.title)
+                        HStack(alignment: .firstTextBaseline) {
+                            QuestionMeta(question: question, mine: open.ownQuestion != nil) {
+                                model.threadFilter = InboxModel.ThreadFilter(id: question.threadId, title: question.card.thread.title)
+                            }
+                            Spacer()
+                            if open.answerableVersion != nil {
+                                CopyForClaudeButton(inbox: model, questionID: open.questionID).buttonStyle(.borderless)
+                            }
                         }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding([.horizontal, .top], 24)
+                        .padding([.horizontal, .top], 24)
                     }
                     QuestionCardView(
                         card: open.card,
@@ -260,7 +213,7 @@ struct InboxView: View {
                     DecisionBar(model: model, open: open)
                 }
                 if let own = open.ownQuestion {
-                    OwnQuestionPanel(model: model, sessions: sessions, question: own).id(own.id)
+                    OwnQuestionPanel(model: model, question: own).id(own.id)
                 }
             }
         } else {

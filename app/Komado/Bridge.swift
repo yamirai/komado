@@ -115,11 +115,9 @@ struct BridgeMethods {
         try JSONDecoder().decode(JSONValue.self, from: JSONEncoder().encode(value))
     }
 
-    /// Questions waiting for the user, or one in full (spec 8.1 komado_inbox). Each call is a sign
-    /// that the consult session is alive (spec 8.5).
+    /// Questions waiting for the user, or one in full (spec 8.1 komado_inbox).
     private func inbox(_ params: JSONValue?) async throws -> String {
         guard let me = account.me?.userId else { throw Self.signInFirst }
-        ConsultSessionWatch.recordInboxCall(from: params?["directory"]?.stringValue, home: KomadoHome(), at: Date())
         let waiting = Inbox.toYou(await account.store.questions(), me: me)
         guard let id = params?["questionId"]?.stringValue else { return InboxReport.list(waiting) }
         guard let question = waiting.first(where: { $0.id == id }) else {

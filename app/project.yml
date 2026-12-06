@@ -9,9 +9,6 @@ options:
 packages:
   Komado:
     path: .
-  SwiftTerm:
-    url: https://github.com/migueldeicaza/SwiftTerm
-    from: 1.99.3
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.10.1
@@ -32,8 +29,6 @@ targets:
         product: KomadoAPI
       - package: Komado
         product: KomadoCache
-      - package: SwiftTerm
-        product: SwiftTerm
       # Updates for official builds; the app only, never komado-mcp or komado-hook (D-098).
       - package: Sparkle
         product: Sparkle

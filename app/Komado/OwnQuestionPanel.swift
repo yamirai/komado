@@ -7,9 +7,7 @@ import SwiftUI
 /// cancel while nobody has decided.
 struct OwnQuestionPanel: View {
     let model: InboxModel
-    let sessions: SessionsModel
     let question: Question
-    @Environment(\.openWindow) private var openWindow
     @State private var history: [QuestionHistory.Entry] = []
     @State private var confirmingCancel = false
     @State private var resending = false
@@ -17,10 +15,6 @@ struct OwnQuestionPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            // The session the question was asked from, while it runs in the background (spec 7.6).
-            if let session = ClaudeSession.openable(for: question.sessionId, in: sessions.sessions), let attachID = session.attachID {
-                Button("Open this session") { openWindow(id: "session", value: attachID) }
-            }
             if QuestionHistory.hasInvalidRecipient(question) {
                 Label("Invalid recipient: their account was deleted. Resend the question to someone else.", systemImage: "person.crop.circle.badge.xmark")
                     .foregroundStyle(.red)
@@ -77,9 +71,6 @@ struct OwnQuestionPanel: View {
         }
         .padding(12)
         .background(.bar)
-        .task(id: question.id) {
-            if question.sessionId != nil { await sessions.refreshIfStale() }
-        }
         .task(id: question.version) {
             history = await model.history(of: question)
         }

@@ -10,21 +10,20 @@ struct KomadoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuPopover(account: delegate.account, inbox: delegate.inbox, consultSession: delegate.consultSession, settings: delegate.settings)
+            MenuPopover(account: delegate.account, inbox: delegate.inbox, settings: delegate.settings)
         } label: {
             MenuLabel(
                 account: delegate.account,
                 connections: delegate.connections,
                 inbox: delegate.inbox,
                 integration: delegate.integration,
-                consultSession: delegate.consultSession,
                 settings: delegate.settings
             )
         }
         .menuBarExtraStyle(.window)
 
         Window("komado", id: "inbox") {
-            InboxView(model: delegate.inbox, sessions: delegate.sessions, consultSession: delegate.consultSession, settings: delegate.settings)
+            InboxView(model: delegate.inbox)
         }
         .defaultSize(width: 1100, height: 700)
         .keyboardShortcut("0")
@@ -35,18 +34,11 @@ struct KomadoApp: App {
         }
         .windowResizability(.contentSize)
 
-        WindowGroup("Claude Code session", id: "session", for: String.self) { $sessionID in
-            if let sessionID {
-                SessionTerminalView(sessionID: sessionID)
-            }
-        }
-
         Settings {
             SettingsView(
                 account: delegate.account,
                 connections: delegate.connections,
                 integration: delegate.integration,
-                consultSession: delegate.consultSession,
                 navigator: delegate.settings
             )
         }
@@ -60,7 +52,6 @@ private struct MenuLabel: View {
     let connections: ConnectionsModel
     let inbox: InboxModel
     let integration: IntegrationModel
-    let consultSession: ConsultSessionModel
     let settings: SettingsNavigator
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
@@ -82,7 +73,6 @@ private struct MenuLabel: View {
         .onChange(of: account.onboardingRequest) { openWindow.inFront(id: "welcome") }
         // The first sign-in on this Mac ends on the first-run window's optional steps.
         .onChange(of: integration.offerRequest) { openWindow.inFront(id: "welcome") }
-        .onChange(of: consultSession.attachRequest) { openWindow(id: "session", value: ConsultSessionLauncher.sessionName) }
         .onChange(of: settings.openRequest) {
             openSettings()
             NSApplication.shared.activate()

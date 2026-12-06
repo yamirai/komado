@@ -3,7 +3,7 @@ import AuthenticationServices
 import KomadoCore
 import SwiftUI
 
-/// The first-run window (D-111): agree to the terms, sign in, choose an ID and display name, then
+/// The first-run window (spec 7.1): agree to the terms, sign in, choose an ID and display name, then
 /// the optional steps, each of which also stays in the Settings window.
 struct WelcomeView: View {
     @Bindable var account: AccountModel
@@ -80,12 +80,6 @@ struct WelcomeView: View {
                 detail: "Questions go only between people who are connected. Send them an invite link.",
                 action: "Add…"
             ) { settings.open(.connections) }
-            step(
-                done: false,
-                title: "Open the consult session",
-                detail: "A Claude Code session that watches the questions for you and helps you decide.",
-                action: "Open…"
-            ) { settings.open(.claudeCode) }
             HStack {
                 Spacer()
                 Button("Open komado") {

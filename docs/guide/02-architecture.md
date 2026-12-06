@@ -35,7 +35,6 @@ flowchart LR
 | **komado-mcp** | Inside the app bundle; Claude Code starts it | The stdio MCP server with the seven `komado_*` tools; forwards each call to the app | [`app/Sources/KomadoMCP`](../../app/Sources/KomadoMCP), [`app/Tools/komado-mcp`](../../app/Tools/komado-mcp) |
 | **komado-hook** | Inside the app bundle; Claude Code runs it at `Stop` and `UserPromptSubmit` | Takes answers and clarification requests for the session from the app and passes them to Claude | [`app/Sources/KomadoHook`](../../app/Sources/KomadoHook), [`app/Tools/komado-hook`](../../app/Tools/komado-hook) |
 | **komado plugin** | Inside the app bundle; installed into Claude Code | Holds the komado skill, the MCP server entry and the hooks entry | [`app/resources/ClaudePlugins`](../../app/resources/ClaudePlugins) |
-| **Consult session** | The recipient's Mac, as a background Claude Code session | Helps the recipient read and decide; never answers on its own | [`app/Sources/KomadoCore/ConsultSession`](../../app/Sources/KomadoCore/ConsultSession) |
 | **komado server** | komado.dev (Cloudflare Workers) or a self-hosted server (Node.js) | Stores and delivers questions, answers, the decision log, connections and files | [`server/src`](../../server/src) |
 | **API spec** | Build time | The contract between the app and the server, written in TypeSpec; generated code on both sides | [`spec`](../../spec) |
 
@@ -62,7 +61,7 @@ The Swift code is split so that almost all logic can be tested with `swift test`
 | `KomadoCore` | The app's logic: sign-in, sync, the main window, answers, the socket bridge, Claude Code integration, `~/.komado` | `KomadoAPI`, TOMLKit |
 | `KomadoCache` | The encrypted local cache (SQLCipher through a vendored GRDB) | `KomadoCore`, `Vendor/GRDB` |
 | `KomadoMCP`, `KomadoHook` | The logic of the two executables | `KomadoCore` |
-| `Komado` (Xcode) | The SwiftUI app shell: windows, menu, models | all of the above, SwiftTerm, Sparkle |
+| `Komado` (Xcode) | The SwiftUI app shell: windows, menu, models | all of the above, Sparkle |
 
 The Xcode project is generated from [`app/project.yml`](../../app/project.yml) with XcodeGen and is
 not committed. The app target embeds `komado-mcp` and `komado-hook` in `Contents/MacOS` and the
