@@ -58,8 +58,13 @@ struct InboxView: View {
         .task(id: model.listRevision) { await model.showStored() }
         .focusedSceneValue(\.inbox, model)
         .onChange(of: model.draftsRevision) { model.refreshDrafts() }
-        // The Sessions box's count, before the box is first opened.
-        .task { await sessions.refreshIfStale() }
+        // The Sessions box's count while another box is shown; the box itself reads every 15 s.
+        .task {
+            while !Task.isCancelled {
+                await sessions.refreshIfStale()
+                try? await Task.sleep(for: .seconds(60))
+            }
+        }
     }
 
     /// The window's title is the box shown, as in Mail.

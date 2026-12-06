@@ -28,6 +28,8 @@ struct RecommendedBadge: View {
 struct AwayToggle: View {
     let account: AccountModel
     var showsDetail = false
+    /// Off where the switch sits in a narrow row; that place shows the error on a line of its own.
+    var showsError = true
 
     var body: some View {
         if let me = account.me {
@@ -38,7 +40,7 @@ struct AwayToggle: View {
                 }
             }
             .help("Stops notifications on this Mac and tells askers that you are away.")
-            if let error = account.awayError {
+            if showsError, let error = account.awayError {
                 Text(error).font(.caption).foregroundStyle(.red)
             }
         }
