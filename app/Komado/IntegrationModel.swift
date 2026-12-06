@@ -107,12 +107,11 @@ final class IntegrationModel {
         pluginState = on ? .installed : .absent
         // The plugin brings the hooks, so turning it on starts the check that they run.
         if on != Self.wanted { IntegrationSignals.recordHooks(on: on, at: Date()) }
-        UserDefaults.standard.set(on ? ["plugin"] : [], forKey: Self.wantedKey)
+        UserDefaults.standard.set(on, forKey: Self.wantedKey)
     }
 
-    /// Stored as the list `["plugin"]`, the shape already saved on Macs that connected before.
     private static var wanted: Bool {
-        UserDefaults.standard.stringArray(forKey: wantedKey)?.contains("plugin") == true
+        UserDefaults.standard.bool(forKey: wantedKey)
     }
 
     /// Checks the plugin the user turned on and Claude Code's version every hour (spec 7.7); runs

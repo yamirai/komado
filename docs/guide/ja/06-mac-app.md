@@ -55,7 +55,7 @@ flowchart LR
 回答はすぐにサーバへ送る（D-116）。`AccountModel.send` は `AnswerSubmission`（[`AnswerSubmission.swift`](../../../app/Sources/KomadoCore/Answers/AnswerSubmission.swift)）を受け取る。
 
 1. 質問を送信中にする。あなた宛ての一覧とメニューバーの件数から、すぐに外れる。
-2. `AnswerSender`（[`AnswerSender.swift`](../../../app/Sources/KomadoCore/Answers/AnswerSender.swift)）が `POST /v1/questions/{id}/answer` を 1 回送る。Mac に残したり、再試行したりはしない。
+2. `QuestionsService.answer`（[`QuestionHistory.swift`](../../../app/Sources/KomadoCore/Inbox/QuestionHistory.swift)）が `POST /v1/questions/{id}/answer` を 1 回送る。Mac に残したり、再試行したりはしない。
 3. 決定はすぐに保存する。拒否されたときやサーバに届かなかったときは、利用者に知らせ、入力した内容ごと質問を戻す。
 
 2 か所からの回答がこの道を通り、`via` で区別する。決定バー（`app`）と、本人に頼まれて `komado_answer` で送る Claude のセッション（`claude_session`）である。原則 P3 は、本人の依頼と Claude Code 自身の許可の確認で守る。

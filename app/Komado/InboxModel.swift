@@ -111,7 +111,7 @@ final class InboxModel {
             let found = try await questions.searchDecisions(text)
             if !Task.isCancelled { foundOnServer = found }
         } catch where KomadoSession.requiresSignIn(error) {
-            await account.sessionExpired()
+            await account.signedOut()
         } catch {
             // The synced matches still show; the server's are only extra.
         }
@@ -148,6 +148,7 @@ final class InboxModel {
             (toYou, fromYou, allDecisions) = ([], [], [])
             (questionsByID, decisionsByID, selection) = ([:], [:], nil)
             foundOnServer = []
+            unsent = nil
             return
         }
         let questions = await account.store.questions()
@@ -162,20 +163,29 @@ final class InboxModel {
         refreshDecisions()
     }
 
-    var refusal: (answer: AnswerSubmission, refusal: AnswerRefusal)? { account.refusedAnswer }
-
-    func dismissRefusal() {
-        account.refusedAnswer = nil
+    /// An answer decided in the app that the server did not take, with why, until the next decision
+    /// or until dismissed. Claude is told about its own answers instead.
+    struct UnsentAnswer {
+        let answer: AnswerSubmission
+        let message: String
+        /// The question is still waiting, so it can be opened with what was entered.
+        let canDecideAgain: Bool
     }
 
-    /// Opens the question an answer was refused for, with what was entered, to decide again.
-    func openRefused() {
-        guard let refused = account.refusedAnswer else { return }
-        account.refusedAnswer = nil
+    private(set) var unsent: UnsentAnswer?
+
+    func dismissUnsent() {
+        unsent = nil
+    }
+
+    /// Opens the question an answer was not taken for, with what was entered, to decide again.
+    func openUnsent() {
+        guard let unsent else { return }
+        self.unsent = nil
         section = .toYou
-        selection = refused.answer.questionID
-        chosenOptionID = refused.answer.optionID
-        note = refused.answer.note ?? ""
+        selection = unsent.answer.questionID
+        chosenOptionID = unsent.answer.optionID
+        note = unsent.answer.note ?? ""
     }
 
     func answer(for open: OpenCard) -> AnswerSubmission? {
@@ -186,9 +196,29 @@ final class InboxModel {
     /// Sends the answer and opens the next question waiting (spec 7.2).
     func decide(_ open: OpenCard) async {
         guard let answer = answer(for: open) else { return }
-        account.send(answer)
+        unsent = nil
+        let sending = account.send(answer)
         await showStored()
         selection = toYou.first?.id
+        Task { await self.report(sending, for: answer) }
+    }
+
+    private func report(_ sending: Task<Decision, Error>, for answer: AnswerSubmission) async {
+        do {
+            _ = try await sending.value
+        } catch QuestionsService.Failure.refused(let refusal) {
+            unsent = UnsentAnswer(answer: answer, message: refusal.message, canDecideAgain: refusal == .changed)
+        } catch QuestionsService.Failure.gone {
+            unsent = UnsentAnswer(answer: answer, message: Self.gone, canDecideAgain: false)
+        } catch where KomadoSession.requiresSignIn(error) {
+            await account.signedOut()
+        } catch {
+            unsent = UnsentAnswer(
+                answer: answer,
+                message: String(localized: "Your answer could not be sent. Check the connection and decide again."),
+                canDecideAgain: true
+            )
+        }
     }
 
     private var questions: QuestionsService { QuestionsService(client: account.session.client) }
@@ -197,7 +227,7 @@ final class InboxModel {
         do {
             return QuestionHistory.entries(of: try await questions.detail(question.id))
         } catch where KomadoSession.requiresSignIn(error) {
-            await account.sessionExpired()
+            await account.signedOut()
             return []
         } catch {
             return []
@@ -209,7 +239,7 @@ final class InboxModel {
         do {
             try await questions.cancel(question)
         } catch where KomadoSession.requiresSignIn(error) {
-            await account.sessionExpired()
+            await account.signedOut()
             throw error
         }
         try? await account.sync?.syncNow()
@@ -261,21 +291,16 @@ final class InboxModel {
         return nil
     }
 
-    /// The question just copied for Claude, while the button says so.
-    private(set) var copiedQuestionID: String?
+    /// The open question, while it waits for this user, to copy for their own Claude session.
+    var copyableQuestion: Question? {
+        guard let open = openCard, open.answerableVersion != nil else { return nil }
+        return open.question
+    }
 
-    var canCopyForClaude: Bool { openCard.map { $0.answerableVersion != nil && $0.question != nil } ?? false }
-
-    /// Puts the open question on the clipboard for the user's own Claude session (spec 7.2, D-117).
-    func copyForClaude() {
-        guard let open = openCard, open.answerableVersion != nil, let question = open.question else { return }
+    /// Puts the question on the clipboard for the user's own Claude session (spec 7.2, D-117).
+    func copyForClaude(_ question: Question) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(InboxReport.forClaude(question), forType: .string)
-        copiedQuestionID = question.id
-        Task {
-            try? await Task.sleep(for: .seconds(2))
-            if copiedQuestionID == question.id { copiedQuestionID = nil }
-        }
     }
 
     /// The decision bar's button: the option and kind being decided.
@@ -365,7 +390,7 @@ final class InboxModel {
         } catch QuestionsService.Failure.gone {
             return Self.gone
         } catch where KomadoSession.requiresSignIn(error) {
-            await account.sessionExpired()
+            await account.signedOut()
             return nil
         } catch {
             return String(localized: "It could not be sent. Try again.")

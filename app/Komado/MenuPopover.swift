@@ -89,20 +89,7 @@ struct MenuPopover: View {
                         .padding(.horizontal, 12).padding(.bottom, 8)
                 }
             }
-            notices
-        }
-    }
-
-    @ViewBuilder
-    private var notices: some View {
-        let refused = inbox.refusal
-        if let refused {
-            HStack {
-                Label(refused.refusal.message, systemImage: "exclamationmark.triangle").font(.callout).lineLimit(2)
-                Spacer()
-                Button("OK") { inbox.dismissRefusal() }
-            }
-            .padding(12)
+            RefusalBanner(inbox: inbox, compact: true)
         }
     }
 
@@ -155,7 +142,9 @@ private struct MenuQuestion: View {
                 Button(action: back) { Label("For you", systemImage: "chevron.left") }
                     .buttonStyle(.borderless)
                 Spacer()
-                CopyForClaudeButton(inbox: inbox, questionID: open.questionID).buttonStyle(.borderless)
+                if let copyable = inbox.copyableQuestion {
+                    CopyForClaudeButton(inbox: inbox, question: copyable).buttonStyle(.borderless)
+                }
                 Button("Open in komado", action: openInKomado).buttonStyle(.borderless)
             }
             ScrollView {

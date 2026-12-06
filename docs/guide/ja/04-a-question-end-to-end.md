@@ -61,7 +61,7 @@ sequenceDiagram
 
 13. メインウインドウでは、決定バー（[`DecisionBar.swift`](../../../app/Komado/DecisionBar.swift)）に、選択肢、メモ欄、「聞き返す…」、決めるボタン（⌘↩）が並ぶ。@sato は B を選び、「ボタンのラベルは短くする。」と書く。
 14. `InboxModel.decide` は、質問の `version`、`optionId: "B"`、メモ、`via: app` を持つ `AnswerSubmission` を作り、`AccountModel.send` に渡す。質問はすぐに「あなた宛て」から外れ、次の質問が開く。
-15. `AnswerSender`（[`AnswerSender.swift`](../../../app/Sources/KomadoCore/Answers/AnswerSender.swift)）が、すぐに `POST /v1/questions/{id}/answer` を送る。Mac の中では待たせない。
+15. `QuestionsService.answer`（[`QuestionHistory.swift`](../../../app/Sources/KomadoCore/Inbox/QuestionHistory.swift)）が、すぐに `POST /v1/questions/{id}/answer` を送る。Mac の中では待たせない。
 16. サーバが回答を拒んだとき（4xx。たとえば、すでに別の人が決めた場合）や、サーバに届かなかったときは、帯で @sato に理由を示し、入力した内容ごと質問を戻す。
 17. サーバでは、`answerQuestion`（[`answers.ts`](../../../server/src/core/answers.ts)）が、回答が質問の種類に合っていることを確かめる（`choice` には選択肢が要る）。version がまだ一致している場合に限り、質問を `open` から `decided` に移す（[`transitions.ts`](../../../server/src/core/transitions.ts)）。そして、そのときの質問カードと一緒に決定を保存し、両方の当事者に `question` と `decision` のイベントを書く。
 

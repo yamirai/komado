@@ -23,19 +23,50 @@ struct RecommendedBadge: View {
     }
 }
 
-/// Copies the open question for the user's own Claude session, and says so for a moment (spec 7.2).
+/// Copies the question for the user's own Claude session, and says so for a moment (spec 7.2).
 struct CopyForClaudeButton: View {
     let inbox: InboxModel
-    let questionID: String
+    let question: Question
+    @State private var copied = false
 
     var body: some View {
-        let copied = inbox.copiedQuestionID == questionID
         Button {
-            inbox.copyForClaude()
+            inbox.copyForClaude(question)
+            copied = true
         } label: {
             Label(copied ? String(localized: "Copied") : String(localized: "Copy for Claude"), systemImage: copied ? "checkmark" : "doc.on.doc")
         }
         .help("Copy this question to paste into your own Claude Code session")
+        .task(id: copied) {
+            guard copied else { return }
+            try? await Task.sleep(for: .seconds(2))
+            copied = false
+        }
+        .onChange(of: question.id) { copied = false }
+    }
+}
+
+/// Why the server did not take the last answer decided in the app (spec 4); compact in the popover,
+/// where the question is not opened from the notice.
+struct RefusalBanner: View {
+    let inbox: InboxModel
+    var compact = false
+
+    var body: some View {
+        if let unsent = inbox.unsent {
+            HStack {
+                Image(systemName: "exclamationmark.triangle")
+                Text(unsent.message).lineLimit(compact ? 2 : nil)
+                Spacer()
+                if !compact && unsent.canDecideAgain {
+                    Button("Open the question") { inbox.openUnsent() }
+                }
+                Button("OK") { inbox.dismissUnsent() }
+            }
+            .font(compact ? .callout : nil)
+            .padding(compact ? 12 : 8)
+            .background(compact ? Color.clear : Color.orange.opacity(0.2))
+        }
     }
 }
 

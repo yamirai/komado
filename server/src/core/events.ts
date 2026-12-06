@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { type Kysely, sql } from "kysely";
+import type { Kysely } from "kysely";
 import { D1_MAX_BOUND_VALUES } from "./db-limits";
 import type { Database } from "./schema";
 
@@ -52,7 +52,7 @@ export function emit(
   );
 }
 
-/** Records a change of a question (or its decision or a reply) for its asker and recipient, in one statement. */
+/** Records a change of a question (or its decision or a reply) for its asker and recipient. */
 export async function emitToParties(
   db: Kysely<Database>,
   questionId: string,
@@ -60,27 +60,14 @@ export async function emitToParties(
   now: string,
   entityId: string = questionId,
 ): Promise<void> {
-  await db
-    .insertInto("events")
-    .columns(["user_id", "type", "entity_id", "created_at"])
-    .expression(
-      db
-        .selectFrom("questions as q")
-        .innerJoin("users as u", (join) =>
-          join.on((eb) =>
-            eb.or([
-              eb("u.id", "=", eb.ref("q.asker_id")),
-              eb("u.id", "=", eb.ref("q.recipient_id")),
-            ]),
-          ),
-        )
-        .select([
-          "u.id as user_id",
-          sql<string>`${type}`.as("type"),
-          sql<string>`${entityId}`.as("entity_id"),
-          sql<string>`${now}`.as("created_at"),
-        ])
-        .where("q.id", "=", questionId),
-    )
-    .execute();
+  const parties = await db
+    .selectFrom("questions")
+    .select(["asker_id", "recipient_id"])
+    .where("id", "=", questionId)
+    .executeTakeFirst();
+  if (!parties) return;
+  const userIds = [parties.asker_id, parties.recipient_id].filter(
+    (id): id is string => id !== null,
+  );
+  await emit(db, userIds, type, entityId, now);
 }

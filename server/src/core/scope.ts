@@ -5,12 +5,16 @@
 import type { Kysely } from "kysely";
 import type { Database } from "./schema";
 
-/** IDs of the questions `viewerId` asked or was sent. */
+/**
+ * IDs of the questions `viewerId` asked or was sent, as a union of two single-column lookups so each
+ * uses its own index (`questions_asker`, `questions_recipient_state`).
+ */
 function partyQuestionIds(db: Kysely<Database>, viewerId: string) {
   return db
     .selectFrom("questions")
     .select("id")
-    .where((eb) => eb.or([eb("asker_id", "=", viewerId), eb("recipient_id", "=", viewerId)]));
+    .where("asker_id", "=", viewerId)
+    .union(db.selectFrom("questions").select("id").where("recipient_id", "=", viewerId));
 }
 
 export function questionsFor(db: Kysely<Database>, viewerId: string) {
@@ -30,12 +34,16 @@ export function repliesFor(db: Kysely<Database>, viewerId: string) {
 }
 
 export function assetsFor(db: Kysely<Database>, viewerId: string) {
-  return db
-    .selectFrom("assets as a")
-    .where((eb) =>
-      eb.or([
-        eb("a.owner_id", "=", viewerId),
-        eb("a.question_id", "in", partyQuestionIds(db, viewerId)),
-      ]),
-    );
+  return db.selectFrom("assets as a").where("a.id", "in", (eb) =>
+    eb
+      .selectFrom("assets")
+      .select("id")
+      .where("owner_id", "=", viewerId)
+      .union(
+        eb
+          .selectFrom("assets")
+          .select("id")
+          .where("question_id", "in", partyQuestionIds(db, viewerId)),
+      ),
+  );
 }

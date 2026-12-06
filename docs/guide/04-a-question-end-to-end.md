@@ -101,7 +101,7 @@ The trip has six stages. Each section below names the files to open.
 14. `InboxModel.decide` builds an `AnswerSubmission` with the question's `version`,
     `optionId: "B"`, the note and `via: app`, and hands it to `AccountModel.send`. The question
     leaves "For you" at once and the next one opens.
-15. `AnswerSender` ([`AnswerSender.swift`](../../app/Sources/KomadoCore/Answers/AnswerSender.swift))
+15. `QuestionsService.answer` ([`QuestionHistory.swift`](../../app/Sources/KomadoCore/Inbox/QuestionHistory.swift))
     sends `POST /v1/questions/{id}/answer` right away. Nothing waits on the Mac.
 16. When the server refuses the answer (4xx), for example when someone else already decided, or
     cannot be reached, a bar tells @sato why, and the question comes back with what was entered.

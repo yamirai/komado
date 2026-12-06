@@ -53,9 +53,9 @@ struct KomadoCommands: Commands {
             Button("Ask for Clarification…") { inbox?.isAskingForClarification = true }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(inbox?.canAskForClarification != true)
-            Button("Copy for Claude") { inbox?.copyForClaude() }
+            Button("Copy for Claude") { if let question = inbox?.copyableQuestion { inbox?.copyForClaude(question) } }
                 .keyboardShortcut("c", modifiers: [.command, .shift])
-                .disabled(inbox?.canCopyForClaude != true)
+                .disabled(inbox?.copyableQuestion == nil)
             Divider()
             Group {
                 Button("Next Question") { inbox?.selectNext() }.keyboardShortcut("]")

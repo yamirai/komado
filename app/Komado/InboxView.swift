@@ -14,7 +14,7 @@ struct InboxView: View {
         } detail: {
             let open = model.openCard
             center(open)
-            .safeAreaInset(edge: .bottom, spacing: 0) { RefusalBanner(model: model) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { RefusalBanner(inbox: model) }
             .inspector(isPresented: Binding(get: { model.preview != nil && open != nil }, set: { if !$0 { model.preview = nil } })) {
                 if let open {
                     PreviewPane(open: open, preview: $model.preview, assets: model.assets, network: model.htmlNetwork)
@@ -182,8 +182,8 @@ struct InboxView: View {
                                 model.threadFilter = InboxModel.ThreadFilter(id: question.threadId, title: question.card.thread.title)
                             }
                             Spacer()
-                            if open.answerableVersion != nil {
-                                CopyForClaudeButton(inbox: model, questionID: open.questionID).buttonStyle(.borderless)
+                            if let copyable = model.copyableQuestion {
+                                CopyForClaudeButton(inbox: model, question: copyable).buttonStyle(.borderless)
                             }
                         }
                         .padding([.horizontal, .top], 24)

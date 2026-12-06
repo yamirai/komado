@@ -102,6 +102,20 @@ public struct QuestionsService: Sendable {
         }
     }
 
+    /// Sends an answer at once, from the app or from Claude (spec 7.2, 8.6, D-116).
+    public func answer(_ answer: AnswerSubmission) async throws -> Decision {
+        switch try await client.questionsAnswer(path: .init(id: answer.questionID), body: .json(answer.request)) {
+        case .ok(let ok): return try ok.body.json
+        case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
+        case .unprocessableContent(let invalid): throw Failure.refused(AnswerRefusal(try? invalid.body.applicationProblemJson))
+        case .badRequest(let invalid): throw Failure.refused(AnswerRefusal(try? invalid.body.applicationProblemJson))
+        case .contentTooLarge(let large): throw Failure.refused(AnswerRefusal(try? large.body.applicationProblemJson))
+        case .notFound, .forbidden: throw Failure.gone
+        case .unauthorized: throw KomadoSession.Failure.signedOut
+        default: throw Failure.failed
+        }
+    }
+
     /// Past decisions on the server matching the text in title or thread name, newest first (spec 6.4).
     public func searchDecisions(_ text: String, limit: Int = 50) async throws -> [Decision] {
         switch try await client.v1SearchDecisions(query: .init(q: text, limit: Int32(limit))) {

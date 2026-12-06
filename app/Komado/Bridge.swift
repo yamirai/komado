@@ -19,7 +19,7 @@ struct BridgeMethods {
         } catch let error as QuestionSender.Failure {
             return BridgeResponse(id: request.id, error: BridgeError(code: "refused", message: error.message))
         } catch where KomadoSession.requiresSignIn(error) {
-            await account.sessionExpired()
+            await account.signedOut()
             return BridgeResponse(id: request.id, error: Self.signInFirst)
         } catch {
             return BridgeResponse(id: request.id, error: BridgeError(code: "failed", message: "The komado server could not be reached. Try again later."))
@@ -210,10 +210,12 @@ struct BridgeMethods {
             )
         }
         let label = AnswerSubmission.buttonLabel(card: question.card, optionID: answer.optionID)
-        switch await account.send(answer).value {
-        case .decided: return "Recorded \"\(label)\" on \(id)."
-        case .refused(let refusal): throw BridgeError(code: "refused", message: refusal.message)
+        do {
+            _ = try await account.send(answer).value
+        } catch QuestionsService.Failure.refused(let refusal) {
+            throw BridgeError(code: "refused", message: refusal.message)
         }
+        return "Recorded \"\(label)\" on \(id)."
     }
 
     /// A clarification request on a question waiting for the user, or a supplement on one of the

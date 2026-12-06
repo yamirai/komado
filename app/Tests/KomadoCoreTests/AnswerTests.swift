@@ -40,10 +40,13 @@ private func answer(via: Components.Schemas.AnswerRoute = .app) -> AnswerSubmiss
     AnswerSubmission(questionID: "q", version: 2, card: card(), optionID: nil, note: "Go", via: via)!
 }
 
+private func send(_ answer: AnswerSubmission, _ transport: MockTransport) async throws -> Decision {
+    try await QuestionsService(client: signedInSession(transport).client).answer(answer)
+}
+
 @Test func sendsAtOnceWithTheVersion() async throws {
     let transport = MockTransport { _, _ in (200, decision) }
-    let outcome = await AnswerSender.send(answer(), session: signedInSession(transport))
-    guard case .decided(let decided) = outcome else { Issue.record("not decided"); return }
+    let decided = try await send(answer(), transport)
     #expect(decided.id == "dcs_1")
     let sent = try #require(transport.sent.first?.body)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
@@ -54,25 +57,26 @@ private func answer(via: Components.Schemas.AnswerRoute = .app) -> AnswerSubmiss
 
 @Test func recordsThatClaudeSentTheAnswer() async throws {
     let transport = MockTransport { _, _ in (200, decision) }
-    _ = await AnswerSender.send(answer(via: .claudeSession), session: signedInSession(transport))
+    _ = try await send(answer(via: .claudeSession), transport)
     let sent = try #require(transport.sent.first?.body)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
     #expect(body["via"] as? String == "claude_session")
 }
 
 @Test func reportsWhatTheServerDidNotTakeWithoutTryingAgain() async throws {
-    let cases: [(Int, String, AnswerRefusal)] = [
-        (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_decided","detail":"@sato has already decided"}"#, .alreadyDecided(by: "@sato")),
-        (400, problem(400, "invalid_json"), .other),
-        (500, problem(500, "internal"), .notSent),
+    let cases: [(Int, String, QuestionsService.Failure)] = [
+        (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_decided","detail":"@sato has already decided"}"#, .refused(.alreadyDecided(by: "@sato"))),
+        (400, problem(400, "invalid_json"), .refused(.other)),
+        (404, problem(404, "not_found"), .gone),
+        (500, problem(500, "internal"), .failed),
     ]
-    for (status, body, refusal) in cases {
+    for (status, body, failure) in cases {
         let calls = Locked(0)
         let transport = MockTransport { _, _ in
             calls.withLock { $0 += 1 }
             return (status, body)
         }
-        #expect(await AnswerSender.send(answer(), session: signedInSession(transport)) == .refused(refusal))
+        await #expect(throws: failure) { try await send(answer(), transport) }
         #expect(calls.value == 1)
     }
 }
@@ -85,5 +89,4 @@ private func answer(via: Components.Schemas.AnswerRoute = .app) -> AnswerSubmiss
     #expect(AnswerRefusal(code: "version_conflict", detail: nil) == .changed)
     #expect(AnswerRefusal(code: "cancelled", detail: nil) == .cancelled)
     #expect(AnswerRefusal(code: nil, detail: nil) == .other)
-    #expect(AnswerRefusal.notSent.message == "Your answer could not be sent. Check the connection and decide again.")
 }

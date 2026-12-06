@@ -41,16 +41,8 @@ extension JSONValue {
         if case .string(let value) = self { value } else { nil }
     }
 
-    public var boolValue: Bool? {
-        if case .bool(let value) = self { value } else { nil }
-    }
-
     public var objectValue: [String: JSONValue]? {
         if case .object(let value) = self { value } else { nil }
-    }
-
-    public var arrayValue: [JSONValue]? {
-        if case .array(let value) = self { value } else { nil }
     }
 
     /// A field of an object; nil for anything else.

@@ -177,8 +177,7 @@ public enum KomadoMCPServer {
                 guard let id = result["questionId"]?.stringValue else {
                     return failure("komado did not return a question ID.")
                 }
-                let note = result["note"]?.stringValue.map { " " + $0 } ?? ""
-                return .init(content: [text("Sent. Question ID: \(id).\(note) It waits for an answer; check it with komado_status.")], isError: false)
+                return .init(content: [text("Sent. Question ID: \(id). It waits for an answer; check it with komado_status.")], isError: false)
             case status.name:
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }

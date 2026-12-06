@@ -31,7 +31,7 @@ struct SettingsView: View {
 
     var body: some View {
         TabView(selection: $navigator.tab) {
-            GeneralSettings(account: account)
+            GeneralSettings()
                 .tabItem { Label("General", systemImage: "gearshape") }
                 .tag(SettingsTab.general)
             AccountSettings(account: account) { openWindow(id: "welcome") }
@@ -53,7 +53,6 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
-    let account: AccountModel
     @State private var opensAtLogin = LaunchAtLogin().isEnabled
     @State private var loginItemProblem: String?
 

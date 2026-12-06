@@ -86,7 +86,7 @@ An answer goes to the server at once (D-116). `AccountModel.send` takes an `Answ
 ([`AnswerSubmission.swift`](../../app/Sources/KomadoCore/Answers/AnswerSubmission.swift)):
 
 1. It marks the question as sending, so the inbox and the menu bar count leave it out at once.
-2. `AnswerSender` ([`AnswerSender.swift`](../../app/Sources/KomadoCore/Answers/AnswerSender.swift))
+2. `QuestionsService.answer` ([`QuestionHistory.swift`](../../app/Sources/KomadoCore/Inbox/QuestionHistory.swift))
    sends `POST /v1/questions/{id}/answer` once. Nothing is kept on the Mac or tried again.
 3. A decision is stored right away; a refusal, or a server that cannot be reached, is shown to the
    user and the question comes back with what was entered.

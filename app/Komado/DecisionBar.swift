@@ -48,24 +48,3 @@ struct DecisionBar: View {
         .background(.bar)
     }
 }
-
-/// Why the server did not take the last answer (spec 4).
-struct RefusalBanner: View {
-    let model: InboxModel
-
-    var body: some View {
-        if let refused = model.refusal {
-            HStack {
-                Image(systemName: "exclamationmark.triangle")
-                Text(refused.refusal.message)
-                Spacer()
-                if refused.refusal == .changed || refused.refusal == .notSent {
-                    Button("Open the question") { model.openRefused() }
-                }
-                Button("OK") { model.dismissRefusal() }
-            }
-            .padding(8)
-            .background(.orange.opacity(0.2))
-        }
-    }
-}

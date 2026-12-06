@@ -39,32 +39,34 @@ final class AccountModel {
     private(set) var sending: Set<String> = []
 
     /// Sends the answer at once (D-116). The question leaves the lists from this call on and comes
-    /// back with the reason if the server does not take it; the task gives the server's verdict.
+    /// back if the server does not take it; the task gives the decision or the reason.
     @discardableResult
-    func send(_ answer: AnswerSubmission) -> Task<AnswerSender.Outcome, Never> {
-        refusedAnswer = nil
+    func send(_ answer: AnswerSubmission) -> Task<Decision, Error> {
         sending.insert(answer.questionID)
+        unansweredCount = max(0, unansweredCount - 1)
         return Task {
-            await updateUnansweredCount()
-            let outcome = await AnswerSender.send(answer, session: session)
-            switch outcome {
-            case .decided(let decision):
-                // Kept now so the question does not come back while the sync is on its way.
-                await store.remember(decision)
-            case .refused(let refusal):
-                refusedAnswer = (answer, refusal)
+            let decision: Decision
+            do {
+                decision = try await QuestionsService(client: session.client).answer(answer)
+            } catch {
+                await finishSending(answer.questionID)
+                throw error
             }
-            sending.remove(answer.questionID)
-            await updateUnansweredCount()
-            try? await sync?.syncNow()
-            return outcome
+            // Kept now so the question does not come back while the sync is on its way.
+            await store.remember(decision)
+            await finishSending(answer.questionID)
+            return decision
         }
+    }
+
+    private func finishSending(_ questionID: String) async {
+        sending.remove(questionID)
+        await updateUnansweredCount()
+        try? await sync?.syncNow()
     }
 
     /// Answers and requests handed to Claude Code sessions, for the signed-in user.
     private(set) var deliveries: Deliveries?
-    /// The last answer the server refused, shown until the next decision or until dismissed.
-    var refusedAnswer: (answer: AnswerSubmission, refusal: AnswerRefusal)?
     /// Changes after each successful sync round and at sign-out, so open windows reread the store.
     private(set) var syncRevision = 0
     private(set) var lastSyncedAt: Date?
@@ -248,14 +250,9 @@ final class AccountModel {
         await signedOut()
     }
 
-    /// The server no longer accepts the tokens.
-    func sessionExpired() async {
-        await signedOut()
-    }
-
-    /// What was synced belonged to that sign-in, so it is dropped before anyone signs in again,
-    /// possibly as someone else.
-    private func signedOut() async {
+    /// Signed out, or the server no longer accepts the tokens: what was synced belonged to that
+    /// sign-in, so it is dropped before anyone signs in again, possibly as someone else.
+    func signedOut() async {
         await sync?.stop()
         sync = nil
         store = MemoryLocalStore()
@@ -264,7 +261,6 @@ final class AccountModel {
         try? LocalCache.remove(file: cacheFile, keyItem: LocalCache.keyItem(for: cacheFile))
         assets = AssetLoader(client: session.client)
         deliveries = nil
-        refusedAnswer = nil
         sending = []
         me = nil
         unansweredCount = 0

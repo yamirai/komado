@@ -11,16 +11,6 @@
         }
       }
     },
-    "%@ could not be read, so it was left as it is.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ を読めなかったため、そのままにしました。"
-          }
-        }
-      }
-    },
     "%@ could not be written.": {
       "localizations": {
         "ja": {
@@ -47,16 +37,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ がすでに決定したため、取り下げられません。"
-          }
-        }
-      }
-    },
-    "%@ is not UTF-8 text, so it was left as it is.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ は UTF-8 のテキストではないため、そのままにしました。"
           }
         }
       }
@@ -497,16 +477,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Claude Code が見つかりませんでした。ターミナルで次を実行してください：\n%@"
-          }
-        }
-      }
-    },
-    "Close": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "閉じる"
           }
         }
       }

@@ -50,7 +50,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
 
     /// Posts at once; opening it shows the question in the inbox.
     private func add(_ content: UNMutableNotificationContent, id: String, opening questionID: String, in section: Inbox.Section) {
-        content.userInfo = ["questionID": questionID, "fromYou": section == .fromYou]
+        content.userInfo = ["questionID": questionID, "section": section.rawValue]
         center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
     }
 
@@ -68,6 +68,6 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     ) async {
         let info = response.notification.request.content.userInfo
         guard let id = info["questionID"] as? String else { return }
-        await open(id, info["fromYou"] as? Bool == true ? .fromYou : .toYou)
+        await open(id, (info["section"] as? String).flatMap(Inbox.Section.init(rawValue:)) ?? .toYou)
     }
 }
