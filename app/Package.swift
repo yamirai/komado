@@ -39,7 +39,6 @@ let package = Package(
             dependencies: [
                 "KomadoAPI",
                 .product(name: "OpenAPIRuntime", package: "swift-openapi-runtime"),
-                .product(name: "OpenAPIURLSession", package: "swift-openapi-urlsession"),
                 .product(name: "TOMLKit", package: "TOMLKit"),
             ]
         ),
