@@ -74,13 +74,15 @@ flowchart LR
 | --- | --- | --- |
 | `ask` | `komado_ask` | 宛先を解決して質問を送る |
 | `status` | `komado_status` | 1 件の質問、またはこのセッションの最近の質問 |
-| `cancel` | `komado_cancel` | 本人の質問を取り下げる |
+| `cancel` | `komado_cancel` | このセッションが送った質問を取り下げる |
 | `inbox` | `komado_inbox` | 本人の回答待ちの質問、または 1 件の全文 |
 | `search` | `komado_search` | 決定ログを検索し、宛先を提案する |
-| `reply` | `komado_reply` | 聞き返し、または補足 |
+| `reply` | `komado_reply` | 聞き返し、またはこのセッションが送った質問への補足 |
 | `answer` | `komado_answer` | 回答を送り、サーバが受け付けたかを返す |
 | `undelivered` | `komado-hook` | セッションの決定と聞き返しを貸し出す |
 | `delivered` | `komado-hook` | 渡し終えたことを確認する |
+
+`komado-mcp` は、すべての呼び出しに自分の `CLAUDE_CODE_SESSION_ID` を付ける（`callApp`）。アプリはそれを使い、質問者としての操作を、その質問を送ったセッションからだけ受け付ける（[`AskerSession.swift`](../../../app/Sources/KomadoCore/Bridge/AskerSession.swift)、D-124）。
 
 ツールを足すには、`KomadoMCPServer` に足し、`BridgeMethods` にメソッドを足し、両方をテストする（`KomadoMCPTests`、`KomadoCoreTests`）。
 

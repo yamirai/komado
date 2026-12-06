@@ -433,7 +433,7 @@ Show what will be run before installing. The app carries the plugin in a marketp
 - `komado-mcp` is a stdio MCP server. The komado plugin starts it from inside the app (`${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/komado-mcp`), and Claude Code names its tools `mcp__plugin_komado_komado__<tool>`.
 - It talks to the app over a Unix socket with mode 0600. If the app is not running, it starts the app and then connects.
 - The app verifies by code signature that the connecting process is the bundled `komado-mcp` or the hooks.
-- `komado_ask` records `CLAUDE_CODE_SESSION_ID` on the question.
+- `komado-mcp` sends `CLAUDE_CODE_SESSION_ID` from its own environment with every call. `komado_ask` records it on the question, and the app takes the asker's actions on a question (`komado_cancel`, and `komado_reply` adding a supplement) only from the session that asked it. A question sent from the app has no session, so only the app can cancel it or add to it (D-124). Reading and answering questions sent to the user work from any session.
 - The results of tools that return text written by others (`komado_status`, `komado_inbox`, `komado_search`) are wrapped in `<komado-message>`.
 
 ### 8.2 Recipient suggestions
@@ -507,6 +507,7 @@ Three layers against sending by mistake:
 | Claude answers without the user's consent | Request, confirmation screen, the route in the decision log | Check that komado adds no permission rule that allows its tools |
 | Impersonation | Google sign-in. The decision log records the user the server verified | API tests |
 | Another process on the same Mac operates it | Socket mode 0600 and code signature checks | Connections from unsigned processes are rejected |
+| Claude in one session acts on a question another session asked | komado-mcp sends its own session ID, and the app takes cancelling and supplements only from the session that asked (D-124) | Unit tests for the session check |
 | Secrets get mixed in | Forbidden by the skill; detected and rejected by the server | Tests with known formats |
 | Malicious images, HTML or links | Format and size checks, disposable WKWebView, link destination confirmation | Tests for each restriction in 7.4 |
 | Mass sending of questions | Send-rate limits, merging identical content | Tests for the limits |

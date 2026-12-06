@@ -225,12 +225,16 @@ struct BridgeMethods {
     /// A clarification request on a question waiting for the user, or a supplement on one of the
     /// user's own (spec 8.1 komado_reply); the server tells which from who sends it.
     private func reply(_ params: JSONValue?) async throws -> String {
-        guard account.me != nil else { throw Self.signInFirst }
+        guard let me = account.me?.userId else { throw Self.signInFirst }
         guard let id = params?["questionId"]?.stringValue, let body = params?["body"]?.stringValue,
             !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         else { throw BridgeError.invalidParams }
         let questions = QuestionsService(client: account.session.client)
         let question = try await questions.detail(id).question
+        // A supplement speaks for the asker; a clarification request to the asker stays open.
+        if question.asker.userId == me {
+            try AskerSession.check(questionSession: question.sessionId, caller: params?["sessionId"]?.stringValue)
+        }
         do {
             let sent = try await questions.reply(to: question, body: body)
             account.syncSoon()
@@ -249,6 +253,7 @@ struct BridgeMethods {
         let questions = QuestionsService(client: account.session.client)
         let question = try await questions.detail(id).question
         guard question.asker.userId == me else { throw Self.notYours }
+        try AskerSession.check(questionSession: question.sessionId, caller: params?["sessionId"]?.stringValue)
         do {
             try await questions.cancel(question)
         } catch QuestionsService.Failure.refused(let refusal) {

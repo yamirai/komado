@@ -149,7 +149,7 @@ private func connectedClient(
     defer { app.stop() }
     #expect(try await client.callTool(name: "komado_cancel", arguments: ["questionId": .string("qst_1")]).isError == false)
     #expect(received.value?.method == "cancel")
-    #expect(received.value?.params == .object(["questionId": .string("qst_1")]))
+    #expect(received.value?.params == .object(["questionId": .string("qst_1"), "sessionId": .string("session-9")]))
     #expect(try await client.callTool(name: "komado_cancel").isError == true)
     await server.stop()
 }
@@ -163,7 +163,7 @@ private func connectedClient(
     defer { app.stop() }
     #expect(try await client.callTool(name: "komado_inbox", arguments: ["questionId": .string("q1")]).isError == false)
     #expect(received.value?.method == "inbox")
-    #expect(received.value?.params == .object(["questionId": .string("q1")]))
+    #expect(received.value?.params == .object(["questionId": .string("q1"), "sessionId": .string("session-9")]))
     await server.stop()
 }
 
@@ -177,7 +177,7 @@ private func connectedClient(
     let result = try await client.callTool(name: "komado_reply", arguments: ["questionId": .string("q1"), "body": .string("The list screen")])
     #expect(result.isError == false)
     #expect(received.value?.method == "reply")
-    #expect(received.value?.params == .object(["questionId": .string("q1"), "body": .string("The list screen")]))
+    #expect(received.value?.params == .object(["questionId": .string("q1"), "body": .string("The list screen"), "sessionId": .string("session-9")]))
     #expect(try await client.callTool(name: "komado_reply", arguments: ["questionId": .string("q1")]).isError == true)
     await server.stop()
 }
@@ -193,6 +193,7 @@ private func connectedClient(
     #expect(received.value?.method == "search")
     #expect(received.value?.params == .object([
         "query": .string("cache"), "topic": .string("design"), "directory": .string("/work/project"),
+        "sessionId": .string("session-9"),
     ]))
     await server.stop()
 }
@@ -207,6 +208,6 @@ private func connectedClient(
     let result = try await client.callTool(name: "komado_answer", arguments: ["questionId": .string("q1"), "optionId": .string("B")])
     #expect(result.isError == false)
     #expect(received.value?.method == "answer")
-    #expect(received.value?.params == .object(["questionId": .string("q1"), "optionId": .string("B")]))
+    #expect(received.value?.params == .object(["questionId": .string("q1"), "optionId": .string("B"), "sessionId": .string("session-9")]))
     await server.stop()
 }

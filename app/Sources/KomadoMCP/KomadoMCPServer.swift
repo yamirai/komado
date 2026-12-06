@@ -89,7 +89,7 @@ public enum KomadoMCPServer {
         name: "komado_reply",
         description: """
             Write a clarification request on a question waiting for the user's decision, or a \
-            supplement answering one on a question you sent. Only when the user asks you to.
+            supplement answering one on a question this session sent. Only when the user asks you to.
             """,
         inputSchema: .object([
             "type": .string("object"),
@@ -118,7 +118,7 @@ public enum KomadoMCPServer {
 
     static let cancel = Tool(
         name: "komado_cancel",
-        description: "Cancel a question you sent with komado_ask that nobody has decided yet, for example when the work no longer needs it.",
+        description: "Cancel a question this session sent with komado_ask that nobody has decided yet, for example when the work no longer needs it.",
         inputSchema: .object([
             "type": .string("object"),
             "properties": .object([
@@ -170,10 +170,10 @@ public enum KomadoMCPServer {
             case ask.name:
                 guard let card = arguments["card"] else { return failure("The card is missing.") }
                 // Paths in the card stay as Claude wrote them; the app resolves them against this directory.
-                var params: [String: JSONValue] = ["card": JSONValue(card)]
-                if let session = context.sessionID { params["sessionId"] = .string(session) }
-                params["directory"] = .string(context.workingDirectory.standardizedFileURL.path)
-                let result = try connection.call("ask", params: .object(params))
+                let params: [String: JSONValue] = [
+                    "card": JSONValue(card), "directory": .string(context.workingDirectory.standardizedFileURL.path),
+                ]
+                let result = try callApp("ask", params, connection, context)
                 guard let id = result["questionId"]?.stringValue else {
                     return failure("komado did not return a question ID.")
                 }
@@ -181,33 +181,32 @@ public enum KomadoMCPServer {
             case status.name:
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
-                if let session = context.sessionID { params["sessionId"] = .string(session) }
-                return try callText("status", params, connection)
+                return try callText("status", params, connection, context)
             case search.name:
                 var params: [String: JSONValue] = ["directory": .string(context.workingDirectory.standardizedFileURL.path)]
                 for key in ["query", "threadId", "topic"] {
                     if let value = arguments[key]?.stringValue { params[key] = .string(value) }
                 }
-                return try callText("search", params, connection)
+                return try callText("search", params, connection, context)
             case reply.name:
                 guard let id = arguments["questionId"]?.stringValue, let body = arguments["body"]?.stringValue else {
                     return failure("questionId and body are required.")
                 }
-                return try callText("reply", ["questionId": .string(id), "body": .string(body)], connection)
+                return try callText("reply", ["questionId": .string(id), "body": .string(body)], connection, context)
             case inbox.name:
                 var params: [String: JSONValue] = [:]
                 if let id = arguments["questionId"]?.stringValue { params["questionId"] = .string(id) }
-                return try callText("inbox", params, connection)
+                return try callText("inbox", params, connection, context)
             case answer.name:
                 guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }
                 var params: [String: JSONValue] = ["questionId": .string(id)]
                 for key in ["optionId", "note"] {
                     if let value = arguments[key]?.stringValue { params[key] = .string(value) }
                 }
-                return try callText("answer", params, connection)
+                return try callText("answer", params, connection, context)
             case cancel.name:
                 guard let id = arguments["questionId"]?.stringValue else { return failure("The questionId is missing.") }
-                return try callText("cancel", ["questionId": .string(id)], connection)
+                return try callText("cancel", ["questionId": .string(id)], connection, context)
             default:
                 return failure("Unknown tool: \(name)")
             }
@@ -220,9 +219,17 @@ public enum KomadoMCPServer {
         }
     }
 
+    /// Calls an app method with this session's ID, which the app uses to let only the session that
+    /// asked a question act as its asker (D-124).
+    static func callApp(_ method: String, _ params: [String: JSONValue], _ connection: AppConnection, _ context: Context) throws -> JSONValue {
+        var params = params
+        if let session = context.sessionID { params["sessionId"] = .string(session) }
+        return try connection.call(method, params: .object(params))
+    }
+
     /// Calls an app method that answers with text and passes the text to Claude.
-    static func callText(_ method: String, _ params: [String: JSONValue], _ connection: AppConnection) throws -> CallTool.Result {
-        guard let report = try connection.call(method, params: .object(params)).stringValue else {
+    static func callText(_ method: String, _ params: [String: JSONValue], _ connection: AppConnection, _ context: Context) throws -> CallTool.Result {
+        guard let report = try callApp(method, params, connection, context).stringValue else {
             return failure("komado gave no answer to \(method).")
         }
         return .init(content: [text(report)], isError: false)

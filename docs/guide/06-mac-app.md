@@ -115,13 +115,17 @@ The methods are in [`Komado/Bridge.swift`](../../app/Komado/Bridge.swift):
 | --- | --- | --- |
 | `ask` | `komado_ask` | Resolves the recipient and sends the question |
 | `status` | `komado_status` | One question, or this session's recent ones |
-| `cancel` | `komado_cancel` | Cancels the user's own question |
+| `cancel` | `komado_cancel` | Cancels a question this session asked |
 | `inbox` | `komado_inbox` | Questions waiting for the user, or one in full |
 | `search` | `komado_search` | Searches the decision log and suggests recipients |
-| `reply` | `komado_reply` | A clarification request or a supplement |
+| `reply` | `komado_reply` | A clarification request, or a supplement on a question this session asked |
 | `answer` | `komado_answer` | Sends an answer and tells whether the server took it |
 | `undelivered` | `komado-hook` | Lends the session's decisions and clarification requests |
 | `delivered` | `komado-hook` | Confirms a hand-off |
+
+`komado-mcp` adds its `CLAUDE_CODE_SESSION_ID` to every call (`callApp`). The app uses it to take
+the asker's actions only from the session that asked the question
+([`AskerSession.swift`](../../app/Sources/KomadoCore/Bridge/AskerSession.swift), D-124).
 
 To add a tool: add it to `KomadoMCPServer`, add a method to `BridgeMethods`, and test both
 (`KomadoMCPTests`, `KomadoCoreTests`).
