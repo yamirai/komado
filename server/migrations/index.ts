@@ -24,7 +24,6 @@ export const migrations: Record<string, Migration> = {
         .addColumn("handle", "text", (c) => c.unique())
         .addColumn("display_name", "text")
         .addColumn("discoverable", "integer", (c) => c.notNull().defaultTo(1))
-        .addColumn("away", "integer", (c) => c.notNull().defaultTo(0))
         .addColumn("created_at", "text", (c) => c.notNull())
         .addColumn("updated_at", "text", (c) => c.notNull())
         .addUniqueConstraint("users_oidc_unique", ["oidc_issuer", "oidc_subject"])

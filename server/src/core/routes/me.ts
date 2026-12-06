@@ -31,7 +31,6 @@ export function meRoutes(deps: AppDeps) {
       const changes: Updateable<UserTable> = {};
       if (handle !== undefined) changes.handle = handle;
       if (body.displayName !== undefined) changes.display_name = body.displayName;
-      if (body.away !== undefined) changes.away = body.away ? 1 : 0;
       if (body.discoverable !== undefined) changes.discoverable = body.discoverable ? 1 : 0;
       if (Object.keys(changes).length === 0) return c.json(toMe(user));
 
@@ -59,7 +58,7 @@ export function meRoutes(deps: AppDeps) {
         throw error;
       }
       if (updated) {
-        if (body.displayName !== undefined || body.away !== undefined) {
+        if (body.displayName !== undefined) {
           await emitToConnections(db, user.id, clock().toISOString());
         }
         return c.json(toMe(updated));

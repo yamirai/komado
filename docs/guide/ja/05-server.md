@@ -66,7 +66,7 @@ sequenceDiagram
 
 | テーブル | 持つもの |
 | --- | --- |
-| `users` | issuer と subject、ID（`handle`）、表示名、discoverable、離席 |
+| `users` | issuer と subject、ID（`handle`）、表示名、discoverable |
 | `connections` | 利用者の組と、状態 `requested`、`connected`、`blocked` |
 | `invites` | ハッシュにした招待トークン。有効期間は 7 日 |
 | `threads` | 質問が属する作業 |

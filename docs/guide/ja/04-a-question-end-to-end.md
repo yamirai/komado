@@ -50,13 +50,13 @@ sequenceDiagram
 6. `ask` メソッドは `card.to`（「@sato」）を、つながっている利用者に対応づける。ID が見つからなければ 1 回同期してやり直し、それでも見つからなければ近い候補を付けて `recipient_needed` を返す。Claude はそれを使ってエンジニアに尋ねられる。
 7. `QuestionSender.send`（[`QuestionSender.swift`](../../../app/Sources/KomadoCore/Ask/QuestionSender.swift)）は質問カードを検査し、ローカルの `path` で渡された画像や HTML があればアップロードし（それぞれ署名付きのアップロード URL を使う）、`{card, sessionId}` を付けて `POST /v1/questions` を送る。
 8. サーバでは、`createQuestion`（[`server/src/core/questions.ts`](../../../server/src/core/questions.ts)）が質問カードを検査し、秘密情報に見えるものを拒否する。続けて、宛先がつながっていることを確かめる。10 分以内に再送された同一の質問カードは、最初の質問に統合する。そのあと、レート制限とファイルを確かめる。そのうえで、`state = 'open'` と質問したセッションの ID を持つ質問を挿入し、質問者と宛先を当事者として加え、当事者ごとに `question` イベントを書く。
-9. アプリに戻ると、新しい質問をすぐローカルのストアに保存する（`remember`）。次の同期より前でも、hooks がこの質問を見つけられる。アプリは `questionId` を `komado-mcp` に返す。@sato が離席中なら、その旨が結果に入る。
+9. アプリに戻ると、新しい質問をすぐローカルのストアに保存する（`remember`）。次の同期より前でも、hooks がこの質問を見つけられる。アプリは `questionId` を `komado-mcp` に返す。
 
 ## 段階 3：宛先のアプリが見つける
 
 10. @sato のアプリでは `SyncEngine`（[`SyncEngine.swift`](../../../app/Sources/KomadoCore/Sync/SyncEngine.swift)）が、前面にあるときは 30 秒ごと、裏にあるときは 1 分ごとに動く。1 回の取得で、残りがなくなるまで `GET /v1/sync?cursor=…` を読み続ける。サーバはイベントを利用者ごとに別々に組み立て、変更のログではなく各質問の現在の状態を返す（5 章）。
 11. イベントは暗号化したキャッシュに書き込む（[`SQLCipherLocalStore.swift`](../../../app/Sources/KomadoCache/SQLCipherLocalStore.swift)）。
-12. 取得のあと、`AccountModel` が @sato 宛ての新しい質問を数え（[`Inbox.swift`](../../../app/Sources/KomadoCore/Inbox/Inbox.swift)、`ArrivalTracker`）、質問カードのタイトル、質問者、要約を付けて通知を出す。`blocking` の質問は時間に敏感な通知になる。最初の取得のときと、@sato が離席中のときは通知を出さない。
+12. 取得のあと、`AccountModel` が @sato 宛ての新しい質問を数え（[`Inbox.swift`](../../../app/Sources/KomadoCore/Inbox/Inbox.swift)、`ArrivalTracker`）、質問カードのタイトル、質問者、要約を付けて通知を出す。`blocking` の質問は時間に敏感な通知になる。最初の取得のときは通知を出さない。
 
 ## 段階 4：@sato が決める。取り消しの猶予つき
 

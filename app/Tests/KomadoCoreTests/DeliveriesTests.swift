@@ -4,7 +4,7 @@ import KomadoAPI
 import KomadoCore
 import Testing
 
-private let wire = #"{"id":"qst_1","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"%@","version":2,"asker":{"userId":"me","handle":"@me","displayName":"Me","away":false},"recipient":{"userId":"sato","handle":"@sato","displayName":"Sato","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#
+private let wire = #"{"id":"qst_1","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"%@","version":2,"asker":{"userId":"me","handle":"@me","displayName":"Me"},"recipient":{"userId":"sato","handle":"@sato","displayName":"Sato"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#
 
 private func wireQuestion(_ state: String) -> String { wire.replacingOccurrences(of: "%@", with: state) }
 
@@ -48,7 +48,7 @@ private func makeDeliveries(_ transport: MockTransport, delivered: DefaultsIDSet
 }
 
 @Test func handsOverEachClarificationRequestOnce() async throws {
-    let detail = #"{"question":\#(wireQuestion("clarifying")),"thread":{"id":"thr_1","title":"t"},"replies":[{"id":"rpl_1","questionId":"qst_1","kind":"clarification","author":{"userId":"sato","handle":"@sato","displayName":"Sato","away":false},"body":"Which screen?","createdAt":"2026-11-21T00:01:00Z"}]}"#
+    let detail = #"{"question":\#(wireQuestion("clarifying")),"thread":{"id":"thr_1","title":"t"},"replies":[{"id":"rpl_1","questionId":"qst_1","kind":"clarification","author":{"userId":"sato","handle":"@sato","displayName":"Sato"},"body":"Which screen?","createdAt":"2026-11-21T00:01:00Z"}]}"#
     let transport = MockTransport { _, _ in (200, detail) }
     let deliveries = makeDeliveries(transport)
     let waiting = [question("qst_1", from: "me", to: "sato", state: .clarifying, at: 0)]

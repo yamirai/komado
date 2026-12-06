@@ -38,7 +38,6 @@ export function requestsContract(openDb: OpenDb): void {
       userId: visible.userId,
       handle: "@visible_a",
       displayName: "@visible_a",
-      away: false,
     });
 
     const bodies = [];

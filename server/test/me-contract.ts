@@ -16,7 +16,6 @@ export function meContract(openDb: OpenDb): void {
     const before = await json<Me>(await h.call("GET", "/v1/me", { token }));
     expect(before).toEqual({
       userId: expect.stringMatching(/^usr_/),
-      away: false,
       discoverable: true,
     });
 
@@ -65,15 +64,12 @@ export function meContract(openDb: OpenDb): void {
     expect(fifty.status).toBe(200);
   });
 
-  it("turns away and findability on and off", async () => {
+  it("turns findability off and on", async () => {
     const token = await h.signIn("me-flags");
-    const away = await h.call("PATCH", "/v1/me", {
-      token,
-      body: { away: true, discoverable: false },
-    });
-    expect(await json<Me>(away)).toMatchObject({ away: true, discoverable: false });
-    const back = await h.call("PATCH", "/v1/me", { token, body: { away: false } });
-    expect(await json<Me>(back)).toMatchObject({ away: false, discoverable: false });
+    const hidden = await h.call("PATCH", "/v1/me", { token, body: { discoverable: false } });
+    expect(await json<Me>(hidden)).toMatchObject({ discoverable: false });
+    const back = await h.call("PATCH", "/v1/me", { token, body: { discoverable: true } });
+    expect(await json<Me>(back)).toMatchObject({ discoverable: true });
   });
 
   it("deletes the account, keeping questions sent to it and decisions it recorded (D-060)", async () => {

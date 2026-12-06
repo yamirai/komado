@@ -3461,9 +3461,9 @@ function validate49(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    if (data.away !== void 0) {
-      if (typeof data.away !== "boolean") {
-        const err5 = { instancePath: instancePath + "/away", schemaPath: "#/properties/away/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
+    if (data.discoverable !== void 0) {
+      if (typeof data.discoverable !== "boolean") {
+        const err5 = { instancePath: instancePath + "/discoverable", schemaPath: "#/properties/discoverable/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
         if (vErrors === null) {
           vErrors = [err5];
         } else {
@@ -3472,30 +3472,19 @@ function validate49(data, { instancePath = "", parentData, parentDataProperty, r
         errors++;
       }
     }
-    if (data.discoverable !== void 0) {
-      if (typeof data.discoverable !== "boolean") {
-        const err6 = { instancePath: instancePath + "/discoverable", schemaPath: "#/properties/discoverable/type", keyword: "type", params: { type: "boolean" }, message: "must be boolean" };
-        if (vErrors === null) {
-          vErrors = [err6];
-        } else {
-          vErrors.push(err6);
-        }
-        errors++;
-      }
-    }
   } else {
-    const err7 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err6 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err7];
+      vErrors = [err6];
     } else {
-      vErrors.push(err7);
+      vErrors.push(err6);
     }
     errors++;
   }
   validate49.errors = vErrors;
   return errors === 0;
 }
-validate49.evaluated = { "props": { "handle": true, "displayName": true, "away": true, "discoverable": true }, "dynamicProps": false, "dynamicItems": false };
+validate49.evaluated = { "props": { "handle": true, "displayName": true, "discoverable": true }, "dynamicProps": false, "dynamicItems": false };
 export {
   validateAnswer,
   validateAnswerRequest,

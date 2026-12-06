@@ -37,23 +37,14 @@ struct MenuPopover: View {
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                if let me = account.me {
-                    Text(me.displayName ?? "").font(.headline)
-                    Text(me.handle ?? "").foregroundStyle(.secondary)
-                    Spacer()
-                    AwayToggle(account: account, showsError: false)
-                        .toggleStyle(.switch)
-                        .controlSize(.mini)
-                } else {
-                    Text("komado").font(.headline)
-                    Spacer()
-                }
+        HStack {
+            if let me = account.me {
+                Text(me.displayName ?? "").font(.headline)
+                Text(me.handle ?? "").foregroundStyle(.secondary)
+            } else {
+                Text("komado").font(.headline)
             }
-            if let error = account.awayError {
-                Text(error).font(.caption).foregroundStyle(.red).fixedSize(horizontal: false, vertical: true)
-            }
+            Spacer()
         }
         .padding(12)
     }

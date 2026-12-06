@@ -58,7 +58,7 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 
 @Test func sendsAReplyWithTheQuestionsVersion() async throws {
     let transport = MockTransport { _, _ in
-        (201, #"{"id":"rep_1","questionId":"q","kind":"clarification","author":{"userId":"sato","handle":"@sato","displayName":"Sato","away":false},"body":"Which screen?","createdAt":"2026-11-21T00:00:00Z"}"#)
+        (201, #"{"id":"rep_1","questionId":"q","kind":"clarification","author":{"userId":"sato","handle":"@sato","displayName":"Sato"},"body":"Which screen?","createdAt":"2026-11-21T00:00:00Z"}"#)
     }
     let service = QuestionsService(client: signedInSession(transport).client)
     let reply = try await service.reply(to: myQuestion(state: .open), body: "  Which screen?  ")
@@ -79,7 +79,7 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 @Test func forwardsWithTheVersionAndReportsWhoCannotTakeIt() async throws {
     var received = question("q", from: "asker", to: "me", version: 3, at: 0)
     received.state = .open
-    let ok = MockTransport { _, _ in (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@x","urgency":"soon"},"state":"open","version":4,"asker":{"userId":"asker","handle":"@asker","displayName":"A","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#) }
+    let ok = MockTransport { _, _ in (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@x","urgency":"soon"},"state":"open","version":4,"asker":{"userId":"asker","handle":"@asker","displayName":"A"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#) }
     try await QuestionsService(client: signedInSession(ok).client).forward(received, to: "@colleague")
     let sent = try #require(ok.sent.first?.body)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
@@ -111,7 +111,7 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     let transport = MockTransport { operation, _ in
         calls.withLock { $0.append(operation) }
         return operation == "Questions_cancel"
-            ? (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"cancelled","version":3,"asker":{"userId":"me","handle":"@me","displayName":"Me","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#)
+            ? (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"cancelled","version":3,"asker":{"userId":"me","handle":"@me","displayName":"Me"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#)
             : (500, "")
     }
     await #expect(throws: QuestionsService.Failure.cancelledNotResent) {

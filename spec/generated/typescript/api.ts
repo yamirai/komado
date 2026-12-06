@@ -210,7 +210,7 @@ export interface paths {
         delete: operations["MeOps_delete"];
         options?: never;
         head?: never;
-        /** @description First-time ID and display name, away, findable by ID. */
+        /** @description First-time ID and display name, findable by ID. */
         patch: operations["MeOps_update"];
         trace?: never;
     };
@@ -535,7 +535,6 @@ export interface components {
             /** @description Absent until the first-time setup. */
             handle?: components["schemas"]["Handle"];
             displayName?: string;
-            away: boolean;
             /** @description Whether other users can find this user by ID. */
             discoverable: boolean;
         };
@@ -671,7 +670,6 @@ export interface components {
             /** @description Accepted only while unset; the ID cannot change once set. */
             handle?: components["schemas"]["Handle"];
             displayName?: string;
-            away?: boolean;
             /** @description Whether other users can find this user by ID. */
             discoverable?: boolean;
         };
@@ -682,7 +680,6 @@ export interface components {
             userId: components["schemas"]["UserId"];
             handle: components["schemas"]["Handle"];
             displayName: string;
-            away: boolean;
         };
         "V1.ConnectionChanged": {
             /**

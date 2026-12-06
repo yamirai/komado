@@ -6,12 +6,12 @@ import OpenAPIRuntime
 import Testing
 
 private let question = """
-{"type":"question","at":"2026-11-21T00:00:00Z","question":{"id":"qst_01J0000000000000000000000","threadId":"thr_01J0000000000000000000000","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":{"userId":"usr_01J0000000000000000000000","handle":"@a_user","displayName":"A","away":false},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}}
+{"type":"question","at":"2026-11-21T00:00:00Z","question":{"id":"qst_01J0000000000000000000000","threadId":"thr_01J0000000000000000000000","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":{"userId":"usr_01J0000000000000000000000","handle":"@a_user","displayName":"A"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}}
 """
 
 private let listOperation = "Connections_list"
 private let noConnections = #"{"connections":[]}"#
-private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId":"usr_c","handle":"@c_user","displayName":"C","away":false},"state":"connected","createdAt":"2026-08-01T00:00:00Z"}"#
+private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId":"usr_c","handle":"@c_user","displayName":"C"},"state":"connected","createdAt":"2026-08-01T00:00:00Z"}"#
 
 @Test func readsEveryWaitingPageAndKeepsTheCursor() async throws {
     let pages = Locked([
@@ -121,7 +121,7 @@ private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId
 }
 
 private func replyEvent(_ id: String, minute: Int) -> String {
-    #"{"type":"reply","at":"2026-11-21T00:0\#(minute):00Z","reply":{"id":"\#(id)","questionId":"qst_01J0000000000000000000000","kind":"clarification","author":{"userId":"usr_b","handle":"@b_user","displayName":"B","away":false},"body":"\#(id)","createdAt":"2026-11-21T00:0\#(minute):00Z"}}"#
+    #"{"type":"reply","at":"2026-11-21T00:0\#(minute):00Z","reply":{"id":"\#(id)","questionId":"qst_01J0000000000000000000000","kind":"clarification","author":{"userId":"usr_b","handle":"@b_user","displayName":"B"},"body":"\#(id)","createdAt":"2026-11-21T00:0\#(minute):00Z"}}"#
 }
 
 @Test func keepsRepliesFromSyncInOrderAndDropsThemWithTheirQuestion() async throws {

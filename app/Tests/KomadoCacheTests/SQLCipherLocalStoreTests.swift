@@ -9,7 +9,7 @@ private let server = URL(string: "https://komado.example.com")!
 private let key = Data(repeating: 7, count: 32)
 
 private func person(_ id: String) -> String {
-    #"{"userId":"\#(id)","handle":"@\#(id)","displayName":"\#(id)","away":false}"#
+    #"{"userId":"\#(id)","handle":"@\#(id)","displayName":"\#(id)"}"#
 }
 
 private func questionEvent(_ id: String, title: String = "Q") -> String {
@@ -149,10 +149,10 @@ private final class MemoryKeyItem: CacheKeyItem, @unchecked Sendable {
     let file = try cacheFile()
     let store = try SQLCipherLocalStore(file: file, key: key, server: server, userID: "usr_a")
     try await store.apply(events(questionEvent("qst_1")), cursor: "5")
-    let me = Components.Schemas.Me(userId: "usr_a", handle: "@a_user", displayName: "A", away: false, discoverable: true)
+    let me = Components.Schemas.Me(userId: "usr_a", handle: "@a_user", displayName: "A", discoverable: true)
     store.saveMe(me)
     // Only the user the cache belongs to is kept.
-    store.saveMe(.init(userId: "usr_b", handle: "@b_user", away: false, discoverable: true))
+    store.saveMe(.init(userId: "usr_b", handle: "@b_user", discoverable: true))
 
     let last = try SQLCipherLocalStore(file: file, key: key, server: server)
     #expect(last.userID == "usr_a")

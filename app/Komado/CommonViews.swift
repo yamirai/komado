@@ -23,30 +23,6 @@ struct RecommendedBadge: View {
     }
 }
 
-/// Away, with why it could not be changed; the same switch in the popover, the main window and
-/// the Settings window (spec 7.1).
-struct AwayToggle: View {
-    let account: AccountModel
-    var showsDetail = false
-    /// Off where the switch sits in a narrow row; that place shows the error on a line of its own.
-    var showsError = true
-
-    var body: some View {
-        if let me = account.me {
-            Toggle(isOn: Binding(get: { me.away }, set: { away in Task { await account.setAway(away) } })) {
-                Text("Away")
-                if showsDetail {
-                    Text("Stops notifications on this Mac and tells askers that you are away.")
-                }
-            }
-            .help("Stops notifications on this Mac and tells askers that you are away.")
-            if showsError, let error = account.awayError {
-                Text(error).font(.caption).foregroundStyle(.red)
-            }
-        }
-    }
-}
-
 extension OpenWindowAction {
     /// Opens the window in front: a menu bar app is not active when its popover is used, so the
     /// window would otherwise open behind others.

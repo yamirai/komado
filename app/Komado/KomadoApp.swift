@@ -67,7 +67,7 @@ private struct MenuLabel: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Image(systemName: account.me?.away == true ? "moon" : "questionmark.bubble")
+            Image(systemName: "questionmark.bubble")
             if account.unansweredCount > 0 {
                 Text("\(account.unansweredCount)")
             }

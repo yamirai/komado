@@ -359,26 +359,6 @@
         }
       }
     },
-    "Away": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "離席"
-          }
-        }
-      }
-    },
-    "Away could not be changed. Try again.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "離席を切り替えられませんでした。もう一度試してください。"
-          }
-        }
-      }
-    },
     "Block": {
       "localizations": {
         "ja": {
@@ -2405,16 +2385,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "聞き返しをやめる"
-          }
-        }
-      }
-    },
-    "Stops notifications on this Mac and tells askers that you are away.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この Mac の通知を止め、質問者にも離席中と伝えます。"
           }
         }
       }

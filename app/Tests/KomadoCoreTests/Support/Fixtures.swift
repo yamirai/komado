@@ -44,7 +44,7 @@ func problem(_ status: Int, _ code: String) -> String {
 }
 
 func person(_ id: String) -> Components.Schemas.UserSummary {
-    .init(userId: id, handle: "@\(id)", displayName: id, away: false)
+    .init(userId: id, handle: "@\(id)", displayName: id)
 }
 
 func card(

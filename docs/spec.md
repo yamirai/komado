@@ -275,7 +275,7 @@ Added to make the design document work:
 |---|---|---|---|
 | `POST` | `/auth/token` | Exchange a Google ID token for a komado access token. Also refreshes it | Sign-in flow |
 | `POST` | `/auth/revoke` | End a sign-in by its refresh token, so its tokens stop working (D-106) | Signing out |
-| `GET` / `PATCH` / `DELETE` | `/me` | Get own profile, set the ID and display name the first time, away, findable by ID, delete the account | Away, setting the ID, deleting the account |
+| `GET` / `PATCH` / `DELETE` | `/me` | Get own profile, set the ID and display name the first time, findable by ID, delete the account | Setting the ID, deleting the account |
 | `GET` | `/users/{handle}` | Find a user by ID (users who turned off findability are not returned) | "Find by ID" |
 | `GET` | `/connections` | List the connections the user can see (sent and received requests, connections, and users they blocked), oldest first | Connection list |
 | `POST` | `/questions/{id}/delivered` | Record that the decision was passed to the asking session | "Record handed-off on the server too" |
@@ -292,7 +292,7 @@ Added to make the design document work:
 
 | Table | Contents |
 |---|---|
-| `users` | Users (ID, display name, findable by ID) and away status |
+| `users` | Users (ID, display name, findable by ID) |
 | `connections` | State of connections, connection requests and blocks |
 | `invites` | Invite tokens and their expiry |
 | `threads` | Threads (title and owner). The step is in each question card's `thread.step` |
@@ -337,8 +337,8 @@ Added to make the design document work:
 - The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Forward…, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
 - Besides the main window, the app has one Settings window (⌘,) with the tabs General, Account, Connections, Claude Code and Advanced, and a first-run window that walks through the terms, signing in and choosing an ID, then offers connecting Claude Code, connecting with someone and opening the consult session (D-111). The first-run window opens by itself whenever someone has to agree, sign in or choose an ID.
 - The Account tab shows the ID, changes the display name and whether others can find the user by ID (6.3), exports the user's data, signs out and deletes the account.
-- The menu bar icon opens a popover (D-110): the user's name and Away, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer in its undo window with Undo, incoming connection requests, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button and the same 10-second undo as in the main window. Asking for clarification, forwarding and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
-- When a question addressed to the user arrives, show a macOS notification. Turning on "Away" stops notifications and tells askers too.
+- The menu bar icon opens a popover (D-110): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer in its undo window with Undo, incoming connection requests, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button and the same 10-second undo as in the main window. Asking for clarification, forwarding and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
+- When a question addressed to the user arrives, show a macOS notification. To stop notifications, the user turns on a macOS Focus.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
 - Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, the answer gets a new undo window at the next launch, with a notification, and is sent after it (D-108).
 - The app sends no crash reports.
@@ -359,7 +359,7 @@ Added to make the design document work:
 - **Decision log**: search by title or thread name. Each row shows the chosen option, who decided and when. Shows the question card as of the decision, the chosen option, the note and who decided.
 - **Sessions**: the Claude Code sessions (7.6), the consult session first. A session shows its state, its folder, the questions it sent and "Open the session".
 - **Threads**: the thread name in a card shows only that thread's questions and decisions in the boxes until the filter is cleared.
-- **Toolbar**: Away, Refresh and Preview. The window title is the box shown.
+- **Toolbar**: Refresh and Preview. The window title is the box shown.
 
 ### 7.3 Managing connections
 
@@ -480,7 +480,6 @@ wording = "@tanaka"
 ```
 
 - Reject recipients who are not connected or do not exist, and return close suggestions.
-- When sending to a user who is away, say so.
 - If no recipient is given, use the first suggestion and say "Asking @tanaka" before sending.
 
 ### 8.3 Skill and CLAUDE.md

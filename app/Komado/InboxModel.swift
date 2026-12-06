@@ -122,11 +122,6 @@ final class InboxModel {
     /// Changes when an answer is made, undone or starts sending, so the list leaves it out at once.
     var listRevision: [Int] { [account.syncRevision, account.undoable.count] }
     var lastSyncedAt: Date? { account.lastSyncedAt }
-    var isAway: Bool { account.me?.away ?? false }
-
-    func setAway(_ away: Bool) async {
-        await account.setAway(away)
-    }
     var myUserID: String? { account.me?.userId }
     var assets: AssetLoader { account.assets }
     var htmlNetwork: HTMLNetwork { account.htmlNetwork }

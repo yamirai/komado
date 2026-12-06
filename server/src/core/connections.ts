@@ -182,7 +182,6 @@ async function readConnections(
       "u.id as user_id",
       "u.handle",
       "u.display_name",
-      "u.away",
     ])
     .$if(id !== undefined, (q) => q.where("c.id", "=", id!))
     .where((eb) =>

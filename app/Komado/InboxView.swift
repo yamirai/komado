@@ -33,11 +33,6 @@ struct InboxView: View {
             }
             .toolbar {
                 ToolbarItemGroup {
-                    Toggle(isOn: Binding(get: { model.isAway }, set: { away in Task { await model.setAway(away) } })) {
-                        Label("Away", systemImage: "moon")
-                    }
-                    .help("Stops notifications on this Mac and tells askers that you are away.")
-                    .disabled(model.myUserID == nil)
                     Button {
                         Task { await model.refresh() }
                     } label: {

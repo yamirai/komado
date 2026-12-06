@@ -37,7 +37,7 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
 }
 
 @Test func connectsThroughAnInviteAndSendsItsToken() async throws {
-    let connection = #"{"id":"con_1","user":{"userId":"usr_b","handle":"@b_user","displayName":"B","away":false},"state":"connected","createdAt":"2026-11-21T00:00:00Z"}"#
+    let connection = #"{"id":"con_1","user":{"userId":"usr_b","handle":"@b_user","displayName":"B"},"state":"connected","createdAt":"2026-11-21T00:00:00Z"}"#
     let (connections, transport) = service(status: 201, json: connection)
     let link = try #require(InviteLink("komado://invite?token=inv_abc&server=https%3A%2F%2Fkomado.example.com"))
     let created = try await connections.connect(with: link)

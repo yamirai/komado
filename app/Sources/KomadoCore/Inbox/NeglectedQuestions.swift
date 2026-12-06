@@ -26,10 +26,8 @@ public struct NeglectedQuestions: Sendable {
     /// rest still show in their panel.
     static let burst = 3
 
-    /// The neglected questions not announced yet, recorded as announced; nothing while away, when
-    /// komado stays quiet (spec 7.1).
-    public func due(_ questions: [Question], me: String, away: Bool, now: Date) -> [Question] {
-        guard !away else { return [] }
+    /// The neglected questions not announced yet, recorded as announced.
+    public func due(_ questions: [Question], me: String, now: Date) -> [Question] {
         let neglected = questions.filter { Self.isNeglected($0, me: me, now: now) }
         guard !neglected.isEmpty else { return [] }
         let done = announced.ids()

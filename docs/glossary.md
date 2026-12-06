@@ -53,7 +53,6 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Away | The state in which a user's notifications stop and askers are told the user is away. | - | - | - |
 | Block | Refusing questions, answers and connection requests from a user, enforced by the server. | - | - | - |
 | Connection | The server-managed state in which two users can exchange questions and answers. | `connection` | workspace | - |
 | Connection request | A request to connect sent to a user found by ID, which takes effect when that user accepts it. | - | - | - |

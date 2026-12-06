@@ -246,7 +246,6 @@ model UserSummary {
   userId: UserId;
   handle: Handle;
   displayName: string;
-  away: boolean;
 }
 
 model Question {
@@ -347,7 +346,6 @@ model Me {
   handle?: Handle;
 
   displayName?: string;
-  away: boolean;
 
   /** Whether other users can find this user by ID. */
   discoverable: boolean;
@@ -438,7 +436,6 @@ model UpdateMeRequest {
   @minLength(1)
   @maxLength(50)
   displayName?: string;
-  away?: boolean;
 
   /** Whether other users can find this user by ID. */
   discoverable?: boolean;
@@ -532,7 +529,7 @@ namespace V1 {
   interface MeOps {
     @get get(): Me | ProblemResponse;
 
-    /** First-time ID and display name, away, findable by ID. */
+    /** First-time ID and display name, findable by ID. */
     @patch update(@body body: UpdateMeRequest): Me | ProblemResponse;
 
     /** Deletes the account, its connections and the posts it sent. */

@@ -29,10 +29,7 @@ public enum SearchReport {
     /// IDs only: they follow a fixed pattern, unlike display names, which people write freely.
     static func recipients(_ suggestions: [Components.Schemas.UserSummary]) -> String {
         guard !suggestions.isEmpty else { return "No recipient to suggest: connect with someone in the komado app first." }
-        let names = suggestions.map {
-            let handle = ServerText.handle($0.handle)
-            return $0.away ? "\(handle) (away)" : handle
-        }
+        let names = suggestions.map { ServerText.handle($0.handle) }
         return "Suggested recipients, most likely first: " + names.joined(separator: ", ")
     }
 }

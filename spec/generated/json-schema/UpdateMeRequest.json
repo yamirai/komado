@@ -12,9 +12,6 @@
             "minLength": 1,
             "maxLength": 50
         },
-        "away": {
-            "type": "boolean"
-        },
         "discoverable": {
             "type": "boolean",
             "description": "Whether other users can find this user by ID."

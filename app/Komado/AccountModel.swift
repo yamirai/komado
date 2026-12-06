@@ -117,9 +117,6 @@ final class AccountModel {
         Task { try? await sync?.syncNow() }
     }
 
-    /// Why the last Away change failed, shown in the menu.
-    private(set) var awayError: String?
-
     /// The Google client ID comes from the build (KOMADO_GOOGLE_CLIENT_ID), set by komado-ops.
     let googleClientID = Bundle.main.object(forInfoDictionaryKey: "KomadoGoogleClientID") as? String ?? ""
 
@@ -406,9 +403,9 @@ final class AccountModel {
         let questions = await store.questions()
         let toYou = Inbox.toYou(questions, me: me.userId)
         await updateUnansweredCount(toYou)
-        notify(arrivals.arrivals(in: toYou, away: me.away))
+        notify(arrivals.arrivals(in: toYou))
         if let neglected {
-            let due = neglected.due(questions, me: me.userId, away: me.away, now: Date())
+            let due = neglected.due(questions, me: me.userId, now: Date())
             if !due.isEmpty { notifyNeglected(due) }
         }
         guard let stranded else { return }
@@ -443,19 +440,6 @@ final class AccountModel {
             }
         } catch {
             profileError = failed
-        }
-    }
-
-    /// Away stops notifications here and tells askers the user is away (spec 7.1).
-    func setAway(_ away: Bool) async {
-        awayError = nil
-        do {
-            switch try await session.client.meOpsUpdate(body: .json(.init(away: away))) {
-            case .ok(let ok): keep(try ok.body.json)
-            default: awayError = String(localized: "Away could not be changed. Try again.")
-            }
-        } catch {
-            awayError = String(localized: "Away could not be changed. Try again.")
         }
     }
 

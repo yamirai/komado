@@ -67,7 +67,6 @@ private struct GeneralSettings: View {
                 }
             }
             Section {
-                AwayToggle(account: account, showsDetail: true)
                 LabeledContent("Notifications") {
                     Button("Open System Settings…") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)

@@ -6,10 +6,10 @@ import { newId } from "./ids";
 import type { Database, UserTable } from "./schema";
 
 /** The user columns that requests and responses need. */
-export const userColumns = ["id", "handle", "display_name", "away", "discoverable"] as const;
+export const userColumns = ["id", "handle", "display_name", "discoverable"] as const;
 export type UserRow = Pick<Selectable<UserTable>, (typeof userColumns)[number]>;
 
-type SummaryRow = Pick<Selectable<UserTable>, "id" | "handle" | "display_name" | "away">;
+type SummaryRow = Pick<Selectable<UserTable>, "id" | "handle" | "display_name">;
 export type UserSummary = Schemas["UserSummary"];
 
 /** A user as others see them; only users with an ID appear to others. */
@@ -18,7 +18,6 @@ export function toUserSummary(row: SummaryRow & { handle: string }): UserSummary
     userId: row.id,
     handle: row.handle,
     displayName: row.display_name ?? row.handle,
-    away: row.away === 1,
   };
 }
 
@@ -30,7 +29,7 @@ export async function loadSummaries(
   if (ids.length === 0) return new Map();
   const rows = await db
     .selectFrom("users")
-    .select(["id", "handle", "display_name", "away"])
+    .select(["id", "handle", "display_name"])
     .where("id", "in", [...new Set(ids)])
     .execute();
   return new Map(
@@ -45,7 +44,6 @@ export function toMe(row: UserRow): Schemas["Me"] {
     userId: row.id,
     ...(row.handle === null ? {} : { handle: row.handle }),
     ...(row.display_name === null ? {} : { displayName: row.display_name }),
-    away: row.away === 1,
     discoverable: row.discoverable === 1,
   };
 }

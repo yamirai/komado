@@ -77,8 +77,7 @@ The trip has six stages. Each section below names the files to open.
    the question with `state = 'open'` and the session ID, adds the asker and the recipient as
    parties, and writes a `question` event for each party.
 9. Back in the app, the new question is kept in the local store right away (`remember`), so the
-   hooks can find it before the next sync, and the app returns `questionId` to `komado-mcp`. If
-   @sato is away, the result says so.
+   hooks can find it before the next sync, and the app returns `questionId` to `komado-mcp`.
 
 ## Stage 3: the recipient's app finds it
 
@@ -92,7 +91,7 @@ The trip has six stages. Each section below names the files to open.
 12. After the round, `AccountModel` counts new questions addressed to @sato
     ([`Inbox.swift`](../../app/Sources/KomadoCore/Inbox/Inbox.swift), `ArrivalTracker`) and posts
     a notification with the card's title, the asker and the summary. A `blocking` question is
-    time-sensitive. Nothing is posted on the first round or while @sato is away.
+    time-sensitive. Nothing is posted on the first round.
 
 ## Stage 4: @sato decides, with time to undo
 

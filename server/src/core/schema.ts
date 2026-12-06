@@ -12,7 +12,6 @@ export interface UserTable {
   handle: string | null;
   display_name: string | null;
   discoverable: Generated<Flag>;
-  away: Generated<Flag>;
   created_at: string;
   updated_at: string;
 }

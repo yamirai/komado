@@ -45,9 +45,7 @@ struct BridgeMethods {
             // Kept at once, so "Sent" and an immediate komado_status show it before the next sync.
             await account.store.remember(question)
             account.syncSoon()
-            var result: [String: JSONValue] = ["questionId": .string(question.id)]
-            if recipient.away { result["note"] = .string("\(recipient.handle) is away and may answer later.") }
-            return .object(result)
+            return .object(["questionId": .string(question.id)])
         case "status":
             return .string(try await status(request.params))
         case "cancel":

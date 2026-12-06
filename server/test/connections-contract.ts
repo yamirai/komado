@@ -58,7 +58,7 @@ export function connectionsContract(openDb: OpenDb): void {
     expect(await json<Connection>(connected)).toMatchObject({
       id: expect.stringMatching(/^con_/),
       state: "connected",
-      user: { userId: inviter.userId, handle: "@inviter_b", displayName: "inviter_b", away: false },
+      user: { userId: inviter.userId, handle: "@inviter_b", displayName: "inviter_b" },
     });
 
     const third = await member(h, "third_b");

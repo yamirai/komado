@@ -91,7 +91,7 @@ ISO text timestamps, 0/1 integers and JSON as text.
 
 | Table | Holds |
 | --- | --- |
-| `users` | Issuer and subject, ID (`handle`), display name, discoverable, away |
+| `users` | Issuer and subject, ID (`handle`), display name, discoverable |
 | `connections` | A pair of users and the state `requested`, `connected` or `blocked` |
 | `invites` | Hashed invite tokens, valid 7 days |
 | `threads` | The piece of work questions belong to |
