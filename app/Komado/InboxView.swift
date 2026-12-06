@@ -292,7 +292,7 @@ struct QuestionRow: View {
                 }
                 if hasDraft {
                     Spacer()
-                    // Marks where the answer came from, so it takes the Claude mark, not a state's badge.
+                    // Where it came from, not a state: a Claude mark rather than a state badge.
                     Label("Claude's draft", systemImage: "sparkles").font(.caption).foregroundStyle(.purple)
                 }
                 if !showsAsker {

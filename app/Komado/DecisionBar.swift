@@ -100,7 +100,7 @@ struct UndoBanner: View {
                 }
             }
             .padding(8)
-            // The plain bar's color: the warning colors are kept for refusals.
+            // A plain bar: an answer waiting to be sent is not a warning.
             .background(.bar)
         }
     }
