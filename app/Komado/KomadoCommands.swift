@@ -33,22 +33,15 @@ struct KomadoCommands: Commands {
                 .disabled(account.me == nil)
         }
         CommandGroup(before: .sidebar) {
-            Button("For You") { inbox?.section = .toYou }
-                .keyboardShortcut("1")
-                .disabled(inbox == nil)
-            Button("Sent") { inbox?.section = .fromYou }
-                .keyboardShortcut("2")
-                .disabled(inbox == nil)
-            Button("Decision Log") { inbox?.section = .decisions }
-                .keyboardShortcut("3")
-                .disabled(inbox == nil)
-            Button("Sessions") { inbox?.showsSessions = true }
-                .keyboardShortcut("4")
-                .disabled(inbox == nil)
-            Divider()
-            Button("Refresh") { Task { await inbox?.refresh() } }
-                .keyboardShortcut("r")
-                .disabled(inbox == nil)
+            Group {
+                Button("For You") { inbox?.box = .toYou }.keyboardShortcut("1")
+                Button("Sent") { inbox?.box = .fromYou }.keyboardShortcut("2")
+                Button("Decision Log") { inbox?.box = .decisions }.keyboardShortcut("3")
+                Button("Sessions") { inbox?.box = .sessions }.keyboardShortcut("4")
+                Divider()
+                Button("Refresh") { Task { await inbox?.refresh() } }.keyboardShortcut("r")
+            }
+            .disabled(inbox == nil)
             Divider()
         }
         CommandMenu("Question") {
@@ -64,12 +57,11 @@ struct KomadoCommands: Commands {
             Button("Forward…") { inbox?.isForwarding = true }
                 .disabled(inbox?.canForward != true)
             Divider()
-            Button("Next Question") { inbox?.selectNext() }
-                .keyboardShortcut("]")
-                .disabled(inbox == nil)
-            Button("Previous Question") { inbox?.selectPrevious() }
-                .keyboardShortcut("[")
-                .disabled(inbox == nil)
+            Group {
+                Button("Next Question") { inbox?.selectNext() }.keyboardShortcut("]")
+                Button("Previous Question") { inbox?.selectPrevious() }.keyboardShortcut("[")
+            }
+            .disabled(inbox == nil)
         }
     }
 }

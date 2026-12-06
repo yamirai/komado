@@ -67,15 +67,7 @@ private struct GeneralSettings: View {
                 }
             }
             Section {
-                if let me = account.me {
-                    Toggle(isOn: Binding(get: { me.away }, set: { away in Task { await account.setAway(away) } })) {
-                        Text("Away")
-                        Text("Stops notifications on this Mac and tells askers that you are away.")
-                    }
-                    if let error = account.awayError {
-                        Text(error).font(.caption).foregroundStyle(.red)
-                    }
-                }
+                AwayToggle(account: account, showsDetail: true)
                 LabeledContent("Notifications") {
                     Button("Open System Settings…") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
@@ -143,8 +135,7 @@ private struct AccountSettings: View {
             }
         }
         .formStyle(.grouped)
-        .onAppear { displayName = account.me?.displayName ?? "" }
-        .onChange(of: account.me?.displayName) { _, name in displayName = name ?? "" }
+        .onChange(of: account.me?.displayName, initial: true) { _, name in displayName = name ?? "" }
     }
 
     private func saveDisplayName() {

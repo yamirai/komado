@@ -94,9 +94,7 @@ private struct OptionCard: View {
                     }
                     if option.recommended == true {
                         HStack(alignment: .firstTextBaseline, spacing: 6) {
-                            Text("Recommended").font(.caption.bold())
-                                .padding(.horizontal, 6).padding(.vertical, 2)
-                                .background(Capsule().fill(.quaternary))
+                            RecommendedBadge()
                             if let reason = option.recommendReason {
                                 Text(reason).font(.caption)
                             }

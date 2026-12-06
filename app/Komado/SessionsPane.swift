@@ -8,7 +8,7 @@ struct SessionList: View {
     @Binding var selection: String?
 
     var body: some View {
-        List(model.sessions, selection: $selection) { session in
+        List(Self.sorted(model.sessions), selection: $selection) { session in
             VStack(alignment: .leading, spacing: 2) {
                 HStack {
                     if session.name == ConsultSessionLauncher.sessionName {

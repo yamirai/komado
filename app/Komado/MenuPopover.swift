@@ -24,7 +24,7 @@ struct MenuPopover: View {
                 signedOut
             } else if let openID, let open = inbox.openCard, open.questionID == openID, open.answerableVersion != nil {
                 MenuQuestion(inbox: inbox, open: open, back: { self.openID = nil }) {
-                    show("inbox")
+                    openWindow.inFront(id: "inbox")
                 }
             } else {
                 list
@@ -42,7 +42,7 @@ struct MenuPopover: View {
                 Text(me.displayName ?? "").font(.headline)
                 Text(me.handle ?? "").foregroundStyle(.secondary)
                 Spacer()
-                Toggle("Away", isOn: Binding(get: { me.away }, set: { away in Task { await account.setAway(away) } }))
+                AwayToggle(account: account)
                     .toggleStyle(.switch)
                     .controlSize(.mini)
             } else {
@@ -56,16 +56,13 @@ struct MenuPopover: View {
     private var signedOut: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("You are not signed in.")
-            Button("Sign in…") { show("welcome") }
+            Button("Sign in…") { openWindow.inFront(id: "welcome") }
         }
         .padding(12)
     }
 
     private var list: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let error = account.awayError {
-                Text(error).font(.caption).foregroundStyle(.red).padding(.horizontal, 12).padding(.top, 8)
-            }
             if inbox.toYou.isEmpty {
                 Label("Nothing for you to decide", systemImage: "checkmark.circle")
                     .foregroundStyle(.secondary)
@@ -82,7 +79,9 @@ struct MenuPopover: View {
                                 inbox.selection = question.id
                                 openID = question.id
                             } label: {
-                                MenuQuestionRow(question: question, hasDraft: inbox.draftIDs.contains(question.id))
+                                QuestionRow(question: question, showsAsker: true, hasDraft: inbox.draftIDs.contains(question.id), showsSummary: true)
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .contentShape(Rectangle())
                             }
                             .buttonStyle(MenuRowStyle())
                         }
@@ -90,7 +89,7 @@ struct MenuPopover: View {
                 }
                 .frame(maxHeight: 340)
                 if inbox.toYou.count > Self.listed {
-                    Button("\(inbox.toYou.count - Self.listed) more in komado") { show("inbox") }
+                    Button("\(inbox.toYou.count - Self.listed) more in komado") { openWindow.inFront(id: "inbox") }
                         .buttonStyle(.link)
                         .padding(.horizontal, 12).padding(.bottom, 8)
                 }
@@ -144,7 +143,7 @@ struct MenuPopover: View {
                 Text("Synced \(synced.formatted(.relative(presentation: .named)))").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Open komado") { show("inbox") }
+            Button("Open komado") { openWindow.inFront(id: "inbox") }
             Menu {
                 Button("Settings…") { settings.open(settings.tab) }
                 Button("Claude Code sessions…") { inbox.showSessions() }
@@ -159,38 +158,6 @@ struct MenuPopover: View {
             .accessibilityLabel("More")
         }
         .padding(10)
-    }
-
-    /// The popover is not active, so a window it opens would otherwise stay behind others.
-    private func show(_ id: String) {
-        openWindow(id: id)
-        NSApplication.shared.activate()
-    }
-}
-
-/// A question in the popover's list: the same parts as a row of the main window.
-private struct MenuQuestionRow: View {
-    let question: Question
-    let hasDraft: Bool
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            HStack(spacing: 4) {
-                if question.card.urgency == .blocking {
-                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
-                        .accessibilityLabel("Blocking")
-                }
-                Text(question.card.title).lineLimit(1)
-                Spacer(minLength: 4)
-                if hasDraft {
-                    Text("Claude's draft").font(.caption2.bold()).foregroundStyle(.secondary)
-                }
-            }
-            Text(MenuQuestion.meta(question)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-            Text(question.card.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .contentShape(Rectangle())
     }
 }
 
@@ -224,8 +191,9 @@ private struct MenuQuestion: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
-                    if let question = inbox.toYou.first(where: { $0.id == open.questionID }) {
-                        Text(Self.meta(question)).font(.caption).foregroundStyle(.secondary)
+                    if let question = open.question {
+                        Text([question.asker.displayName, question.waitingText, question.threadText].joined(separator: " · "))
+                            .font(.caption).foregroundStyle(.secondary)
                     }
                     Text(open.card.title).font(.headline)
                     Text(open.card.summary).font(.callout).textSelection(.enabled)
@@ -249,11 +217,7 @@ private struct MenuQuestion: View {
                 .lineLimit(1...3)
             HStack {
                 Spacer()
-                Button(
-                    inbox.isShowingDraft(for: open.questionID, unchanged: true)
-                        ? String(localized: "Send as is")
-                        : AnswerDraft.buttonLabel(card: open.card, optionID: inbox.chosenOptionID)
-                ) {
+                Button(inbox.decideLabel(for: open)) {
                     Task {
                         await inbox.decide(open)
                         back()
@@ -268,8 +232,8 @@ private struct MenuQuestion: View {
     }
 
     private var hasMaterial: Bool {
-        open.card.explainer != nil || !(open.card.evidence ?? []).isEmpty || !(open.card.links ?? []).isEmpty
-            || (open.card.options ?? []).contains { $0.html != nil || $0.image != nil }
+        !open.previewPages.isEmpty || !(open.card.evidence ?? []).isEmpty || !(open.card.links ?? []).isEmpty
+            || (open.card.options ?? []).contains { $0.image != nil }
     }
 
     private func optionRow(_ option: Components.Schemas.QuestionOption) -> some View {
@@ -284,9 +248,7 @@ private struct MenuQuestion: View {
                     HStack(spacing: 4) {
                         Text(verbatim: "\(option.id). \(option.label)").fontWeight(chosen ? .semibold : .regular)
                         if option.recommended == true {
-                            Text("Recommended").font(.caption2.bold())
-                                .padding(.horizontal, 5).padding(.vertical, 1)
-                                .background(Capsule().fill(.quaternary))
+                            RecommendedBadge()
                         }
                     }
                     Text(option.tradeoff).font(.caption).foregroundStyle(.secondary)
@@ -302,12 +264,5 @@ private struct MenuQuestion: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(chosen ? .isSelected : [])
-    }
-
-    /// Who asked, how long it has waited and the thread, as in the main window's rows.
-    static func meta(_ question: Question) -> String {
-        let waiting = question.createdAt.formatted(.relative(presentation: .named))
-        let thread = [question.card.thread.title, question.card.thread.step].compactMap { $0 }.joined(separator: " ")
-        return [question.asker.displayName, waiting, thread].joined(separator: " · ")
     }
 }

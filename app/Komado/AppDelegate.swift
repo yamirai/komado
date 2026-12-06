@@ -46,7 +46,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         account.notifyNeglected = { notifications.postNeglected($0) }
         let consultSession = consultSession
         consultSession.notify = { notifications.postConsultSession($0) }
-        notifications.openConsultSession = { consultSession.reveal() }
+        let settings = settings
+        notifications.openConsultSession = { settings.open(.claudeCode) }
         account.notifyClaudeAnswer = { notifications.postClaudeAnswer($0, label: $1) }
         account.notifyResumedAnswer = { id, label in Task { await notifications.postResumedAnswer(questionID: id, label: label) } }
         let account = account

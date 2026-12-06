@@ -8,7 +8,13 @@ struct ClaudeCodeSettings: View {
     let integration: IntegrationModel
     let consultSession: ConsultSessionModel
     /// The change waiting for the user to confirm it after seeing what is written.
-    @State private var pending: (item: IntegrationItem, on: Bool)?
+    @State private var pending: Change?
+
+    struct Change: Identifiable {
+        let item: IntegrationItem
+        let on: Bool
+        var id: String { "\(item)-\(on)" }
+    }
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -17,9 +23,7 @@ struct ClaudeCodeSettings: View {
             consult
         }
         .formStyle(.grouped)
-        .sheet(isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })) {
-            if let pending { confirmation(pending) }
-        }
+        .sheet(item: $pending) { change in confirmation(change) }
         .onAppear {
             integration.refresh()
             integration.markOffered()
@@ -53,7 +57,7 @@ struct ClaudeCodeSettings: View {
                 }
             }
             ForEach(IntegrationItem.allCases, id: \.self) { item in
-                Toggle(isOn: Binding(get: { integration.states[item] == true }, set: { pending = (item, $0) })) {
+                Toggle(isOn: Binding(get: { integration.states[item] == true }, set: { pending = Change(item: item, on: $0) })) {
                     Text(item.title)
                     Text(Self.detail(item))
                 }
@@ -115,13 +119,13 @@ struct ClaudeCodeSettings: View {
         }
     }
 
-    private func confirmation(_ pending: (item: IntegrationItem, on: Bool)) -> some View {
-        let preview = integration.preview(pending.item, turningOn: pending.on)
+    private func confirmation(_ change: Change) -> some View {
+        let preview = integration.preview(change.item, turningOn: change.on)
         return VStack(alignment: .leading, spacing: 10) {
             Text(
-                pending.on
-                    ? String(localized: "Turn on \(pending.item.title)?")
-                    : String(localized: "Turn off \(pending.item.title)?")
+                change.on
+                    ? String(localized: "Turn on \(change.item.title)?")
+                    : String(localized: "Turn off \(change.item.title)?")
             )
             .font(.headline)
             Text(preview.place).font(.caption).textSelection(.enabled)
@@ -130,9 +134,8 @@ struct ClaudeCodeSettings: View {
             HStack {
                 Spacer()
                 Button("Cancel") { self.pending = nil }.keyboardShortcut(.cancelAction)
-                Button(pending.on ? String(localized: "Turn on") : String(localized: "Turn off")) {
-                    let change = pending
-                    self.pending = nil
+                Button(change.on ? String(localized: "Turn on") : String(localized: "Turn off")) {
+                    pending = nil
                     Task { await integration.set(change.item, on: change.on) }
                 }
                 .keyboardShortcut(.defaultAction)

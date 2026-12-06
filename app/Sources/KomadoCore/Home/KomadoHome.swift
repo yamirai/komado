@@ -69,11 +69,11 @@ public struct KomadoConfig: Equatable, Sendable {
     /// The config file with `server` set: an existing top-level setting is replaced, otherwise it
     /// goes before the first table header, so every other line the user wrote stays.
     public static func settingServer(_ server: URL, in text: String) -> String {
-        let newline = text.contains("\r\n") ? "\r\n" : "\n"
+        let newline = newline(in: text)
         let line = "server = \"\(server.absoluteString)\""
         var lines = text.components(separatedBy: newline)
-        let firstTable = lines.firstIndex { $0.range(of: headerPattern, options: .regularExpression) != nil } ?? lines.count
-        if let existing = lines[..<firstTable].firstIndex(where: { $0.range(of: #"^\s*server\s*="#, options: .regularExpression) != nil }) {
+        let firstTable = lines.firstIndex(where: isHeader) ?? lines.count
+        if let existing = lines[..<firstTable].firstIndex(where: isKey("server")) {
             lines[existing] = line
         } else {
             lines.insert(line, at: firstTable == lines.count && lines.last == "" ? lines.count - 1 : firstTable)
@@ -85,7 +85,7 @@ public struct KomadoConfig: Equatable, Sendable {
     /// `allowlist` array, are replaced where they are or added under the table, and the table is
     /// added at the end when there is none, so every other line the user wrote stays (D-112).
     public static func settingHTMLNetwork(_ network: HTMLNetwork, in text: String) -> String {
-        let newline = text.contains("\r\n") ? "\r\n" : "\n"
+        let newline = newline(in: text)
         var lines = text.components(separatedBy: newline)
         let (value, domains): (String, [String]?) =
             switch network {
@@ -95,10 +95,6 @@ public struct KomadoConfig: Equatable, Sendable {
             }
         let networkLine = "network = \"\(value)\""
         let allowlistLine = domains.map { "allowlist = [" + $0.map { "\"\($0)\"" }.joined(separator: ", ") + "]" }
-        func isHeader(_ line: String) -> Bool { line.range(of: headerPattern, options: .regularExpression) != nil }
-        func isKey(_ key: String) -> (String) -> Bool {
-            { $0.range(of: "^\\s*\(key)\\s*=", options: .regularExpression) != nil }
-        }
         guard let header = lines.firstIndex(where: { $0.range(of: #"^\s*\[\s*html\s*\]\s*(#.*)?$"#, options: .regularExpression) != nil }) else {
             let trailing = lines.last == ""
             if trailing { lines.removeLast() }
@@ -127,7 +123,18 @@ public struct KomadoConfig: Equatable, Sendable {
     }
 
     /// A table header, not a line of a multi-line array that happens to start with "[".
-    private static let headerPattern = #"^\s*\[\[?[A-Za-z0-9_.\-"' ]+\]\]?\s*(#.*)?$"#
+    private static func isHeader(_ line: String) -> Bool {
+        line.range(of: #"^\s*\[\[?[A-Za-z0-9_.\-"' ]+\]\]?\s*(#.*)?$"#, options: .regularExpression) != nil
+    }
+
+    private static func isKey(_ key: String) -> (String) -> Bool {
+        { $0.range(of: "^\\s*\(key)\\s*=", options: .regularExpression) != nil }
+    }
+
+    /// The file's own line ending, kept when lines are changed.
+    private static func newline(in text: String) -> String {
+        text.contains("\r\n") ? "\r\n" : "\n"
+    }
 
     /// The file written on first launch: every setting spelled out with its default and a comment.
     static let template = """
@@ -176,20 +183,21 @@ public struct KomadoHome: Sendable {
     /// Points komado at another server; it connects there when it is opened again (D-082). A file
     /// that exists but cannot be read is left as it is.
     public func setServer(_ server: URL) throws {
-        try prepare()
-        guard let current = String(data: try Data(contentsOf: configFile), encoding: .utf8) else {
-            throw KomadoConfig.Failure.unreadable("not UTF-8 text")
-        }
-        try Data(KomadoConfig.settingServer(server, in: current).utf8).write(to: configFile, options: .atomic)
+        try editConfig { KomadoConfig.settingServer(server, in: $0) }
     }
 
     /// Sets how one-pager HTML may reach the network; it applies when komado is opened again.
     public func setHTMLNetwork(_ network: HTMLNetwork) throws {
+        try editConfig { KomadoConfig.settingHTMLNetwork(network, in: $0) }
+    }
+
+    /// Changes config.toml through `edit`; a file that exists but cannot be read is left as it is.
+    private func editConfig(_ edit: (String) -> String) throws {
         try prepare()
         guard let current = String(data: try Data(contentsOf: configFile), encoding: .utf8) else {
             throw KomadoConfig.Failure.unreadable("not UTF-8 text")
         }
-        try Data(KomadoConfig.settingHTMLNetwork(network, in: current).utf8).write(to: configFile, options: .atomic)
+        try Data(edit(current).utf8).write(to: configFile, options: .atomic)
     }
 
     public func loadConfig() throws -> KomadoConfig {

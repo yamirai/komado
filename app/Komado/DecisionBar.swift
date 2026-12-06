@@ -41,12 +41,10 @@ struct DecisionBar: View {
             TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $model.note, axis: .vertical)
                 .lineLimit(1...4)
             HStack {
-                // Only an open question can be put on hold for a clarification (spec 4).
-                if open.state == .open {
+                if model.canAskForClarification {
                     Button("Ask for clarification…") { model.isAskingForClarification = true }
                 }
-                // Forwarding is for a question still waiting for this user (spec 4).
-                if open.state == .open || open.state == .clarifying {
+                if model.canForward {
                     Button("Forward…") { model.isForwarding = true }
                     .popover(isPresented: $model.isForwarding) {
                         PersonPicker(
@@ -58,11 +56,7 @@ struct DecisionBar: View {
                     }
                 }
                 Spacer()
-                Button(
-                    model.isShowingDraft(for: open.questionID, unchanged: true)
-                        ? String(localized: "Send as is")
-                        : AnswerDraft.buttonLabel(card: open.card, optionID: model.chosenOptionID)
-                ) {
+                Button(model.decideLabel(for: open)) {
                     Task { await model.decide(open) }
                 }
                 .keyboardShortcut(.return, modifiers: .command)
@@ -106,7 +100,7 @@ struct UndoBanner: View {
                 }
             }
             .padding(8)
-            // A plain bar: an answer waiting to be sent is not a warning.
+            // The plain bar's color: the warning colors are kept for refusals.
             .background(.bar)
         }
     }

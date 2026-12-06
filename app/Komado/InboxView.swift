@@ -16,9 +16,9 @@ struct InboxView: View {
         NavigationSplitView {
             sidebar
         } detail: {
-            let open = model.showsSessions ? nil : model.openCard
+            let open = model.box == .sessions ? nil : model.openCard
             Group {
-                if model.showsSessions {
+                if model.box == .sessions {
                     sessionDetail
                 } else {
                     center(open)
@@ -45,12 +45,12 @@ struct InboxView: View {
                     }
                     .help("Refresh")
                     Button {
-                        model.preview = model.preview == nil ? Self.firstPage(of: open) : nil
+                        model.preview = model.preview == nil ? open?.previewPages.first : nil
                     } label: {
                         Label("Preview", systemImage: "sidebar.right")
                     }
                     .help("Show or hide the explainer and the samples")
-                    .disabled(Self.firstPage(of: open) == nil)
+                    .disabled(open?.previewPages.isEmpty ?? true)
                 }
             }
         }
@@ -58,50 +58,52 @@ struct InboxView: View {
         .task(id: model.listRevision) { await model.showStored() }
         .focusedSceneValue(\.inbox, model)
         .onChange(of: model.draftsRevision) { model.refreshDrafts() }
-        .onChange(of: model.section) { model.selection = nil }
+        // The Sessions box's count, before the box is first opened.
+        .task { await sessions.refreshIfStale() }
     }
 
     /// The window's title is the box shown, as in Mail.
-    private var title: String {
-        if model.showsSessions { return String(localized: "Sessions") }
-        switch model.section {
-        case .toYou: return String(localized: "For you")
-        case .fromYou: return String(localized: "Sent")
-        case .decisions: return String(localized: "Decision log")
+    private var title: String { Self.title(model.box) }
+
+    private static func title(_ box: InboxModel.Box) -> String {
+        switch box {
+        case .toYou: String(localized: "For you")
+        case .fromYou: String(localized: "Sent")
+        case .decisions: String(localized: "Decision log")
+        case .sessions: String(localized: "Sessions")
         }
     }
 
-    /// The page the preview opens on: the explainer, otherwise the first sample.
-    static func firstPage(of open: InboxModel.OpenCard?) -> InboxModel.Preview? {
-        guard let card = open?.card else { return nil }
-        if card.explainer != nil { return .explainer }
-        return card.options?.first { $0.html != nil }.map { .sample(optionID: $0.id) }
+    private static func icon(_ box: InboxModel.Box) -> String {
+        switch box {
+        case .toYou: "tray"
+        case .fromYou: "paperplane"
+        case .decisions: "checkmark.seal"
+        case .sessions: "terminal"
+        }
+    }
+
+    /// What needs the user in each box: questions waiting, sent questions that need a supplement,
+    /// and sessions waiting for confirmation.
+    private func count(_ box: InboxModel.Box) -> Int {
+        switch box {
+        case .toYou: model.toYou.count
+        case .fromYou: model.needSupplementCount
+        case .decisions: 0
+        case .sessions: sessions.sessions.count { $0.activity == .waitingForConfirmation }
+        }
     }
 
     private var sidebar: some View {
         VStack(spacing: 0) {
             VStack(spacing: 2) {
-                box("For you", systemImage: "tray", count: model.toYou.count, selected: !model.showsSessions && model.section == .toYou) {
-                    model.section = .toYou
-                }
-                box("Sent", systemImage: "paperplane", count: model.needSupplementCount, selected: !model.showsSessions && model.section == .fromYou) {
-                    model.section = .fromYou
-                }
-                box("Decision log", systemImage: "checkmark.seal", count: 0, selected: !model.showsSessions && model.section == .decisions) {
-                    model.section = .decisions
-                }
-                box(
-                    "Sessions",
-                    systemImage: "terminal",
-                    count: sessions.sessions.count { $0.activity == .waitingForConfirmation },
-                    selected: model.showsSessions
-                ) {
-                    model.showsSessions = true
+                ForEach(InboxModel.Box.allCases, id: \.self) { box in
+                    boxRow(box)
                 }
             }
             .padding(8)
             Divider()
-            if let filter = model.threadFilter, !model.showsSessions {
+            if let filter = model.threadFilter, model.box != .sessions {
                 HStack {
                     Label(filter.title, systemImage: "line.3.horizontal.decrease.circle").lineLimit(1)
                     Spacer()
@@ -119,7 +121,7 @@ struct InboxView: View {
             // The list takes the rest of the column, so an empty one keeps the boxes at the top
             // and its message in the middle of the list's own space.
             Group {
-                if model.showsSessions {
+                if model.box == .sessions {
                     SessionList(model: sessions, selection: $sessionSelection)
                 } else {
                     list
@@ -133,10 +135,14 @@ struct InboxView: View {
     }
 
     /// One of the four boxes, a row like the top of Mail's sidebar.
-    private func box(_ title: LocalizedStringKey, systemImage: String, count: Int, selected: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+    private func boxRow(_ box: InboxModel.Box) -> some View {
+        let selected = model.box == box
+        let count = count(box)
+        return Button {
+            model.box = box
+        } label: {
             HStack {
-                Label(title, systemImage: systemImage)
+                Label(Self.title(box), systemImage: Self.icon(box))
                 Spacer()
                 if count > 0 {
                     Text(verbatim: "\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
@@ -208,7 +214,7 @@ struct InboxView: View {
                 session: session,
                 questions: model.fromYou.filter { $0.sessionId != nil && $0.sessionId == session.sessionID }
             ) { question in
-                model.section = .fromYou
+                model.box = .fromYou
                 model.selection = question.id
             }
         } else {
@@ -236,10 +242,7 @@ struct InboxView: View {
                         card: open.card,
                         // A past decision shows the option that was chosen and cannot be changed.
                         chosenOptionID: open.decidedOptionID == nil ? $model.chosenOptionID : .constant(open.decidedOptionID),
-                        previewingOptionID: {
-                            if case .sample(let optionID) = model.preview { return optionID }
-                            return nil
-                        }()
+                        previewingOptionID: model.previewingOptionID
                     ) { option in
                         model.preview = .sample(optionID: option.id)
                     }
@@ -269,10 +272,12 @@ struct InboxView: View {
     }
 }
 
-private struct QuestionRow: View {
+/// A question in a list, the same in the main window and the menu bar popover.
+struct QuestionRow: View {
     let question: Question
     let showsAsker: Bool
     let hasDraft: Bool
+    var showsSummary = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
@@ -287,7 +292,7 @@ private struct QuestionRow: View {
                 }
                 if hasDraft {
                     Spacer()
-                    // Where it came from, not a state: a Claude mark rather than a state badge.
+                    // Marks where the answer came from, so it takes the Claude mark, not a state's badge.
                     Label("Claude's draft", systemImage: "sparkles").font(.caption).foregroundStyle(.purple)
                 }
                 if !showsAsker {
@@ -300,14 +305,15 @@ private struct QuestionRow: View {
                 }
             }
             Text(detail).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            if showsSummary {
+                Text(question.card.summary).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
         }
     }
 
     private var detail: String {
         let who = showsAsker ? question.asker.displayName : (question.recipient?.displayName ?? question.card.to)
-        let waiting = question.createdAt.formatted(.relative(presentation: .named))
-        let thread = [question.card.thread.title, question.card.thread.step].compactMap { $0 }.joined(separator: " · ")
-        return "\(who) · \(waiting) · \(thread)"
+        return [who, question.waitingText, question.threadText].joined(separator: " · ")
     }
 }
 
@@ -347,7 +353,7 @@ private struct QuestionMeta: View {
             Text(line).foregroundStyle(.secondary).textSelection(.enabled)
             Text(verbatim: "·").foregroundStyle(.secondary)
             // The thread leads to its other questions and decisions (spec 7.2).
-            Button(thread, action: filterThread)
+            Button(question.threadText, action: filterThread)
                 .buttonStyle(.link)
                 .help("Show only this thread")
         }
@@ -358,13 +364,9 @@ private struct QuestionMeta: View {
         let person = mine
             ? String(localized: "To \(question.recipient.map { "\($0.displayName) \($0.handle)" } ?? question.card.to)")
             : String(localized: "From \(question.asker.displayName) \(question.asker.handle)")
-        let waiting = question.createdAt.formatted(.relative(presentation: .named))
-        return [person, waiting].joined(separator: " · ")
+        return [person, question.waitingText].joined(separator: " · ")
     }
 
-    private var thread: String {
-        [question.card.thread.title, question.card.thread.step].compactMap { $0 }.joined(separator: " ")
-    }
 }
 
 /// A past decision in the Decision log: what was chosen, by whom and when.

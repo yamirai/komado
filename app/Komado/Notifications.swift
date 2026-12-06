@@ -84,7 +84,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Opens the consult session's window.
+    /// Opens the consult session's settings.
     var openConsultSession: (@MainActor () -> Void)?
 
     /// A day before the consult session's /loop ends, and when it stops (spec 8.5).

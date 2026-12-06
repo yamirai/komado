@@ -21,6 +21,12 @@ final class InboxModel {
         var decision: Decision? = nil
         /// The question itself, for who asked whom and when; absent for a decision found only on the server.
         var question: Question? = nil
+
+        /// The pages the preview can show: the explainer first, then the samples in option order.
+        var previewPages: [Preview] {
+            (card.explainer == nil ? [] : [.explainer])
+                + (card.options ?? []).filter { $0.html != nil }.map { .sample(optionID: $0.id) }
+        }
     }
 
     /// What the preview at the right shows: the explainer page or an option's HTML sample (spec 7.2).
@@ -30,11 +36,33 @@ final class InboxModel {
     }
 
     private let account: AccountModel
-    var section: Inbox.Section = .toYou {
-        didSet { showsSessions = false }
+    /// The sidebar's four boxes: three of questions and Claude Code's sessions (D-111).
+    enum Box: CaseIterable {
+        case toYou, fromYou, decisions, sessions
     }
-    /// The fourth box of the sidebar: Claude Code's sessions rather than questions (D-111).
-    var showsSessions = false
+
+    /// The box shown; another box starts with nothing selected.
+    var box: Box = .toYou {
+        didSet { if box != oldValue { selection = nil } }
+    }
+
+    /// The box of questions shown, for the code that only deals with questions.
+    var section: Inbox.Section {
+        get {
+            switch box {
+            case .fromYou: .fromYou
+            case .decisions: .decisions
+            case .toYou, .sessions: .toYou
+            }
+        }
+        set {
+            box = switch newValue {
+            case .toYou: .toYou
+            case .fromYou: .fromYou
+            case .decisions: .decisions
+            }
+        }
+    }
     /// A thread chosen from a card, to see only its questions and decisions in the boxes.
     var threadFilter: ThreadFilter?
 
@@ -51,7 +79,8 @@ final class InboxModel {
             editedDraft = nil
             isAskingForClarification = false
             isForwarding = false
-            preview = openCard?.card.explainer != nil ? .explainer : nil
+            // The asker's explainer opens with its question; samples open when asked for.
+            preview = openCard?.previewPages.first == .explainer ? .explainer : nil
             showDraft()
         }
     }
@@ -324,7 +353,8 @@ final class InboxModel {
 
     /// Whether the open card can be decided as it is: an option chosen or an answer written.
     var canDecide: Bool { openCard.flatMap(draft(for:)) != nil }
-    /// Only a question still waiting for this user can be put on hold for a clarification (spec 4).
+    /// Only an open question still waiting for this user can be put on hold for a clarification,
+    /// and only a question still waiting for this user can be forwarded (spec 4).
     var canAskForClarification: Bool { openCard?.answerableVersion != nil && openCard?.state == .open }
     var canForward: Bool { openCard?.answerableVersion != nil }
 
@@ -344,8 +374,21 @@ final class InboxModel {
     var needSupplementCount: Int { fromYou.count { $0.state == .clarifying } }
 
     func showSessions() {
-        showsSessions = true
+        box = .sessions
         revealRequest += 1
+    }
+
+    /// The option whose sample is in the preview, if any.
+    var previewingOptionID: String? {
+        if case .sample(let optionID) = preview { return optionID }
+        return nil
+    }
+
+    /// The decision bar's button: Claude's draft as it is, or the option and kind being decided.
+    func decideLabel(for open: OpenCard) -> String {
+        isShowingDraft(for: open.questionID, unchanged: true)
+            ? String(localized: "Send as is")
+            : AnswerDraft.buttonLabel(card: open.card, optionID: chosenOptionID)
     }
 
     func selectNext() { moveSelection(by: 1) }
@@ -353,10 +396,11 @@ final class InboxModel {
 
     private func moveSelection(by step: Int) {
         let ids: [String] =
-            switch section {
+            switch box {
             case .toYou: shownToYou.map(\.id)
             case .fromYou: shownFromYou.map(\.id)
             case .decisions: shownDecisions.map(\.id)
+            case .sessions: []
             }
         guard !ids.isEmpty else { return }
         guard let current = selection, let index = ids.firstIndex(of: current) else {

@@ -78,20 +78,14 @@ private struct MenuLabel: View {
             guard invite != nil else { return }
             settings.open(.connections)
         }
-        .onChange(of: inbox.revealRequest) { show("inbox") }
-        .onChange(of: account.onboardingRequest) { show("welcome") }
+        .onChange(of: inbox.revealRequest) { openWindow.inFront(id: "inbox") }
+        .onChange(of: account.onboardingRequest) { openWindow.inFront(id: "welcome") }
         // The first sign-in on this Mac ends on the first-run window's optional steps.
-        .onChange(of: integration.offerRequest) { show("welcome") }
-        .onChange(of: consultSession.revealRequest) { settings.open(.claudeCode) }
+        .onChange(of: integration.offerRequest) { openWindow.inFront(id: "welcome") }
         .onChange(of: consultSession.attachRequest) { openWindow(id: "session", value: ConsultSessionLauncher.sessionName) }
         .onChange(of: settings.openRequest) {
             openSettings()
             NSApplication.shared.activate()
         }
-    }
-
-    private func show(_ id: String) {
-        openWindow(id: id)
-        NSApplication.shared.activate()
     }
 }

@@ -12,9 +12,7 @@ final class ConsultSessionModel {
     private(set) var message: String?
     /// Whether the consult session is watching, as last checked.
     private(set) var state: ConsultSessionWatch.State = .notOpened
-    /// Asks the menu bar to open the consult session's window; changed by a notification.
-    private(set) var revealRequest = 0
-    /// Asks the consult session's window to show the session in a terminal; changed once it is open.
+    /// Asks for the session's terminal window; changed once the session is open.
     private(set) var attachRequest = 0
     var notify: (@MainActor (ConsultSessionWatch.Notice) -> Void)?
     /// Files in ~/.komado the user edited whose default changed since (spec 7.8).
@@ -23,8 +21,6 @@ final class ConsultSessionModel {
     init(mcpPath: String) {
         launcher = ConsultSessionLauncher(mcpPath: mcpPath)
     }
-
-    func reveal() { revealRequest += 1 }
 
     /// Brings the files komado still owns up to date and lists the edited ones with a new default.
     func refreshFiles() {
