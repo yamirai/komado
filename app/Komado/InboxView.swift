@@ -153,6 +153,16 @@ struct InboxView: View {
             List(model.shownDecisions, id: \.id, selection: $model.selection) { DecisionRow(decision: $0) }
                 .searchable(text: $model.decisionSearch, prompt: "Search titles and threads")
                 .task(id: model.decisionSearch) { await model.searchServer() }
+                .safeAreaInset(edge: .top) {
+                    if model.searchLimited {
+                        Label("Too many searches in the last hour. Only decisions on this Mac are shown; try again later.", systemImage: "exclamationmark.triangle")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                    }
+                }
         }
     }
 

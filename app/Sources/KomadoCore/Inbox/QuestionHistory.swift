@@ -70,6 +70,8 @@ public struct QuestionsService: Sendable {
         case invalidCard(String)
         /// A resend cancelled the original but could not send the new question.
         case cancelledNotResent
+        /// The server's send-rate limit was reached (429 `rate_limited`), such as searches per hour.
+        case rateLimited
         case failed
     }
 
@@ -121,6 +123,7 @@ public struct QuestionsService: Sendable {
         switch try await client.v1SearchDecisions(query: .init(q: text, limit: Int32(limit))) {
         case .ok(let ok): return try ok.body.json.decisions
         case .unauthorized: throw KomadoSession.Failure.signedOut
+        case .tooManyRequests: throw Failure.rateLimited
         default: throw Failure.failed
         }
     }

@@ -15,7 +15,7 @@ struct BridgeMethods {
         } catch let error as BridgeError {
             return BridgeResponse(id: request.id, error: error)
         } catch QuestionsService.Failure.gone {
-            return BridgeResponse(id: request.id, error: Self.notYours)
+            return BridgeResponse(id: request.id, error: BridgeError.notYours)
         } catch let error as QuestionSender.Failure {
             return BridgeResponse(id: request.id, error: BridgeError(code: "refused", message: error.message))
         } catch where KomadoSession.requiresSignIn(error) {
@@ -78,7 +78,7 @@ struct BridgeMethods {
         let questions = QuestionsService(client: account.session.client)
         if let id = params?["questionId"]?.stringValue {
             let detail = try await questions.detail(id)
-            guard detail.question.asker.userId == me else { throw Self.notYours }
+            guard detail.question.asker.userId == me else { throw BridgeError.notYours }
             return StatusReport.render(detail.question, decision: detail.decision, replies: detail.replies)
         }
         let own = StatusReport.ownQuestions(await account.store.questions(), me: me, session: params?["sessionId"]?.stringValue)
@@ -99,7 +99,6 @@ struct BridgeMethods {
         }
         return reports.joined(separator: "\n\n")
     }
-    static let notYours = BridgeError(code: "not_found", message: "No question of yours has this ID.")
 
     /// What the hooks hand to the asking session: its answers and clarification requests not yet
     /// handed over, each recorded as handed off as it is taken (spec 8.4).
@@ -174,8 +173,15 @@ struct BridgeMethods {
         guard let me = account.me?.userId else { throw Self.signInFirst }
         let text = params?["query"]?.stringValue ?? ""
         var decisions: [Decision]? = []
+        var unavailable = "Past decisions could not be read now."
         if !text.isEmpty {
-            decisions = try? await QuestionsService(client: account.session.client).searchDecisions(text, limit: 10)
+            do {
+                decisions = try await QuestionsService(client: account.session.client).searchDecisions(text, limit: 10)
+            } catch QuestionsService.Failure.rateLimited {
+                (decisions, unavailable) = (nil, SearchReport.rateLimited)
+            } catch {
+                decisions = nil
+            }
         }
         let (_, ranked) = await suggestions(
             me: me,
@@ -183,7 +189,7 @@ struct BridgeMethods {
             threadID: params?["threadId"]?.stringValue,
             topic: params?["topic"]?.stringValue
         )
-        return SearchReport.render(decisions: decisions, suggestions: Array(ranked.prefix(5)))
+        return SearchReport.render(decisions: decisions, unavailable: unavailable, suggestions: Array(ranked.prefix(5)))
     }
 
     /// An answer the user told Claude to send (spec 8.6): it goes to the server at once, and Claude
@@ -231,10 +237,7 @@ struct BridgeMethods {
         else { throw BridgeError.invalidParams }
         let questions = QuestionsService(client: account.session.client)
         let question = try await questions.detail(id).question
-        // A supplement speaks for the asker; a clarification request to the asker stays open.
-        if question.asker.userId == me {
-            try AskerSession.check(questionSession: question.sessionId, caller: params?["sessionId"]?.stringValue)
-        }
+        try AskerSession.check(.reply, asker: question.asker.userId, questionSession: question.sessionId, me: me, caller: params?["sessionId"]?.stringValue)
         do {
             let sent = try await questions.reply(to: question, body: body)
             account.syncSoon()
@@ -252,8 +255,7 @@ struct BridgeMethods {
         guard let id = params?["questionId"]?.stringValue else { throw BridgeError.invalidParams }
         let questions = QuestionsService(client: account.session.client)
         let question = try await questions.detail(id).question
-        guard question.asker.userId == me else { throw Self.notYours }
-        try AskerSession.check(questionSession: question.sessionId, caller: params?["sessionId"]?.stringValue)
+        try AskerSession.check(.cancel, asker: question.asker.userId, questionSession: question.sessionId, me: me, caller: params?["sessionId"]?.stringValue)
         do {
             try await questions.cancel(question)
         } catch QuestionsService.Failure.refused(let refusal) {

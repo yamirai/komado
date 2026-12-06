@@ -2181,6 +2181,16 @@
         }
       }
     },
+    "Too many searches in the last hour. Only decisions on this Mac are shown; try again later.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 時間の検索の回数が上限に達しました。この Mac にある決定だけを表示しています。しばらくしてからもう一度検索してください。"
+          }
+        }
+      }
+    },
     "Try again": {
       "localizations": {
         "ja": {

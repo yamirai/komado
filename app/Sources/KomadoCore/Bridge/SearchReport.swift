@@ -6,10 +6,17 @@ import KomadoAPI
 /// by someone else and wrapped as data, and who to ask, most likely first.
 public enum SearchReport {
     /// `decisions` is nil when the server could not be searched; the suggestions are local.
-    public static func render(decisions: [Decision]?, suggestions: [Components.Schemas.UserSummary]) -> String {
+    /// Too many searches in the last hour (D-123); said instead of "could not be read".
+    public static let rateLimited = "Past decisions could not be searched: too many searches in the last hour. Try again later."
+
+    public static func render(
+        decisions: [Decision]?,
+        unavailable: String = "Past decisions could not be read now.",
+        suggestions: [Components.Schemas.UserSummary]
+    ) -> String {
         var parts: [String] = []
         guard let decisions else {
-            parts.append("Past decisions could not be read now.")
+            parts.append(unavailable)
             parts.append(recipients(suggestions))
             return parts.joined(separator: "\n\n")
         }

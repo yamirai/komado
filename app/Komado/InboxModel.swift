@@ -110,10 +110,14 @@ final class InboxModel {
         decisions = Inbox.merged(Inbox.search(allDecisions, matching: decisionSearch), foundOnServer)
     }
 
+    /// The server refused the last search for too many in an hour (D-123); only synced matches show.
+    private(set) var searchLimited = false
+
     /// Looks the search up on the server too, so decisions older than the synced history are found.
     func searchServer() async {
         // Results for the earlier text go at once, so they never mix with the new search.
         foundOnServer = []
+        searchLimited = false
         let text = decisionSearch.trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return }
         // Typing goes on while this waits; a newer search cancels this one.
@@ -123,6 +127,8 @@ final class InboxModel {
             if !Task.isCancelled { foundOnServer = found }
         } catch where KomadoSession.requiresSignIn(error) {
             await account.signedOut()
+        } catch QuestionsService.Failure.rateLimited {
+            searchLimited = !Task.isCancelled
         } catch {
             // The synced matches still show; the server's are only extra.
         }

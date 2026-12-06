@@ -15,4 +15,8 @@ import Testing
     #expect(report.contains("Suggested recipients, most likely first: @sato, @suzuki"))
     #expect(SearchReport.render(decisions: nil, suggestions: [person("sato")]).hasPrefix("Past decisions could not be read now."))
     #expect(SearchReport.render(decisions: [], suggestions: []).contains("No past decisions match."))
+    // Over the hourly search limit, Claude is told why, and the suggestions still come.
+    let limited = SearchReport.render(decisions: nil, unavailable: SearchReport.rateLimited, suggestions: [person("sato")])
+    #expect(limited.hasPrefix(SearchReport.rateLimited))
+    #expect(limited.contains("@sato"))
 }
