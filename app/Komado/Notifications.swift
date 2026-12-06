@@ -16,7 +16,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func requestPermission() {
-        center.requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
+        center.requestAuthorization(options: [.alert, .sound]) { _, _ in }
     }
 
     func post(_ questions: [Question]) {
