@@ -1,15 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
   <defs>
-    <mask id="kn" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
-      <rect width="100" height="100" fill="#fff"/>
-      <circle cx="67" cy="28" r="9.5" fill="#000"/>
-    </mask>
+    <clipPath id="kn"><path clip-rule="evenodd" d="M0 0H100V100H0Z M67 18.5a9.5 9.5 0 1 0 0.001 0Z"/></clipPath>
+    <clipPath id="wclip"><path d="M34 74V46a16 16 0 0 1 32 0v28z"/></clipPath>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3e3b38"/><stop offset="1" stop-color="#22201f"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity=".04"/><stop offset="1" stop-color="#fff" stop-opacity=".08"/></linearGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fdfbf6"/><stop offset="1" stop-color="#e6dfcf"/></linearGradient>
+    <radialGradient id="dot" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="#8cc4f2"/><stop offset=".55" stop-color="#4c9be0"/><stop offset="1" stop-color="#1f74c4"/></radialGradient>
   </defs>
-  <rect x="10" y="10" width="80" height="80" rx="18" fill="#2f2d2b"/>
-  <rect x="10.5" y="10.5" width="79" height="79" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1"/>
-  <g mask="url(#kn)">
-    <path d="M34 74V46a16 16 0 0 1 32 0v28z" fill="#f5f1e8"/>
-    <path d="M44.67 28v46M55.33 28v46" stroke="#2f2d2b" stroke-width="2.4"/>
+  <rect x="10" y="12.2" width="80" height="80" rx="18" fill="#000" opacity=".10"/>
+  <rect x="10" y="11.2" width="80" height="80" rx="18" fill="#000" opacity=".14"/>
+  <rect x="10" y="10" width="80" height="80" rx="18" fill="url(#bg)"/>
+  <rect x="10.5" y="10.5" width="79" height="79" rx="17.5" fill="none" stroke="url(#edge)" stroke-width="1"/>
+  <g clip-path="url(#kn)">
+    <path d="M34 75.6V47.6a16 16 0 0 1 32 0v28z" fill="#000" opacity=".35"/>
+    <path d="M34 74V46a16 16 0 0 1 32 0v28z" fill="url(#win)"/>
+    <g clip-path="url(#wclip)"><path d="M44.67 28v46M55.33 28v46" stroke="#2f2d2b" stroke-width="2.4"/></g>
   </g>
-  <circle cx="67" cy="28" r="6.5" fill="#4c9be0"/>
+  <circle cx="67" cy="29" r="6.5" fill="#000" opacity=".3"/>
+  <circle cx="67" cy="28" r="6.5" fill="url(#dot)"/>
 </svg>
