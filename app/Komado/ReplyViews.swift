@@ -10,19 +10,28 @@ struct ReplyList: View {
     @State private var replies: [Components.Schemas.Reply] = []
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // Full width and alike for both sides; the heading says whose it is (design: ReplyThread).
+        VStack(alignment: .leading, spacing: 8) {
             ForEach(replies, id: \.id) { reply in
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(reply.kind == .clarification ? "Clarification from \(reply.author.displayName)" : "Supplement from \(reply.author.displayName)")
-                        .font(.caption.bold())
-                    Text(reply.body).textSelection(.enabled)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(heading(reply))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Text(reply.body).font(.callout).textSelection(.enabled)
                 }
-                .padding(8)
+                .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 6).fill(Color.bgTertiary))
+                .background(Color.bgTertiary, in: .rect(cornerRadius: 8))
             }
         }
         .task(id: "\(questionID)-\(model.syncRevision)") { replies = await model.replies(for: questionID) }
+    }
+
+    private func heading(_ reply: Components.Schemas.Reply) -> String {
+        let who = reply.kind == .clarification
+            ? String(localized: "Clarification from \(reply.author.displayName)")
+            : String(localized: "Supplement from \(reply.author.displayName)")
+        return "\(who) · \(reply.createdAt.formatted(date: .omitted, time: .shortened))"
     }
 }
 

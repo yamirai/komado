@@ -20,11 +20,12 @@ struct QuestionCardView: View {
                     lines(prior)
                 }
             }
-            Text(card.title).font(.title2.bold())
-            Text(card.summary).textSelection(.enabled)
+            // Three sizes on the card: the title, the body and captions (design: question card).
+            Text(card.title).font(.title3.weight(.semibold))
+            Text(card.summary).font(.callout).textSelection(.enabled)
             if let constraints = card.constraints, !constraints.isEmpty {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Constraints").font(.headline)
+                    Text("Constraints").font(.callout.weight(.semibold))
                     lines(constraints)
                 }
             }
@@ -46,11 +47,12 @@ struct QuestionCardView: View {
     }
 
     private func lines(_ items: [String]) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             ForEach(Array(items.enumerated()), id: \.offset) { _, line in
                 Text("• \(line)")
             }
         }
+        .font(.callout)
     }
 
     private func optionCards(_ options: [Components.Schemas.QuestionOption]) -> some View {
@@ -83,45 +85,54 @@ private struct OptionCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: choose) {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack {
-                        Image(systemName: isChosen ? "checkmark.circle.fill" : "circle")
-                            .foregroundStyle(isChosen ? Color.accentColor : .secondary)
-                        Text(verbatim: "\(letter). \(option.label)").font(.headline)
-                        Spacer()
-                        Text(verbatim: "\(number)").font(.caption.monospaced()).foregroundStyle(.secondary)
-                            .accessibilityLabel("Key \(number)")
-                    }
-                    if option.recommended == true {
-                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        OptionKey(number: number)
+                        Text(verbatim: "\(letter). \(option.label)").font(.callout.weight(.semibold))
+                        if option.recommended == true {
                             RecommendedBadge()
-                            if let reason = option.recommendReason {
-                                Text(reason).font(.caption)
-                            }
                         }
                     }
-                    Text(option.tradeoff).font(.callout).foregroundStyle(.secondary)
+                    Text(option.tradeoff).font(.caption).foregroundStyle(.secondary)
+                    if option.recommended == true, let reason = option.recommendReason {
+                        Text(reason).font(.caption).foregroundStyle(Color.textBrand)
+                    }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityAddTraits(isChosen ? .isSelected : [])
+            // Kept apart from choosing the card, so trying a sample never chooses it (design: OptionCard).
             if option.html != nil {
                 Button(isPreviewing ? String(localized: "Showing the sample") : String(localized: "See the sample"), action: tryOut)
+                    .buttonStyle(.borderless)
+                    .controlSize(.small)
                     .disabled(isPreviewing)
             }
         }
         .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(isChosen ? Color.bgBrandSubtle : hovering ? Color.bgTertiary : Color.clear)
-        )
+        .background(hovering && !isChosen ? Color.bgTertiary : Color.clear, in: .rect(cornerRadius: 8))
+        // The chosen card is told by its thicker blue border, not by a fill (design: OptionCard).
         .overlay(
             RoundedRectangle(cornerRadius: 8)
                 .strokeBorder(isChosen ? Color.borderBrand : Color.borderPrimary, lineWidth: isChosen ? 2 : 1)
         )
         .onHover { hovering = $0 }
+    }
+}
+
+/// The number key that chooses an option, drawn like a key cap (design: OptionCard).
+struct OptionKey: View {
+    let number: Int
+
+    var body: some View {
+        Text(verbatim: "\(number)")
+            .font(.caption.monospaced())
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 4)
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(Color.borderPrimary))
+            .accessibilityLabel("Key \(number)")
     }
 }

@@ -14,15 +14,19 @@ struct HTMLPageView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            // Neutral and quiet, told by its icon and words (design: showing what Claude made).
             HStack {
                 Image(systemName: "exclamationmark.shield")
                 Text("This page was made by the asker's Claude.")
                 Spacer()
-                Text(networkLabel).foregroundStyle(.secondary)
+                Text(networkLabel)
             }
             .font(.caption)
-            .padding(6)
-            .background(.bar)
+            .foregroundStyle(.secondary)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
+            .background(Color.bgTertiary, in: .rect(cornerRadius: 8))
+            .padding(8)
             if blocked {
                 ContentUnavailableView(
                     "The page was not opened",

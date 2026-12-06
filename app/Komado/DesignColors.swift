@@ -8,6 +8,7 @@ extension Color {
     static let textError = Color("text-error")
     static let textSuccess = Color("text-success")
     static let textWarning = Color("text-warning")
+    static let bgSecondary = Color("bg-secondary")
     static let bgTertiary = Color("bg-tertiary")
     static let bgBrandSubtle = Color("bg-brand-subtle")
     static let bgErrorSubtle = Color("bg-error-subtle")

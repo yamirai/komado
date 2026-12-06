@@ -14,12 +14,93 @@ extension Components.Schemas.Question {
     }
 }
 
+/// A short label on an item: a state, an urgency or a recommendation (design: Badge). The tone is
+/// never the only cue; the words say the same.
+struct Badge: View {
+    enum Tone {
+        case neutral, warning, success, error, brand
+
+        var text: Color {
+            switch self {
+            case .neutral: .secondary
+            case .warning: .textWarning
+            case .success: .textSuccess
+            case .error: .textError
+            case .brand: .textBrand
+            }
+        }
+
+        var fill: Color {
+            switch self {
+            case .neutral: .bgTertiary
+            case .warning: .bgWarningSubtle
+            case .success: .bgSuccessSubtle
+            case .error: .bgErrorSubtle
+            case .brand: .bgBrandSubtle
+            }
+        }
+    }
+
+    let title: String
+    var tone: Tone = .neutral
+    var systemImage: String?
+
+    var body: some View {
+        HStack(spacing: 4) {
+            if let systemImage { Image(systemName: systemImage) }
+            Text(title)
+        }
+        .font(.caption.weight(.semibold))
+        .foregroundStyle(tone.text)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .background(tone.fill, in: .rect(cornerRadius: 4))
+    }
+}
+
 /// The mark of the option the asker's Claude recommends, the same on every card.
 struct RecommendedBadge: View {
+    var body: some View { Badge(title: String(localized: "Recommended"), tone: .brand) }
+}
+
+/// A question whose asker's work is stopped until it is decided (urgency `blocking`).
+struct BlockingBadge: View {
+    var body: some View { Badge(title: String(localized: "Blocking"), tone: .warning, systemImage: "exclamationmark.circle") }
+}
+
+/// A band that stays in the pane while a condition lasts, with what to do next at its end (design:
+/// Alert).
+struct NoticeBand<Actions: View>: View {
+    enum Tone {
+        case warning, error
+
+        var systemImage: String { self == .warning ? "exclamationmark.triangle" : "xmark.octagon" }
+        var text: Color { self == .warning ? .textWarning : .textError }
+        var fill: Color { self == .warning ? .bgWarningSubtle : .bgErrorSubtle }
+    }
+
+    let tone: Tone
+    let message: String
+    var lineLimit: Int?
+    @ViewBuilder var actions: Actions
+
     var body: some View {
-        Text("Recommended").font(.caption.bold()).foregroundStyle(Color.textBrand)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(Color.bgBrandSubtle))
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Image(systemName: tone.systemImage).foregroundStyle(tone.text)
+            Text(message).lineLimit(lineLimit).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            actions
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(tone.fill, in: .rect(cornerRadius: 8))
+    }
+}
+
+extension NoticeBand where Actions == EmptyView {
+    init(tone: Tone, message: String, lineLimit: Int? = nil) {
+        self.init(tone: tone, message: message, lineLimit: lineLimit) { EmptyView() }
     }
 }
 
@@ -54,18 +135,14 @@ struct RefusalBanner: View {
 
     var body: some View {
         if let unsent = inbox.unsent {
-            HStack {
-                Image(systemName: "exclamationmark.triangle").foregroundStyle(Color.textWarning)
-                Text(unsent.message).lineLimit(compact ? 2 : nil)
-                Spacer()
+            NoticeBand(tone: .warning, message: unsent.message, lineLimit: compact ? 2 : nil) {
                 if !compact && unsent.canDecideAgain {
                     Button("Open the question") { inbox.openUnsent() }
                 }
                 Button("OK") { inbox.dismissUnsent() }
             }
             .font(compact ? .callout : nil)
-            .padding(compact ? 12 : 8)
-            .background(compact ? Color.clear : Color.bgWarningSubtle)
+            .padding(12)
         }
     }
 }

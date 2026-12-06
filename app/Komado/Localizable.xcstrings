@@ -351,6 +351,16 @@
         }
       }
     },
+    "Choose one in the list on the left.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "左の一覧から選んでください。"
+          }
+        }
+      }
+    },
     "Choose your ID": {
       "localizations": {
         "ja": {
@@ -677,6 +687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "決定の記録"
+          }
+        }
+      }
+    },
+    "Decisions on questions you asked or answered are kept here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送った質問と答えた質問の決定が、ここに残ります。"
           }
         }
       }
@@ -1067,6 +1087,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "4 時間答えがありません。宛先を変えますか？"
+          }
+        }
+      }
+    },
+    "No decisions yet": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決定はまだありません"
           }
         }
       }
@@ -2337,6 +2367,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "作業中に Claude Code が判断を求めると、ここから質問が送られます。"
+          }
+        }
+      }
+    },
+    "When a question arrives, the window in the menu bar gets a dot.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問が届くと、メニューバーの窓に点が付きます。"
           }
         }
       }

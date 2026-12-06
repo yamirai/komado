@@ -122,8 +122,9 @@ struct InboxView: View {
                     Text(verbatim: "\(count)").font(.callout.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
-            .padding(.horizontal, 8).padding(.vertical, 5)
-            .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.bgBrandSubtle : .clear))
+            .padding(.horizontal, 8).padding(.vertical, 4)
+            // The sidebar is translucent: a neutral system fill, as a tinted token reads as a color there.
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(Color.clear)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -135,7 +136,11 @@ struct InboxView: View {
         switch model.section {
         case .toYou:
             if model.shownToYou.isEmpty {
-                ContentUnavailableView("Nothing for you to decide", systemImage: "checkmark.circle")
+                ContentUnavailableView(
+                    "Nothing for you to decide",
+                    systemImage: "checkmark.circle",
+                    description: Text("When a question arrives, the window in the menu bar gets a dot.")
+                )
             } else {
                 List(model.shownToYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: true) }
             }
@@ -151,16 +156,29 @@ struct InboxView: View {
             }
         case .decisions:
             List(model.shownDecisions, id: \.id, selection: $model.selection) { DecisionRow(decision: $0) }
+                .overlay {
+                    if model.shownDecisions.isEmpty {
+                        if model.decisionSearch.isEmpty {
+                            ContentUnavailableView(
+                                "No decisions yet",
+                                systemImage: "checkmark.seal",
+                                description: Text("Decisions on questions you asked or answered are kept here.")
+                            )
+                        } else {
+                            ContentUnavailableView.search(text: model.decisionSearch)
+                        }
+                    }
+                }
                 .searchable(text: $model.decisionSearch, prompt: "Search titles and threads")
                 .task(id: model.decisionSearch) { await model.searchServer() }
                 .safeAreaInset(edge: .top) {
                     if model.searchLimited {
-                        Label("Too many searches in the last hour. Only decisions on this Mac are shown; try again later.", systemImage: "exclamationmark.triangle")
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 6)
+                        NoticeBand(
+                            tone: .warning,
+                            message: String(localized: "Too many searches in the last hour. Only decisions on this Mac are shown; try again later.")
+                        )
+                        .font(.caption)
+                        .padding(8)
                     }
                 }
         }
@@ -183,7 +201,7 @@ struct InboxView: View {
             VStack(spacing: 0) {
                 ScrollView {
                     if let decision = open.decision {
-                        DecisionSummary(decision: decision)
+                        DecisionRecord(decision: decision)
                             .padding([.horizontal, .top], 24)
                     }
                     if let question = open.question {
@@ -227,7 +245,11 @@ struct InboxView: View {
                 }
             }
         } else {
-            ContentUnavailableView("Select a question", systemImage: "tray")
+            ContentUnavailableView(
+                "Select a question",
+                systemImage: "tray",
+                description: Text("Choose one in the list on the left.")
+            )
         }
     }
 }
@@ -242,12 +264,11 @@ struct QuestionRow: View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
                 if question.card.urgency == .blocking {
-                    Image(systemName: "exclamationmark.circle.fill").foregroundStyle(Color.textWarning)
-                        .accessibilityLabel("Blocking")
+                    BlockingBadge()
                 }
                 Text(question.card.title).lineLimit(1)
                 if question.card.kind == .task {
-                    Text("Task request").font(.caption).foregroundStyle(.secondary)
+                    Badge(title: String(localized: "Task request"))
                 }
                 if !showsAsker {
                     Spacer()
@@ -271,20 +292,32 @@ struct QuestionRow: View {
     }
 }
 
-/// Who decided a past question, when, and their note; the card below is as it was then.
-private struct DecisionSummary: View {
+/// What was decided on a past question, by whom and when, and the note; the card below is as it was
+/// then (design: DecisionRecord). Only the heading is green; the surface stays neutral.
+private struct DecisionRecord: View {
     let decision: Decision
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Label(heading, systemImage: "checkmark")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(Color.textSuccess)
             Text("Decided by \(decision.decidedBy?.displayName ?? String(localized: "a deleted account")) · \(decision.decidedAt.formatted(date: .abbreviated, time: .shortened))")
-                .font(.caption.bold())
-            if decision.done == true { Text("Done") }
-            if let note = decision.note { Text(note).textSelection(.enabled) }
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            if let note = decision.note { Text(note).font(.callout).textSelection(.enabled) }
         }
-        .padding(10)
+        .padding(12)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Color.bgTertiary))
+        .background(Color.bgSecondary, in: .rect(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.borderPrimary))
+    }
+
+    private var heading: String {
+        if let option = decision.optionId.flatMap({ id in decision.card.options?.first { $0.id == id } }) {
+            return String(localized: "Decided on \(option.id): \(option.label)")
+        }
+        return decision.done == true ? String(localized: "Done") : String(localized: "Decided")
     }
 }
 
@@ -297,12 +330,10 @@ private struct QuestionMeta: View {
     var body: some View {
         HStack(spacing: 8) {
             if question.card.urgency == .blocking {
-                Label("Blocking", systemImage: "exclamationmark.circle.fill").foregroundStyle(Color.textWarning)
+                BlockingBadge()
             }
             if question.card.kind == .task {
-                Text("Task request").font(.caption.bold())
-                    .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background(Capsule().fill(Color.bgTertiary))
+                Badge(title: String(localized: "Task request"))
             }
             Text(line).foregroundStyle(.secondary).textSelection(.enabled)
             Text(verbatim: "·").foregroundStyle(.secondary)

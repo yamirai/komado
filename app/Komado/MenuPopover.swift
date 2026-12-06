@@ -68,7 +68,7 @@ struct MenuPopover: View {
                     .padding(.vertical, 20)
             } else {
                 Text("For you · \(inbox.toYou.count)").font(.caption.bold()).foregroundStyle(.secondary)
-                    .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 4)
+                    .padding(.horizontal, 12).padding(.top, 12).padding(.bottom, 4)
                 FittingScrollView(maxHeight: 400) {
                     VStack(spacing: 0) {
                         ForEach(inbox.toYou.prefix(Self.listed), id: \.id) { question in
@@ -122,10 +122,20 @@ private struct MenuRowStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .padding(.horizontal, 12)
-            .padding(.vertical, 6)
-            .background(RoundedRectangle(cornerRadius: 6).fill(configuration.isPressed || hovering ? Color.bgTertiary : .clear))
+            .padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(PopoverFill.of(pressed: configuration.isPressed, hovering: hovering)))
             .padding(.horizontal, 4)
             .onHover { hovering = $0 }
+    }
+}
+
+/// Hover and press in the popover use the system's neutral fills, which adapt to its translucent
+/// material; the warm bg-tertiary token reads as yellow there.
+private enum PopoverFill {
+    static func of(pressed: Bool, hovering: Bool) -> AnyShapeStyle {
+        if pressed { return AnyShapeStyle(.fill.tertiary) }
+        if hovering { return AnyShapeStyle(.fill.quaternary) }
+        return AnyShapeStyle(Color.clear)
     }
 }
 
@@ -135,10 +145,10 @@ private struct MenuToolStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .padding(.horizontal, 6)
-            .padding(.vertical, 3)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
             .contentShape(Rectangle())
-            .background(RoundedRectangle(cornerRadius: 5).fill(configuration.isPressed || hovering ? Color.bgTertiary : .clear))
+            .background(RoundedRectangle(cornerRadius: 4).fill(PopoverFill.of(pressed: configuration.isPressed, hovering: hovering)))
             .onHover { hovering = $0 }
     }
 }
@@ -222,25 +232,25 @@ private struct MenuQuestion: View {
         return Button {
             chosenOptionID = option.id
         } label: {
-            HStack(alignment: .top, spacing: 8) {
-                Image(systemName: chosen ? "largecircle.fill.circle" : "circle")
-                    .foregroundStyle(chosen ? Color.accentColor : .secondary)
-                VStack(alignment: .leading, spacing: 2) {
-                    HStack(spacing: 4) {
-                        Text(verbatim: "\(option.id). \(option.label)").fontWeight(chosen ? .semibold : .regular)
-                        if option.recommended == true {
-                            RecommendedBadge()
-                        }
+            // The same marks as the main window's option cards: a thicker blue border when chosen.
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(verbatim: "\(option.id). \(option.label)").font(.callout.weight(.semibold))
+                    if option.recommended == true {
+                        RecommendedBadge()
                     }
-                    Text(option.tradeoff).font(.caption).foregroundStyle(.secondary)
-                    if option.recommended == true, let reason = option.recommendReason {
-                        Text(reason).font(.caption).foregroundStyle(.secondary)
-                    }
+                }
+                Text(option.tradeoff).font(.caption).foregroundStyle(.secondary)
+                if option.recommended == true, let reason = option.recommendReason {
+                    Text(reason).font(.caption).foregroundStyle(Color.textBrand)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 6).fill(chosen ? Color.bgBrandSubtle : .clear))
+            .overlay(
+                RoundedRectangle(cornerRadius: 8)
+                    .strokeBorder(chosen ? Color.borderBrand : Color.borderPrimary, lineWidth: chosen ? 2 : 1)
+            )
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
