@@ -90,7 +90,9 @@ messages and issues are written as if they were public already:
 - Add a dependency only after checking its license. When the app links it or the server bundle
   folds it in, add its copyright notice, and the NOTICE text of an Apache-2.0 package, to
   [`NOTICE`](../../NOTICE); compare `NOTICE` with `app/Package.resolved` and the packages listed in
-  `server/dist/THIRD_PARTY_LICENSES.txt` after `pnpm --dir server build` whenever dependencies change.
+  `server/dist/THIRD_PARTY_LICENSES.txt` after `pnpm --dir server build` whenever dependencies change,
+  and rerun `scripts/app-third-party-licenses.sh` (after `swift test` and an Xcode build) when the
+  app's change.
 
 Security problems are reported privately, as described in [`SECURITY.md`](../../SECURITY.md).
 
