@@ -133,6 +133,8 @@ struct InboxView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // Room between the divider above and the first row's selection.
+            .contentMargins(.top, 6, for: .scrollContent)
             footer
         }
         .frame(maxHeight: .infinity, alignment: .top)
