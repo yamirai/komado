@@ -12,7 +12,8 @@ public actor SyncEngine {
     let store: any LocalStore
     let isForeground: @Sendable () async -> Bool
     let sleep: @Sendable (Duration) async throws -> Void
-    /// Told after each round with its error, if any; a signed-out error also stops the loop.
+    /// Told after each round with its error, if any, whoever started it, so open windows reread
+    /// the store after a round asked for by an action too; a signed-out error also stops the loop.
     let onRound: @Sendable ((any Error)?) async -> Void
     private var loop: Task<Void, Never>?
     /// The round under way; a second caller waits for it so two rounds never write the cursor.
@@ -38,7 +39,13 @@ public actor SyncEngine {
         let current = Task { try await readPages() }
         round = current
         defer { round = nil }
-        try await current.value
+        do {
+            try await current.value
+        } catch {
+            await onRound(error)
+            throw error
+        }
+        await onRound(nil)
     }
 
     private func readPages() async throws {
@@ -69,9 +76,7 @@ public actor SyncEngine {
             while !Task.isCancelled {
                 do {
                     try await syncNow()
-                    await onRound(nil)
                 } catch {
-                    await onRound(error)
                     if KomadoSession.requiresSignIn(error) { break }
                 }
                 let interval = await isForeground() ? Self.foregroundInterval : Self.backgroundInterval

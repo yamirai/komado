@@ -42,6 +42,21 @@ private let connection = #"{"id":"con_01J0000000000000000000000","user":{"userId
     #expect(await store.connections().map(\.id) == ["con_01J0000000000000000000000"])
 }
 
+@Test func reportsARoundAskedForByAnActionLikeAPeriodicOne() async throws {
+    let paged = MockTransport { op, _ in
+        op == listOperation ? (200, noConnections) : (200, #"{"events":[],"cursor":"1","hasMore":false}"#)
+    }
+    let reports = Locked(0)
+    let engine = SyncEngine(
+        session: signedInSession(paged),
+        store: MemoryLocalStore(),
+        isForeground: { true },
+        onRound: { _ in reports.withLock { $0 += 1 } }
+    )
+    try await engine.syncNow()
+    #expect(reports.value == 1)
+}
+
 @Test func keepsQuestionsAndConnectionsUntilTheServerRemovesThem() async throws {
     let paged = MockTransport { op, _ in
         op == listOperation ? (200, noConnections) : (200, #"{"events":[\#(question),{"type":"connection_removed","at":"2026-11-21T00:00:02Z","connectionId":"con_01J0000000000000000000000"}],"cursor":"9","hasMore":false}"#)
