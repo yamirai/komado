@@ -110,7 +110,7 @@ public struct ClaudeIntegration: Sendable {
         return result.status == 0 ? pluginState(inList: result.output) : nil
     }
 
-    /// Where the user's login shell finds `claude` (spec 7.6), once `locateClaude` has run; an app
+    /// Where the user's login shell finds `claude` (spec 7.7), once `locateClaude` has run; an app
     /// started from Finder does not get the shell's PATH.
     nonisolated(unsafe) private static var located: URL?
     private static let locatedLock = NSLock()
@@ -154,14 +154,12 @@ public struct ClaudeIntegration: Sendable {
     public static func run(
         _ executable: URL,
         _ arguments: [String],
-        in directory: URL? = nil,
         timeout: TimeInterval = 60
     ) throws -> (status: Int32, output: String) {
         let process = Process()
         let pipe = Pipe()
         process.executableURL = executable
         process.arguments = arguments
-        process.currentDirectoryURL = directory
         process.standardOutput = pipe
         process.standardError = pipe
         try process.run()
