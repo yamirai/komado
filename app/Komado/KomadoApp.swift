@@ -58,7 +58,8 @@ private struct MenuLabel: View {
 
     var body: some View {
         HStack(spacing: 2) {
-            Image(systemName: "questionmark.bubble")
+            // Template images: macOS colors them for the menu bar's appearance.
+            Image(account.unansweredCount > 0 ? "MenubarPending" : "MenubarIdle")
             if account.unansweredCount > 0 {
                 Text("\(account.unansweredCount)")
             }

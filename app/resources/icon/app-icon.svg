@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 100 100">
+  <defs>
+    <mask id="kn" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+      <rect width="100" height="100" fill="#fff"/>
+      <circle cx="67" cy="28" r="9.5" fill="#000"/>
+    </mask>
+  </defs>
+  <rect x="10" y="10" width="80" height="80" rx="18" fill="#2f2d2b"/>
+  <rect x="10.5" y="10.5" width="79" height="79" rx="17.5" fill="none" stroke="#fff" stroke-opacity=".1" stroke-width="1"/>
+  <g mask="url(#kn)">
+    <path d="M34 74V46a16 16 0 0 1 32 0v28z" fill="#f5f1e8"/>
+    <path d="M44.67 28v46M55.33 28v46" stroke="#2f2d2b" stroke-width="2.4"/>
+  </g>
+  <circle cx="67" cy="28" r="6.5" fill="#4c9be0"/>
+</svg>
