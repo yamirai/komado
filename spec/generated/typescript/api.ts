@@ -280,22 +280,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/questions/{id}/forward": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["Questions_forward"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/questions/{id}/replies": {
         parameters: {
             query?: never;
@@ -421,11 +405,6 @@ export interface components {
             body: string;
             image?: components["schemas"]["AssetRef"];
         };
-        ForwardRequest: {
-            /** Format: int32 */
-            version: number;
-            to: components["schemas"]["Handle"];
-        };
         /** @description The user-facing ID, such as `@tanaka` (D-013, D-063). */
         Handle: string;
         HtmlAssetFields: {
@@ -518,8 +497,6 @@ export interface components {
             asker: components["schemas"]["UserSummary"];
             /** @description Absent when the recipient deleted the account; shown as an invalid recipient (D-060). */
             recipient?: components["schemas"]["UserSummary"];
-            /** @description People the question was forwarded through, oldest first. */
-            forwardedFrom: components["schemas"]["UserSummary"][];
             /** @description The asking Claude Code session; visible to the asker only. */
             sessionId?: string;
             /** Format: date-time */
@@ -702,7 +679,7 @@ export interface components {
          *     discriminator, so generated clients decode each kind with its payload.
          */
         "V1.SyncEvent": components["schemas"]["V1.QuestionChanged"] | components["schemas"]["V1.ReplyAdded"] | components["schemas"]["V1.DecisionRecorded"] | components["schemas"]["V1.ConnectionChanged"] | components["schemas"]["V1.QuestionDeleted"] | components["schemas"]["V1.ConnectionRemoved"];
-        /** @description answer, reply, forward and cancel send back the question's version, and are rejected if it changed (D-030). */
+        /** @description answer, reply and cancel send back the question's version, and are rejected if it changed (D-030). */
         VersionCheck: {
             /** Format: int32 */
             version: number;
@@ -2826,113 +2803,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description The request has succeeded. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Question"];
-                };
-            };
-            /** @description The server could not understand the request due to invalid syntax. */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Access is unauthorized. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Access is forbidden. */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The server cannot find the requested resource. */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description The request conflicts with the current state of the server. */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Client error */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-            /** @description Server error */
-            500: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
-    Questions_forward: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["schemas"]["QuestionId"];
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ForwardRequest"];
-            };
-        };
         responses: {
             /** @description The request has succeeded. */
             200: {

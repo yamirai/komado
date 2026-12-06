@@ -13,7 +13,7 @@ private func person(_ id: String) -> String {
 }
 
 private func questionEvent(_ id: String, title: String = "Q") -> String {
-    #"{"type":"question","at":"2026-11-21T00:00:00Z","question":{"id":"\#(id)","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"\#(title)","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":\#(person("usr_a")),"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}}"#
+    #"{"type":"question","at":"2026-11-21T00:00:00Z","question":{"id":"\#(id)","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"\#(title)","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":\#(person("usr_a")),"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}}"#
 }
 
 private func replyEvent(_ id: String, question: String, minute: Int) -> String {

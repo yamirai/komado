@@ -73,7 +73,6 @@ func question(
         version: version,
         asker: person(asker),
         recipient: person(recipient),
-        forwardedFrom: [],
         createdAt: at,
         updatedAt: at
     )

@@ -49,7 +49,7 @@ sequenceDiagram
 5. アプリの `BridgeServer`（[`BridgeServer.swift`](../../../app/Sources/KomadoCore/Bridge/BridgeServer.swift)）は、接続してきたプロセスを確かめ（6 章）、リクエストを `BridgeMethods`（[`app/Komado/Bridge.swift`](../../../app/Komado/Bridge.swift)）に渡す。
 6. `ask` メソッドは `card.to`（「@sato」）を、つながっている利用者に対応づける。ID が見つからなければ 1 回同期してやり直し、それでも見つからなければ近い候補を付けて `recipient_needed` を返す。Claude はそれを使ってエンジニアに尋ねられる。
 7. `QuestionSender.send`（[`QuestionSender.swift`](../../../app/Sources/KomadoCore/Ask/QuestionSender.swift)）は質問カードを検査し、ローカルの `path` で渡された画像や HTML があればアップロードし（それぞれ署名付きのアップロード URL を使う）、`{card, sessionId}` を付けて `POST /v1/questions` を送る。
-8. サーバでは、`createQuestion`（[`server/src/core/questions.ts`](../../../server/src/core/questions.ts)）が質問カードを検査し、秘密情報に見えるものを拒否する。続けて、宛先がつながっていることを確かめる。10 分以内に再送された同一の質問カードは、最初の質問に統合する。そのあと、レート制限とファイルを確かめる。そのうえで、`state = 'open'` と質問したセッションの ID を持つ質問を挿入し、質問者と宛先を当事者として加え、当事者ごとに `question` イベントを書く。
+8. サーバでは、`createQuestion`（[`server/src/core/questions.ts`](../../../server/src/core/questions.ts)）が質問カードを検査し、秘密情報に見えるものを拒否する。続けて、宛先がつながっていることを確かめる。10 分以内に再送された同一の質問カードは、最初の質問に統合する。そのあと、レート制限とファイルを確かめる。そのうえで、`state = 'open'` と質問したセッションの ID を持つ質問を挿入し、質問者と宛先にそれぞれ `question` イベントを書く。
 9. アプリに戻ると、新しい質問をすぐローカルのストアに保存する（`remember`）。次の同期より前でも、hooks がこの質問を見つけられる。アプリは `questionId` を `komado-mcp` に返す。
 
 ## 段階 3：宛先のアプリが見つける
@@ -60,7 +60,7 @@ sequenceDiagram
 
 ## 段階 4：@sato が決める。取り消しの猶予つき
 
-13. メインウインドウでは、決定バー（[`DecisionBar.swift`](../../../app/Komado/DecisionBar.swift)）に、選択肢、メモ欄、「聞き返す…」、「他の人に回す…」、決めるボタン（⌘↩）が並ぶ。@sato は B を選び、「ボタンのラベルは短くする。」と書く。
+13. メインウインドウでは、決定バー（[`DecisionBar.swift`](../../../app/Komado/DecisionBar.swift)）に、選択肢、メモ欄、「聞き返す…」、決めるボタン（⌘↩）が並ぶ。@sato は B を選び、「ボタンのラベルは短くする。」と書く。
 14. `InboxModel.decide` は、質問の `version`、`optionId: "B"`、メモ、`via: app` を持つ `AnswerDraft` を作り、`AnswerQueue`（[`AnswerQueue.swift`](../../../app/Sources/KomadoCore/Answers/AnswerQueue.swift)）に渡す。
 15. `AnswerQueue.submit` はまず下書きをキーチェーンに保存し、次に 10 秒の**取り消しの猶予**を待つ。この間はバナーの「取り消し」で中止でき、サーバには何も届かない。この間にアプリを終了したときは、次の起動で回答を送る（`resume`）。
 16. 猶予が終わると `POST /v1/questions/{id}/answer` を送る。ネットワークがなければ 30 秒ごとに再試行する。拒否（4xx）は @sato に表示する。たとえば、すでに別の人が決めた場合である。

@@ -76,22 +76,6 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     }
 }
 
-@Test func forwardsWithTheVersionAndReportsWhoCannotTakeIt() async throws {
-    var received = question("q", from: "asker", to: "me", version: 3, at: 0)
-    received.state = .open
-    let ok = MockTransport { _, _ in (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@x","urgency":"soon"},"state":"open","version":4,"asker":{"userId":"asker","handle":"@asker","displayName":"A"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#) }
-    try await QuestionsService(client: signedInSession(ok).client).forward(received, to: "@colleague")
-    let sent = try #require(ok.sent.first?.body)
-    let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
-    #expect(body["version"] as? Int == 3)
-    #expect(body["to"] as? String == "@colleague")
-
-    let refused = MockTransport { _, _ in (422, problem(422, "recipient_not_connected")) }
-    await #expect(throws: QuestionsService.Failure.recipientRefused) {
-        try await QuestionsService(client: signedInSession(refused).client).forward(received, to: "@stranger")
-    }
-}
-
 @Test func resendsTheCardInItsThreadWithTheEarlierDecision() {
     var original = question("q", from: "me", to: "sato", state: .decided, version: 2, at: 0)
     original.card.kind = .choice
@@ -111,7 +95,7 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
     let transport = MockTransport { operation, _ in
         calls.withLock { $0.append(operation) }
         return operation == "Questions_cancel"
-            ? (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"cancelled","version":3,"asker":{"userId":"me","handle":"@me","displayName":"Me"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#)
+            ? (200, #"{"id":"q","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"cancelled","version":3,"asker":{"userId":"me","handle":"@me","displayName":"Me"},"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#)
             : (500, "")
     }
     await #expect(throws: QuestionsService.Failure.cancelledNotResent) {

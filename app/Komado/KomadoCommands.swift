@@ -54,8 +54,6 @@ struct KomadoCommands: Commands {
             Button("Ask for Clarification…") { inbox?.isAskingForClarification = true }
                 .keyboardShortcut("r", modifiers: [.command, .shift])
                 .disabled(inbox?.canAskForClarification != true)
-            Button("Forward…") { inbox?.isForwarding = true }
-                .disabled(inbox?.canForward != true)
             Divider()
             Group {
                 Button("Next Question") { inbox?.selectNext() }.keyboardShortcut("]")

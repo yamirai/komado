@@ -262,9 +262,6 @@ model Question {
   /** Absent when the recipient deleted the account; shown as an invalid recipient (D-060). */
   recipient?: UserSummary;
 
-  /** People the question was forwarded through, oldest first. */
-  forwardedFrom: UserSummary[];
-
   /** The asking Claude Code session; visible to the asker only. */
   sessionId?: string;
 
@@ -437,7 +434,7 @@ model CreateQuestionRequest {
   sessionId?: string;
 }
 
-/** answer, reply, forward and cancel send back the question's version, and are rejected if it changed (D-030). */
+/** answer, reply and cancel send back the question's version, and are rejected if it changed (D-030). */
 model VersionCheck {
   @minValue(1)
   version: int32;
@@ -455,12 +452,6 @@ model ReplyRequest {
 
   @maxLength(2000)
   body: string;
-}
-
-@jsonSchema
-model ForwardRequest {
-  ...VersionCheck;
-  to: Handle;
 }
 
 @jsonSchema
@@ -546,10 +537,6 @@ namespace V1 {
     @route("/{id}/replies")
     @post
     reply(@path id: QuestionId, @body body: ReplyRequest): (CreatedResponse & Body<Reply>) | ProblemResponse;
-
-    @route("/{id}/forward")
-    @post
-    forward(@path id: QuestionId, @body body: ForwardRequest): Question | ProblemResponse;
 
     @route("/{id}/cancel")
     @post

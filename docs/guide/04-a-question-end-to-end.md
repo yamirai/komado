@@ -74,8 +74,8 @@ The trip has six stages. Each section below names the files to open.
    ([`server/src/core/questions.ts`](../../server/src/core/questions.ts)) checks the card and
    rejects anything that looks like a secret, requires the recipient to be connected, merges an
    identical card sent again within 10 minutes, checks the rate limits and the files, then inserts
-   the question with `state = 'open'` and the session ID, adds the asker and the recipient as
-   parties, and writes a `question` event for each party.
+   the question with `state = 'open'` and the session ID, and writes a `question` event for the
+   asker and the recipient.
 9. Back in the app, the new question is kept in the local store right away (`remember`), so the
    hooks can find it before the next sync, and the app returns `questionId` to `komado-mcp`.
 
@@ -97,7 +97,7 @@ The trip has six stages. Each section below names the files to open.
 
 13. In the main window, the decision bar
     ([`DecisionBar.swift`](../../app/Komado/DecisionBar.swift)) offers the options, a note field,
-    "Ask for clarification…", "Forward…" and the decide button (⌘↩). @sato picks B and writes
+    "Ask for clarification…" and the decide button (⌘↩). @sato picks B and writes
     "Keep the button label short."
 14. `InboxModel.decide` builds an `AnswerDraft` with the question's `version`, `optionId: "B"`,
     the note and `via: app`, and hands it to `AnswerQueue`

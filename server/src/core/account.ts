@@ -20,22 +20,20 @@ export async function deleteAccount(
   user: UserRow,
   now: string,
 ): Promise<void> {
-  const [connections, parties, files] = await Promise.all([
+  const [connections, questions, files] = await Promise.all([
     db
       .selectFrom("connections")
       .select(["id", "requester_id", "addressee_id"])
       .where(ofUser(user.id))
       .execute(),
     db
-      .selectFrom("question_parties as mine")
-      .innerJoin("question_parties as other", "other.question_id", "mine.question_id")
-      .select(["mine.question_id", "mine.role", "other.user_id"])
-      .where("mine.user_id", "=", user.id)
-      .where("other.user_id", "!=", user.id)
+      .selectFrom("questions")
+      .select(["id", "asker_id", "recipient_id"])
+      .where((eb) => eb.or([eb("asker_id", "=", user.id), eb("recipient_id", "=", user.id)]))
       .execute(),
     db.selectFrom("assets").select("id").where("owner_id", "=", user.id).execute(),
   ]);
-  const sent = [...new Set(parties.filter((p) => p.role === "asker").map((p) => p.question_id))];
+  const sent = questions.filter((q) => q.asker_id === user.id).map((q) => q.id);
 
   // Files first: their rows go with the questions and the user, and a retry must still find them.
   await deleteStoredFiles(
@@ -66,9 +64,9 @@ export async function deleteAccount(
   // Only after the deletion do these questions show the recipient as gone (D-060).
   await emitRows(
     db,
-    parties
-      .filter((p) => p.role !== "asker")
-      .map((p) => ({ userId: p.user_id, type: "question" as const, entityId: p.question_id })),
+    questions
+      .filter((q) => q.asker_id !== user.id)
+      .map((q) => ({ userId: q.asker_id, type: "question" as const, entityId: q.id })),
     now,
   );
 }

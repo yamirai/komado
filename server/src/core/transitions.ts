@@ -12,8 +12,6 @@ const TRANSITIONS = {
   // A clarification request puts the question on hold until the asker supplements it (spec 4).
   clarify: { from: ["open"], to: "clarifying", role: "recipient" },
   supplement: { from: ["clarifying"], to: "open", role: "asker" },
-  // The recipient hands the question to someone else, who answers it from the start (spec 6.3).
-  forward: { from: ["open", "clarifying"], to: "open", role: "recipient" },
 } as const satisfies Record<
   string,
   { from: readonly QuestionState[]; to: QuestionState; role: "asker" | "recipient" }
@@ -25,8 +23,6 @@ export interface Before {
   card: string;
   state: QuestionState;
   version: number;
-  /** Null once the recipient deleted their account (D-060). */
-  recipientId: string | null;
 }
 
 /** Whether `action` can start from `state`. */
@@ -36,8 +32,8 @@ export function allows(action: Action, state: QuestionState): boolean {
 
 /**
  * Moves a question for `userId` in one conditional update, so of two concurrent requests only one
- * wins (D-016, D-030). Non-parties get 404, a former recipient who forwarded it 409, other parties
- * in the wrong role 403, and a lost claim 409 with the reason. `version`, when given, must match.
+ * wins (D-016, D-030). Non-parties get 404, the other party 403, and a lost claim 409 with the
+ * reason. `version`, when given, must match.
  * Returns the question as it was before.
  */
 export async function transition(
@@ -48,32 +44,23 @@ export async function transition(
     action,
     version,
     now,
-    newRecipientId,
   }: {
     questionId: string;
     userId: string;
     action: Action;
     version?: number;
     now: string;
-    /** For a forward: the recipient set in the same update that claims the question. */
-    newRecipientId?: string;
   },
 ): Promise<Before> {
   const rule = TRANSITIONS[action];
   const roleColumn = rule.role === "asker" ? "asker_id" : "recipient_id";
   const row = await db
-    .selectFrom("questions as q")
-    .leftJoin("question_parties as p", (join) =>
-      join.onRef("p.question_id", "=", "q.id").on("p.user_id", "=", userId),
-    )
-    .select(["q.card", "q.state", "q.version", "q.asker_id", "q.recipient_id", "p.role"])
-    .where("q.id", "=", questionId)
+    .selectFrom("questions")
+    .select(["card", "state", "version", "asker_id", "recipient_id"])
+    .where("id", "=", questionId)
     .executeTakeFirst();
-  if (!row || row.role === null) throw questionNotFound();
+  if (!row || (row.asker_id !== userId && row.recipient_id !== userId)) throw questionNotFound();
   if (row[roleColumn] !== userId) {
-    if (rule.role === "recipient" && row.role === "forwarder") {
-      throw new ProblemError(409, "forwarded", "The question has been forwarded to someone else");
-    }
     throw new ProblemError(403, `not_${rule.role}`, `Only the ${rule.role} can do this`);
   }
 
@@ -85,7 +72,6 @@ export async function transition(
       state: rule.to,
       version: eb("version", "+", 1),
       updated_at: now,
-      ...(newRecipientId === undefined ? {} : { recipient_id: newRecipientId }),
     }))
     .where("id", "=", questionId)
     .where(roleColumn, "=", userId)
@@ -94,7 +80,7 @@ export async function transition(
     .executeTakeFirst();
   if (Number(claimed.numUpdatedRows) === 0) throw await conflict(db, questionId, action);
   await emitToParties(db, questionId, "question", now);
-  return { card: row.card, state: row.state, version: expected, recipientId: row.recipient_id };
+  return { card: row.card, state: row.state, version: expected };
 }
 
 /** Puts a question back as it was, when the write that followed a transition failed (D1 has no transactions). */
@@ -109,7 +95,6 @@ export async function undoTransition(
     .set({
       state: before.state,
       version: before.version,
-      recipient_id: before.recipientId,
       updated_at: now,
     })
     .where("id", "=", questionId)

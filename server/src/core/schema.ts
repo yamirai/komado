@@ -55,15 +55,6 @@ export interface QuestionTable {
   updated_at: string;
 }
 
-export type PartyRole = "asker" | "recipient" | "forwarder";
-
-export interface QuestionPartyTable {
-  question_id: string;
-  user_id: string;
-  role: PartyRole;
-  position: number;
-}
-
 export interface DecisionTable {
   id: string;
   question_id: string;
@@ -126,7 +117,6 @@ export interface Database {
   invites: InviteTable;
   threads: ThreadTable;
   questions: QuestionTable;
-  question_parties: QuestionPartyTable;
   decisions: DecisionTable;
   replies: ReplyTable;
   events: EventTable;

@@ -7,7 +7,6 @@ import KomadoAPI
 public enum AnswerRefusal: Equatable, Sendable {
     case alreadyDecided(by: String?)
     case cancelled
-    case forwarded
     /// The question changed while the user was deciding; they look again and decide.
     case changed
     case other
@@ -23,7 +22,6 @@ public enum AnswerRefusal: Equatable, Sendable {
             let handle = detail?.split(separator: " ").first.map(String.init).flatMap { ProfileSetup.isValidHandle($0) ? $0 : nil }
             self = .alreadyDecided(by: handle)
         case "cancelled": self = .cancelled
-        case "forwarded": self = .forwarded
         case "version_conflict": self = .changed
         default: self = .other
         }
@@ -34,7 +32,6 @@ public enum AnswerRefusal: Equatable, Sendable {
         case .alreadyDecided(let handle?): String(localized: "\(handle) has already decided this question.")
         case .alreadyDecided(nil): String(localized: "This question has already been decided.")
         case .cancelled: String(localized: "The asker cancelled this question.")
-        case .forwarded: String(localized: "This question was forwarded to someone else.")
         case .changed: String(localized: "The question changed while you were deciding. Check it and decide again.")
         case .other: String(localized: "Your answer was not accepted.")
         }
@@ -46,7 +43,6 @@ public enum AnswerRefusal: Equatable, Sendable {
         case .alreadyDecided(let handle?): String(localized: "\(handle) has already decided, so it can no longer be cancelled.")
         case .alreadyDecided(nil): String(localized: "It has already been decided, so it can no longer be cancelled.")
         case .cancelled: String(localized: "This question is already cancelled.")
-        case .forwarded: String(localized: "This question was forwarded, so it can no longer be cancelled here.")
         case .changed: String(localized: "The question changed. Check it and try again.")
         case .other: String(localized: "The question could not be cancelled.")
         }

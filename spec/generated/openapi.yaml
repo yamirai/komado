@@ -1566,82 +1566,6 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
-  /v1/questions/{id}/forward:
-    post:
-      operationId: Questions_forward
-      parameters:
-        - name: id
-          in: path
-          required: true
-          schema:
-            $ref: '#/components/schemas/QuestionId'
-      responses:
-        '200':
-          description: The request has succeeded.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/Question'
-        '400':
-          description: The server could not understand the request due to invalid syntax.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '401':
-          description: Access is unauthorized.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '403':
-          description: Access is forbidden.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '404':
-          description: The server cannot find the requested resource.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '409':
-          description: The request conflicts with the current state of the server.
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '413':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '422':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '429':
-          description: Client error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-        '500':
-          description: Server error
-          content:
-            application/problem+json:
-              schema:
-                $ref: '#/components/schemas/Problem'
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/ForwardRequest'
   /v1/questions/{id}/replies:
     post:
       operationId: Questions_reply
@@ -2013,18 +1937,6 @@ components:
           maxLength: 1000
         image:
           $ref: '#/components/schemas/AssetRef'
-    ForwardRequest:
-      type: object
-      required:
-        - version
-        - to
-      properties:
-        version:
-          type: integer
-          format: int32
-          minimum: 1
-        to:
-          $ref: '#/components/schemas/Handle'
     Handle:
       type: string
       pattern: ^@[a-z0-9_]{3,30}$
@@ -2205,7 +2117,6 @@ components:
         - state
         - version
         - asker
-        - forwardedFrom
         - createdAt
         - updatedAt
       properties:
@@ -2226,11 +2137,6 @@ components:
         recipient:
           $ref: '#/components/schemas/UserSummary'
           description: Absent when the recipient deleted the account; shown as an invalid recipient (D-060).
-        forwardedFrom:
-          type: array
-          items:
-            $ref: '#/components/schemas/UserSummary'
-          description: People the question was forwarded through, oldest first.
         sessionId:
           type: string
           description: The asking Claude Code session; visible to the asker only.
@@ -2627,7 +2533,7 @@ components:
           type: integer
           format: int32
           minimum: 1
-      description: answer, reply, forward and cancel send back the question's version, and are rejected if it changed (D-030).
+      description: answer, reply and cancel send back the question's version, and are rejected if it changed (D-030).
     WellKnown:
       type: object
       required:

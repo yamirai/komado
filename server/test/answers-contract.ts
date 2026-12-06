@@ -148,40 +148,9 @@ export function answersContract(openDb: OpenDb): void {
   });
 }
 
-/** A forwarder's late answer, and conflicts that come before checking the answer (spec 4). */
+/** Conflicts that come before checking the answer (spec 4). */
 export function answerConflictsContract(openDb: OpenDb): void {
   const h = useHarness(openDb);
-
-  it("reports a forwarded question to its former recipient as a conflict", async () => {
-    const asker = await member(h, "asker_fw");
-    const former = await member(h, "former_fw");
-    const next = await member(h, "next_fw");
-    await connectMembers(h, asker, former);
-    const question = await ask(h, asker, choiceCard(former.handle));
-    // Forwarding itself arrives in T-077; here the parties are set as it will leave them.
-    await h.db
-      .updateTable("questions")
-      .set({ recipient_id: next.userId })
-      .where("id", "=", question.id)
-      .execute();
-    await h.db
-      .updateTable("question_parties")
-      .set({ role: "forwarder" })
-      .where("question_id", "=", question.id)
-      .where("user_id", "=", former.userId)
-      .execute();
-    await h.db
-      .insertInto("question_parties")
-      .values({ question_id: question.id, user_id: next.userId, role: "recipient", position: 2 })
-      .execute();
-
-    const late = await h.call("POST", `/v1/questions/${question.id}/answer`, {
-      token: former.token,
-      body: { version: 1, optionId: "A", via: "app" },
-    });
-    expect(late.status).toBe(409);
-    expect(await late.json()).toMatchObject({ code: "forwarded" });
-  });
 
   it("reports a cancelled question before checking the answer", async () => {
     const asker = await member(h, "asker_cc");

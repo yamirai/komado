@@ -52,7 +52,7 @@ export function emit(
   );
 }
 
-/** Records a change of a question (or its decision or a reply) for every party, in one statement. */
+/** Records a change of a question (or its decision or a reply) for its asker and recipient, in one statement. */
 export async function emitToParties(
   db: Kysely<Database>,
   questionId: string,
@@ -65,14 +65,22 @@ export async function emitToParties(
     .columns(["user_id", "type", "entity_id", "created_at"])
     .expression(
       db
-        .selectFrom("question_parties")
+        .selectFrom("questions as q")
+        .innerJoin("users as u", (join) =>
+          join.on((eb) =>
+            eb.or([
+              eb("u.id", "=", eb.ref("q.asker_id")),
+              eb("u.id", "=", eb.ref("q.recipient_id")),
+            ]),
+          ),
+        )
         .select([
-          "user_id",
+          "u.id as user_id",
           sql<string>`${type}`.as("type"),
           sql<string>`${entityId}`.as("entity_id"),
           sql<string>`${now}`.as("created_at"),
         ])
-        .where("question_id", "=", questionId),
+        .where("q.id", "=", questionId),
     )
     .execute();
 }

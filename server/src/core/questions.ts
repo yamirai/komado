@@ -194,20 +194,13 @@ export async function createQuestion(
         updated_at: now,
       })
       .execute();
-    await db
-      .insertInto("question_parties")
-      .values([
-        { question_id: id, user_id: askerId, role: "asker", position: 0 },
-        { question_id: id, user_id: recipientId, role: "recipient", position: 1 },
-      ])
-      .execute();
     await attachToQuestion(
       db,
       assets.map((a) => a.ref.id),
       id,
     );
   } catch (error) {
-    // D1 has no transactions: remove what was written, so no question is left without its parties.
+    // D1 has no transactions: remove what was written, so no question is left without its files.
     await db.deleteFrom("questions").where("id", "=", id).execute();
     if (!existingThread) await db.deleteFrom("threads").where("id", "=", threadId).execute();
     throw error;
@@ -222,28 +215,14 @@ export async function findQuestion(
   id: string,
   viewerId: string,
 ): Promise<Question | undefined> {
-  const [row, parties] = await Promise.all([
-    questionsFor(db, viewerId).selectAll().where("q.id", "=", id).executeTakeFirst(),
-    db
-      .selectFrom("question_parties")
-      .select(["user_id", "role", "position"])
-      .where("question_id", "=", id)
-      // Empty for a non-party, so nothing about other people's questions is read for them.
-      .where(({ exists, selectFrom }) =>
-        exists(
-          selectFrom("question_parties as v")
-            .select("v.user_id")
-            .where("v.question_id", "=", id)
-            .where("v.user_id", "=", viewerId),
-        ),
-      )
-      .orderBy("position")
-      .execute(),
-  ]);
+  const row = await questionsFor(db, viewerId)
+    .selectAll()
+    .where("q.id", "=", id)
+    .executeTakeFirst();
   if (!row) return undefined;
   const summaries = await loadSummaries(
     db,
-    parties.map((p) => p.user_id),
+    row.recipient_id === null ? [row.asker_id] : [row.asker_id, row.recipient_id],
   );
   const asker = summaries.get(row.asker_id);
   if (!asker) throw new Error(`question ${row.id} has an asker without an ID`);
@@ -256,9 +235,6 @@ export async function findQuestion(
     version: Number(row.version),
     asker,
     ...(recipient ? { recipient } : {}),
-    forwardedFrom: parties
-      .filter((p) => p.role === "forwarder")
-      .flatMap((p) => summaries.get(p.user_id) ?? []),
     // The asking session is the asker's own information.
     ...(row.session_id !== null && viewerId === row.asker_id ? { sessionId: row.session_id } : {}),
     createdAt: row.created_at,
@@ -385,7 +361,7 @@ export async function loadQuestionDetail(
 }
 
 /**
- * Deletes questions and tells every other party (spec 6.6, D-060). The question's decision, parties
+ * Deletes questions and tells the other party (spec 6.6, D-060). The question's decision, replies
  * and attachments go with it through the foreign keys; files in storage are the caller's to remove.
  */
 export async function deleteQuestions(
@@ -395,15 +371,16 @@ export async function deleteQuestions(
   now: string,
 ): Promise<void> {
   for (const chunk of inListChunks(ids)) {
-    const parties = await db
-      .selectFrom("question_parties")
-      .select(["question_id", "user_id"])
-      .where("question_id", "in", chunk)
+    const questions = await db
+      .selectFrom("questions")
+      .select(["id", "asker_id", "recipient_id"])
+      .where("id", "in", chunk)
       .execute();
     await db.deleteFrom("questions").where("id", "in", chunk).execute();
-    const rows: EventRow[] = parties
-      .filter((p) => p.user_id !== actorId)
-      .map((p) => ({ userId: p.user_id, type: "question_deleted", entityId: p.question_id }));
+    const rows: EventRow[] = questions
+      .flatMap((q) => [q.asker_id, q.recipient_id].map((userId) => ({ userId, id: q.id })))
+      .filter((p): p is { userId: string; id: string } => p.userId !== null && p.userId !== actorId)
+      .map((p) => ({ userId: p.userId, type: "question_deleted", entityId: p.id }));
     await emitRows(db, rows, now);
   }
 }

@@ -44,17 +44,6 @@ struct DecisionBar: View {
                 if model.canAskForClarification {
                     Button("Ask for clarification…") { model.isAskingForClarification = true }
                 }
-                if model.canForward {
-                    Button("Forward…") { model.isForwarding = true }
-                    .popover(isPresented: $model.isForwarding) {
-                        PersonPicker(
-                            title: "Forward to",
-                            load: { await model.forwardTargets(for: open.questionID) },
-                            choose: { await model.forward(open.questionID, to: $0.handle) },
-                            done: { model.isForwarding = false }
-                        )
-                    }
-                }
                 Spacer()
                 Button(model.decideLabel(for: open)) {
                     Task { await model.decide(open) }

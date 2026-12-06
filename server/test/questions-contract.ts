@@ -50,7 +50,6 @@ export function questionsContract(openDb: OpenDb): void {
       version: 1,
       asker: { userId: asker.userId, handle: asker.handle },
       recipient: { userId: answerer.userId, handle: answerer.handle },
-      forwardedFrom: [],
       sessionId: "session-1",
     });
     expect(question.card.thread.id).toBe(question.threadId);

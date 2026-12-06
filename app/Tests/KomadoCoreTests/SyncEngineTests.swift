@@ -6,7 +6,7 @@ import OpenAPIRuntime
 import Testing
 
 private let question = """
-{"type":"question","at":"2026-11-21T00:00:00Z","question":{"id":"qst_01J0000000000000000000000","threadId":"thr_01J0000000000000000000000","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":{"userId":"usr_01J0000000000000000000000","handle":"@a_user","displayName":"A"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}}
+{"type":"question","at":"2026-11-21T00:00:00Z","question":{"id":"qst_01J0000000000000000000000","threadId":"thr_01J0000000000000000000000","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@b_user","urgency":"soon"},"state":"open","version":1,"asker":{"userId":"usr_01J0000000000000000000000","handle":"@a_user","displayName":"A"},"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}}
 """
 
 private let listOperation = "Connections_list"

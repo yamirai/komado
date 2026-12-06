@@ -164,7 +164,6 @@ private func draft() -> AnswerDraft {
     #expect(AnswerRefusal(code: "already_decided", detail: "Already decided") == .alreadyDecided(by: nil))
     #expect(AnswerRefusal(code: "version_conflict", detail: nil) == .changed)
     #expect(AnswerRefusal(code: "cancelled", detail: nil) == .cancelled)
-    #expect(AnswerRefusal(code: "forwarded", detail: nil) == .forwarded)
     #expect(AnswerRefusal(code: nil, detail: nil) == .other)
 }
 

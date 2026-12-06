@@ -45,7 +45,7 @@
 | Answerer | The person who reads a question and makes the decision, mainly a PdM or a designer. | `answerer` | - | - |
 | Asker | The side that asks for a decision, mainly an engineer and their Claude Code session. | `asker` | - | - |
 | Operator | The party that runs komado.dev, which is yamirai (a trade name). | - | - | - |
-| Party | A person who may read a question and its decision: its asker, its recipient, or someone it was forwarded to. | - | - | - |
+| Party | A person who may read a question and its decision: its asker or its recipient. | - | - | - |
 | Recipient | The one person a question is sent to, who must be a connected user. | `to` | - | - |
 | User | A person who signs in to komado and can be an asker for one question and an answerer for another. | `user` | member | - |
 
@@ -71,7 +71,6 @@
 | Clarification request | A question the answerer sends back to the asker when the material is not enough to decide. | `reply` | - | - |
 | Constraints | The premises of a decision. | `constraints` | - | - |
 | Evidence | Supporting material listed under the question in the main window, such as examples from other apps. | `evidence` | - | - |
-| Forward | The answerer passing a question to another user they are connected to. | `forward` | - | - |
 | Kind | The type of a question: `choice`, `task` or `open`. | `kind` | - | - |
 | Note | A remark or condition added to an answer. | `note` | - | - |
 | One-pager HTML | A single-file HTML page made by the asker's Claude and opened in a disposable WebView inside the app. | `html` / `explainer` | - | - |
@@ -115,7 +114,7 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Decision bar | The strip fixed at the bottom of the center pane for deciding, asking for clarification and forwarding. | - | - | - |
+| Decision bar | The strip fixed at the bottom of the center pane for deciding and asking for clarification. | - | - | - |
 | Decision log | The box of past decisions, searchable by title or thread name. | - | Decisions box | Decisions box |
 | For you | The box of unanswered questions addressed to the user. | - | To you | To you |
 | Integration settings | The Claude Code tab of the Settings window, which turns the komado plugin and the CLAUDE.md guidance on and off and opens the consult session. | - | - | - |

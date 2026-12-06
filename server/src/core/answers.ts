@@ -57,7 +57,7 @@ export async function answerQuestion(
   // Checked only while the question can still be answered, so a stale answer reports the conflict
   // (spec 4) and an invalid one leaves the question as it was.
   if (current && allows("answer", current.state)) {
-    if (current.asker_id) await assertMayExchange(db, questionId, current.asker_id, userId);
+    if (current.asker_id) await assertMayExchange(db, current.asker_id, userId);
     checkAnswer(JSON.parse(current.card) as QuestionCard, answer);
     rejectSecrets(answer.note);
     await checkHourlyRate(db, "answers", limits.answersPerHour, userId, clock);

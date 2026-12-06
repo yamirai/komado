@@ -60,7 +60,7 @@ struct ReplyComposer: View {
     }
 }
 
-/// Choosing one of the user's connections, to forward or resend a question to.
+/// Choosing one of the user's connections, to resend a question to.
 struct PersonPicker: View {
     let title: LocalizedStringKey
     let load: () async -> [Components.Schemas.UserSummary]

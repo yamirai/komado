@@ -1101,26 +1101,6 @@
         }
       }
     },
-    "Forward to": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "回す相手"
-          }
-        }
-      }
-    },
-    "Forward…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "他の人に回す…"
-          }
-        }
-      }
-    },
     "From %@ %@": {
       "localizations": {
         "ja": {
@@ -2727,26 +2707,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "この質問はもうありません。"
-          }
-        }
-      }
-    },
-    "This question was forwarded to someone else.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この質問は他の人に回されました。"
-          }
-        }
-      }
-    },
-    "This question was forwarded, so it can no longer be cancelled here.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この質問は他の人に回されたため、ここでは取り下げられません。"
           }
         }
       }

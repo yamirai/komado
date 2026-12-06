@@ -102,18 +102,6 @@ public struct QuestionsService: Sendable {
         }
     }
 
-    /// Hands a question the user received to one of their connections (spec 6.3).
-    public func forward(_ question: Question, to handle: String) async throws {
-        switch try await client.questionsForward(path: .init(id: question.id), body: .json(.init(version: question.version, to: handle))) {
-        case .ok: return
-        case .conflict(let conflict): throw Failure.refused(AnswerRefusal(try? conflict.body.applicationProblemJson))
-        case .unprocessableContent, .forbidden: throw Failure.recipientRefused
-        case .notFound: throw Failure.gone
-        case .unauthorized: throw KomadoSession.Failure.signedOut
-        default: throw Failure.failed
-        }
-    }
-
     /// Past decisions on the server matching the text in title or thread name, newest first (spec 6.4).
     public func searchDecisions(_ text: String, limit: Int = 50) async throws -> [Decision] {
         switch try await client.v1SearchDecisions(query: .init(q: text, limit: Int32(limit))) {

@@ -60,25 +60,9 @@ function findPair(db: Kysely<Database>, a: string, b: string) {
     .executeTakeFirst();
 }
 
-/**
- * Throws 422 when the two are not connected and the question was never forwarded: someone a
- * question was forwarded to exchanges with its asker about it without being connected (spec 6.3,
- * D-011).
- */
-export async function assertMayExchange(
-  db: Kysely<Database>,
-  questionId: string,
-  a: string,
-  b: string,
-): Promise<void> {
-  if (await findPair(db, a, b)) return;
-  const forwarded = await db
-    .selectFrom("question_parties")
-    .select("user_id")
-    .where("question_id", "=", questionId)
-    .where("role", "=", "forwarder")
-    .executeTakeFirst();
-  if (!forwarded) {
+/** Throws 422 when the two are no longer connected (spec 6.3, D-113). */
+export async function assertMayExchange(db: Kysely<Database>, a: string, b: string): Promise<void> {
+  if (!(await findPair(db, a, b))) {
     throw new ProblemError(422, "not_connected", "You are no longer connected with this user");
   }
 }

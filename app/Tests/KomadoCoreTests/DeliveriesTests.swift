@@ -4,7 +4,7 @@ import KomadoAPI
 import KomadoCore
 import Testing
 
-private let wire = #"{"id":"qst_1","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"%@","version":2,"asker":{"userId":"me","handle":"@me","displayName":"Me"},"recipient":{"userId":"sato","handle":"@sato","displayName":"Sato"},"forwardedFrom":[],"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#
+private let wire = #"{"id":"qst_1","threadId":"thr_1","card":{"kind":"open","thread":{"title":"t"},"title":"Q","summary":"s","to":"@sato","urgency":"soon"},"state":"%@","version":2,"asker":{"userId":"me","handle":"@me","displayName":"Me"},"recipient":{"userId":"sato","handle":"@sato","displayName":"Sato"},"createdAt":"2026-11-21T00:00:00Z","updatedAt":"2026-11-21T00:00:00Z"}"#
 
 private func wireQuestion(_ state: String) -> String { wire.replacingOccurrences(of: "%@", with: state) }
 

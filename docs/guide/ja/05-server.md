@@ -71,7 +71,6 @@ sequenceDiagram
 | `invites` | ハッシュにした招待トークン。有効期間は 7 日 |
 | `threads` | 質問が属する作業 |
 | `questions` | 作業、質問者、宛先、JSON の質問カード、状態、`version`、質問したセッションの ID |
-| `question_parties` | 質問を読める人：`asker`、`recipient`、`forwarder` |
 | `decisions` | 質問ごとに 1 件：決定時点の質問カード、選んだ選択肢、done、メモ、`via`、誰がいつ決めたか |
 | `replies` | 聞き返しと補足 |
 | `assets` | アップロードした画像と HTML：持ち主、質問（添付されるまで空）、サイズ、ハッシュ |
@@ -101,13 +100,12 @@ ID は種類の接頭辞と ULID で、`qst_01J…` のようになる（[`ids.t
 | `answer` | open, clarifying | decided | 宛先 |
 | `clarify` | open | clarifying | 宛先 |
 | `supplement` | clarifying | open | 質問者 |
-| `forward` | open, clarifying | open（新しい宛先） | 宛先 |
 | `cancel` | open, clarifying | cancelled | 質問者 |
 | `deliver` | decided | delivered | 質問者 |
 
 変更は、役割、現在の状態、`version` を条件にした 1 回の `UPDATE` で行い、version を 1 つ増やす。どの行にも一致しなかったときは、サーバが理由を返す。409 なら `version_conflict`、`already_decided`、`cancelled` など、役割が違えば 403 `not_<role>`、当事者でなければ 404 である。D1 にはトランザクションがないので、同じリクエストの後の書き込みが失敗したときは、`undoTransition` が質問を元に戻す。
 
-質問を 1 件だけ削除するエンドポイントはない。質問が削除されるのは、質問者がアカウントを削除したときと、保持期間の処理のときで、他の当事者には `question_deleted` イベントが届く。
+質問を 1 件だけ削除するエンドポイントはない。質問が削除されるのは、質問者がアカウントを削除したときと、保持期間の処理のときで、もう一方の当事者には `question_deleted` イベントが届く。
 
 ## ファイル
 

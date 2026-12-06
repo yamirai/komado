@@ -18,7 +18,6 @@ export declare const validateCancelRequest: Validator<components["schemas"]["Can
 export declare const validateCreateAssetRequest: Validator<components["schemas"]["CreateAssetRequest"]>;
 export declare const validateCreateConnectionRequest: Validator<components["schemas"]["CreateConnectionRequest"]>;
 export declare const validateCreateQuestionRequest: Validator<components["schemas"]["CreateQuestionRequest"]>;
-export declare const validateForwardRequest: Validator<components["schemas"]["ForwardRequest"]>;
 export declare const validateQuestionCard: Validator<components["schemas"]["QuestionCard"]>;
 export declare const validateReplyRequest: Validator<components["schemas"]["ReplyRequest"]>;
 export declare const validateRevokeRequest: Validator<components["schemas"]["RevokeRequest"]>;

@@ -46,7 +46,7 @@ export async function replyToQuestion(
   const inRole = current?.asker_id === userId || current?.recipient_id === userId;
   if (current && inRole && allows(action, current.state)) {
     const other = action === "supplement" ? current.recipient_id : current.asker_id;
-    if (other) await assertMayExchange(db, questionId, userId, other);
+    if (other) await assertMayExchange(db, userId, other);
     rejectSecrets(request.body);
     await checkHourlyRate(db, "answers", limits.answersPerHour, userId, clock);
   }

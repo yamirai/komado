@@ -96,7 +96,6 @@ ISO text timestamps, 0/1 integers and JSON as text.
 | `invites` | Hashed invite tokens, valid 7 days |
 | `threads` | The piece of work questions belong to |
 | `questions` | Thread, asker, recipient, the card as JSON, state, `version`, session ID |
-| `question_parties` | Who may read a question: `asker`, `recipient`, `forwarder` |
 | `decisions` | One per question: the card as decided, the option, done, note, `via`, who and when |
 | `replies` | Clarification requests and supplements |
 | `assets` | Uploaded images and HTML: owner, question (empty until attached), size, hash |
@@ -137,7 +136,6 @@ All state changes go through `transition()`
 | `answer` | open, clarifying | decided | recipient |
 | `clarify` | open | clarifying | recipient |
 | `supplement` | clarifying | open | asker |
-| `forward` | open, clarifying | open (new recipient) | recipient |
 | `cancel` | open, clarifying | cancelled | asker |
 | `deliver` | decided | delivered | asker |
 
@@ -148,7 +146,7 @@ role; 404 for a non-party. D1 has no transactions, so when a later write in the 
 fails, `undoTransition` puts the question back.
 
 There is no endpoint to delete a single question. Questions are deleted when the asker deletes
-their account or by the retention run, and the other parties get a `question_deleted` event.
+their account or by the retention run, and the other party gets a `question_deleted` event.
 
 ## Files
 

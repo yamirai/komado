@@ -28,7 +28,7 @@ other than the Mac app (spec 1).
 | --- | --- | --- |
 | **Asker** | The user whose Claude Code session sends the question. The session itself is the **asking session** | `asker_id`, `sessionId` |
 | **Recipient** | The one user the question is addressed to | `recipient_id`, `card.to` |
-| **Party** | Anyone who can read the question: the asker, the recipient, and earlier recipients who **forwarded** it (passed it on to someone else) | `question_parties` |
+| **Party** | Anyone who can read the question: the asker and the recipient. To ask someone else, the asker sends the question again | `asker_id`, `recipient_id` |
 
 Two users can send each other questions only once they are **connected**: one sends an invite
 link and the other opens it. A user's **ID** looks like
@@ -72,7 +72,6 @@ stateDiagram-v2
   [*] --> open: asker sends
   open --> clarifying: recipient asks for clarification
   clarifying --> open: asker supplements
-  open --> open: recipient forwards
   open --> decided: recipient answers
   clarifying --> decided: recipient answers
   open --> cancelled: asker cancels

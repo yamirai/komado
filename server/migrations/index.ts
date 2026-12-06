@@ -87,24 +87,6 @@ export const migrations: Record<string, Migration> = {
         .execute();
       await db.schema.createIndex("questions_asker").on("questions").column("asker_id").execute();
 
-      // Who may read a question (spec 6.5, D-064): the asker, the current recipient, and former
-      // recipients who forwarded it; `position` orders the recipients.
-      await db.schema
-        .createTable("question_parties")
-        .addColumn("question_id", "text", (c) =>
-          c.notNull().references("questions.id").onDelete("cascade"),
-        )
-        .addColumn("user_id", "text", (c) => c.notNull().references("users.id").onDelete("cascade"))
-        .addColumn("role", "text", (c) => c.notNull())
-        .addColumn("position", "integer", (c) => c.notNull())
-        .addPrimaryKeyConstraint("question_parties_pk", ["question_id", "user_id"])
-        .execute();
-      await db.schema
-        .createIndex("question_parties_user")
-        .on("question_parties")
-        .column("user_id")
-        .execute();
-
       await db.schema
         .createTable("decisions")
         .addColumn("id", "text", (c) => c.primaryKey())

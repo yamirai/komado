@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: Apache-2.0
 // Every read of questions, decisions, replies and attached files starts here, limited to what the viewer may
 // see: questions and decisions of which they are a party, files they own or that belong to such a
-// question (spec 6.5, D-014, D-064). Routes do not query these tables for reading any other way.
+// question (spec 6.5, D-014, D-114). Routes do not query these tables for reading any other way.
 import type { Kysely } from "kysely";
 import type { Database } from "./schema";
 
-/** IDs of the questions `viewerId` is a party to. */
+/** IDs of the questions `viewerId` asked or was sent. */
 function partyQuestionIds(db: Kysely<Database>, viewerId: string) {
-  return db.selectFrom("question_parties").select("question_id").where("user_id", "=", viewerId);
+  return db
+    .selectFrom("questions")
+    .select("id")
+    .where((eb) => eb.or([eb("asker_id", "=", viewerId), eb("recipient_id", "=", viewerId)]));
 }
 
 export function questionsFor(db: Kysely<Database>, viewerId: string) {
-  return db.selectFrom("questions as q").where("q.id", "in", partyQuestionIds(db, viewerId));
+  return db
+    .selectFrom("questions as q")
+    .where((eb) => eb.or([eb("q.asker_id", "=", viewerId), eb("q.recipient_id", "=", viewerId)]));
 }
 
 export function decisionsFor(db: Kysely<Database>, viewerId: string) {

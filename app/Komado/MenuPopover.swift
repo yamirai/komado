@@ -4,7 +4,7 @@ import KomadoCore
 import SwiftUI
 
 /// What the menu bar icon opens (D-110): the questions waiting for the user, which can be decided
-/// here as well; asking for clarification, forwarding and the samples stay in the main window.
+/// here as well; asking for clarification and the samples stay in the main window.
 struct MenuPopover: View {
     let account: AccountModel
     @Bindable var inbox: InboxModel

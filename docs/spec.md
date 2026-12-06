@@ -120,13 +120,12 @@ The app fetches new items periodically with `/sync` (every 30 seconds in the for
 | Ask for clarification | `open` | `clarifying` | Recipient |
 | Supplement | `clarifying` | `open` | Asker |
 | Answer | `open` / `clarifying` | `decided` | Recipient |
-| Forward | `open` / `clarifying` | `open` (the recipient changes) | Recipient |
 | Cancel | `open` / `clarifying` | `cancelled` | Asker |
 | Pass to the session | `decided` | `delivered` | Asker's app |
 
 ### Rules
 
-- **Concurrent answers**: only the answer that arrives first becomes the decision. The answer API takes the question's version (`version`) and checks the state and the version before writing. Answers to a decided, cancelled or forwarded question are rejected, and the app shows a message such as "@sato has already decided".
+- **Concurrent answers**: only the answer that arrives first becomes the decision. The answer API takes the question's version (`version`) and checks the state and the version before writing. Answers to a decided or cancelled question are rejected, and the app shows a message such as "@sato has already decided".
 - **Changing a decision**: decisions are never rewritten. Resend a new question in the same thread. The earlier decision remains as `priorDecisions`.
 - **Neglect**: questions are never cancelled automatically. If a `blocking` question gets no answer for 4 hours, the asker's app asks "Change the recipient?".
 - **Invalid recipient**: when the recipient's account is deleted, the asker's "Sent" box shows "Invalid recipient".
@@ -237,7 +236,7 @@ Note: keep the label "Save"
 - Users connect only by invite link (D-113). One of them issues an invite token with an expiry and sends the link; the two connect as soon as the other side reads it. An invite can be used once.
 - A connection either exists or not. Either side can remove it, and the two can connect again only with a new invite.
 - The server rejects questions, answers and clarification requests to users who are not connected.
-- A question can be forwarded only to a user the forwarder is connected to. The person it was forwarded to can exchange with the asker only about that question. A recipient who is no longer connected with the asker can neither answer nor forward the question.
+- A question has two parties, its asker and its recipient, and cannot be passed on to anyone else. To ask someone else, the asker sends it again to a new recipient (D-114). Once the two are no longer connected, neither can answer, ask for clarification or supplement it.
 - On a self-hosted server, only users of that server can connect with each other.
 - Users can delete their account from the app. Deleting it also deletes their connections and the posts they sent. Questions sent to them stay for the asker and show an invalid recipient. Decisions they recorded stay in the asker's decision log, with the decider and the note removed.
 - An ID (`@tanaka`) is unique across the server and cannot be changed later. The ID of a deleted account cannot be used again. It is `@` followed by 3 to 30 lowercase letters, digits or `_`.
@@ -252,7 +251,6 @@ In the design document:
 | `GET` | `/questions/{id}` | Get one question with its thread |
 | `POST` | `/questions/{id}/answer` | Answer and record the decision (checks the version) |
 | `POST` | `/questions/{id}/replies` | Write a clarification request or a supplement |
-| `POST` | `/questions/{id}/forward` | Forward a question to another user |
 | `POST` | `/questions/{id}/cancel` | Cancel a question |
 | `GET` | `/sync?cursor=` | Get all changes since the last call |
 | `GET` | `/decisions?q=&limit=` | Search past decisions (only those the user is a party to; partial match on title and thread name; `limit` from 1 to 100, 50 by default) |
@@ -289,16 +287,15 @@ Added to make the design document work:
 | `connections` | Connections: the user who made the invite and the user who read it |
 | `invites` | Invite tokens and their expiry |
 | `threads` | Threads (title and owner). The step is in each question card's `thread.step` |
-| `questions` | Question card contents, state, version, asker, recipient, asking session ID, forwarding history |
+| `questions` | Question card contents, state, version, asker, recipient, asking session ID |
 | `replies` | Clarification requests and supplements |
 | `decisions` | The decision log. Never rewritten, except that a decision is deleted with its question (retention period, the asker deleting their account) and that the decider deleting their account clears the decider and the note |
 | `events` | Change history for incremental sync. Serves as the `/sync` cursor |
 | `assets` | References to images and HTML |
-| `question_parties` | Who takes part in each question (the asker, the current recipient, and recipients who forwarded it) and the recipients' order. Reads are scoped through it |
 | `sessions` | Sign-in sessions. Only SHA-256 hashes of the access and refresh tokens are kept |
 | `retired_handles` | IDs of deleted accounts, which can never be set again |
 
-- **Who can read**: a question, its answers, clarification requests, decision and attachments can be read only by the question's parties (asker, recipient, people it was forwarded to). Queries are built only through functions that take the signed-in user as an argument, and tests confirm that non-parties cannot read.
+- **Who can read**: a question, its answers, clarification requests, decision and attachments can be read only by the question's parties (its asker and its recipient). Queries are built only through functions that take the signed-in user as an argument, and tests confirm that non-parties cannot read.
 - **Decision log**: stores the chosen option, the note, who decided, the time, the answer route (`via`) and the question card as of the decision. Who decided is recorded as the user the server verified.
 - **`events`**: `/sync` returns only the events visible to each party.
 - **IDs**: a type prefix (`usr_`, `qst_`, `thr_`, `rep_`, `dec_`, `con_`, `ast_`, and `ses_` for sessions used only inside the server) followed by a ULID.
@@ -327,10 +324,10 @@ Added to make the design document work:
 ### 7.1 Menu bar presence and notifications
 
 - Launch at login with `SMAppService`; the General tab of the Settings window turns this off and on. Show the number of unanswered questions in the menu bar. While one of the app's windows is open, the app also shows in the Dock with that number as its badge and has an app menu; clicking the Dock icon brings the main window back. With no window open it is in the menu bar only (D-109).
-- The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Forward…, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
+- The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
 - Besides the main window, the app has one Settings window (⌘,) with the tabs General, Account, Connections, Claude Code and Advanced, and a first-run window that walks through the terms, signing in and choosing an ID, then offers connecting Claude Code, connecting with someone and opening the consult session (D-111). The first-run window opens by itself whenever someone has to agree, sign in or choose an ID.
 - The Account tab shows the ID, changes the display name, exports the user's data, signs out and deletes the account.
-- The menu bar icon opens a popover (D-110): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer in its undo window with Undo, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button and the same 10-second undo as in the main window. Asking for clarification, forwarding and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
+- The menu bar icon opens a popover (D-110): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer in its undo window with Undo, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button and the same 10-second undo as in the main window. Asking for clarification and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
 - When a question addressed to the user arrives, show a macOS notification. To stop notifications, the user turns on a macOS Focus.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
 - Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, the answer gets a new undo window at the next launch, with a notification, and is sent after it (D-108).
@@ -346,7 +343,7 @@ Added to make the design document work:
 
 - **For you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge, and questions with a draft get a "Claude's draft" badge. When empty: "Nothing for you to decide".
 - **Option cards**: laid out side by side at the same size. HTML samples get "See the sample", which opens the sample in the preview next to the decision bar. The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
-- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" and "Forward" are separate buttons. ⌘↩ decides: the question leaves "For you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
+- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" is a separate button. ⌘↩ decides: the question leaves "For you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
 - **Draft**: when opened, its content is already in the decision bar, with "Send as is", "Edit" and "Discard".
 - **Sent**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered to Claude) and allows "Supplement", "Resend to another recipient" and "Cancel".
 - **Decision log**: search by title or thread name. Each row shows the chosen option, who decided and when. Shows the question card as of the decision, the chosen option, the note and who decided.
@@ -582,7 +579,7 @@ Aggregate from the server's data in a form that does not identify individuals. N
 | Version | What it includes |
 |---|---|
 | v0.1 One round trip | App (inbox, menu bar), MCP (`komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`), hooks, minimal komado.dev API, terms of use and privacy policy, Google sign-in, connections, Japanese and English UI. Answers come from the app |
-| v0.2 Repeated use | Recipient suggestions, clarification requests (`komado_reply`), forwarding, decision log and `komado_search` |
+| v0.2 Repeated use | Recipient suggestions, clarification requests (`komado_reply`), decision log and `komado_search` |
 | v0.3 Finishing the Claude Code integration | Skill, CLAUDE.md, consult session and loop.md, answering from a session, integration settings screen, session view |
 | v0.4 Adoption by organizations | Publishing the container and Docker Compose, `/.well-known/komado`, MDM, guidance for ZDR organizations |
 | v1.0 | Freezing the API, exporting data |

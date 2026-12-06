@@ -78,7 +78,6 @@ final class InboxModel {
             note = ""
             editedDraft = nil
             isAskingForClarification = false
-            isForwarding = false
             // The asker's explainer opens with its question; samples open when asked for.
             preview = openCard?.previewPages.first == .explainer ? .explainer : nil
             showDraft()
@@ -99,7 +98,6 @@ final class InboxModel {
     var note = ""
     /// The decision bar shows a clarification request in place of the decision while this is on.
     var isAskingForClarification = false
-    var isForwarding = false
     /// Shown when an answer could not be saved on this Mac.
     private(set) var saveWarning: String?
     var submitted: AccountModel.UndoableAnswer? { account.undoable.last }
@@ -346,10 +344,8 @@ final class InboxModel {
 
     /// Whether the open card can be decided as it is: an option chosen or an answer written.
     var canDecide: Bool { openCard.flatMap(draft(for:)) != nil }
-    /// Only an open question still waiting for this user can be put on hold for a clarification,
-    /// and only a question still waiting for this user can be forwarded (spec 4).
+    /// Only an open question still waiting for this user can be put on hold for a clarification (spec 4).
     var canAskForClarification: Bool { openCard?.answerableVersion != nil && openCard?.state == .open }
-    var canForward: Bool { openCard?.answerableVersion != nil }
 
     /// The box's list as shown: all of it, or only the chosen thread.
     var shownToYou: [Question] { toYou.filter(inThread) }
@@ -414,22 +410,6 @@ final class InboxModel {
         guard let question = questionsByID[questionID] else { return Self.gone }
         return await failureMessage {
             _ = try await self.questions.reply(to: question, body: body)
-            self.account.syncSoon()
-        }
-    }
-
-    /// Connections a received question can be forwarded to: connected, and not its asker (spec 6.3).
-    func forwardTargets(for questionID: String) async -> [Components.Schemas.UserSummary] {
-        let asker = questionsByID[questionID]?.asker.userId
-        return Inbox.connectedPeople(await account.store.connections(), excluding: Set([asker].compactMap { $0 }))
-    }
-
-    /// Forwards the question; nil when it went through, otherwise why not.
-    func forward(_ questionID: String, to handle: String) async -> String? {
-        guard let question = questionsByID[questionID] else { return Self.gone }
-        return await failureMessage {
-            try await self.questions.forward(question, to: handle)
-            self.selection = nil
             self.account.syncSoon()
         }
     }
