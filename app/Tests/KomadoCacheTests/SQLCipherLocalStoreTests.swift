@@ -174,3 +174,15 @@ private final class MemoryKeyItem: CacheKeyItem, @unchecked Sendable {
     _ = try LocalCache.open(file: file, server: server, userID: "usr_a", keyItem: MemoryKeyItem(key))
     #expect(LocalCache.openLast(file: file, server: server, keyItem: MemoryKeyItem(key))?.userID == "usr_a")
 }
+
+@Test func keepsADecisionTheServerJustAcceptedAndMarksItsQuestionDecided() async throws {
+    let store = try SQLCipherLocalStore(file: try cacheFile(), key: key, server: server, userID: "usr_a")
+    try store.apply(try events(questionEvent("qst_1")), cursor: "1")
+    let asked = try #require(store.questions().first)
+    let decidedBy = try JSONDecoder().decode(Components.Schemas.UserSummary.self, from: Data(person("usr_b").utf8))
+
+    store.remember(Decision(id: "dcs_1", questionId: "qst_1", card: asked.card, via: .app, decidedBy: decidedBy, decidedAt: Date()))
+
+    #expect(store.questions().map(\.state) == [.decided])
+    #expect(store.decision(for: "qst_1")?.id == "dcs_1")
+}

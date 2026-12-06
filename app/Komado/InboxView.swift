@@ -22,7 +22,7 @@ struct InboxView: View {
                         .inspectorColumnWidth(min: 220, ideal: 300)
                 }
         }
-        .task(id: model.syncRevision) { await model.showStored() }
+        .task(id: model.listRevision) { await model.showStored() }
         .onChange(of: model.draftsRevision) { model.refreshDrafts() }
         .onChange(of: model.section) { model.selection = nil }
         .sheet(item: $model.sample) { sample in

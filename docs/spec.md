@@ -350,7 +350,7 @@ Added to make the design document work:
 
 - **To you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge, and questions with a draft get a "Draft" badge. When empty: "Nothing for you to decide".
 - **Option cards**: laid out side by side at the same size. HTML samples get "Try it out". The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
-- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" and "Forward" are separate buttons. ⌘↩ decides; "Undo" is shown for 10 seconds before sending to the server. After sending, the next unanswered question opens.
+- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" and "Forward" are separate buttons. ⌘↩ decides: the question leaves "To you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
 - **Draft**: when opened, its content is already in the decision bar, with "Send as is", "Edit" and "Discard".
 - **From you**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered) and allows "Supplement", "Resend to another recipient" and "Cancel".
 - **Decisions**: search by title or thread name. Shows the question card as of the decision, the chosen option, the note and who decided.

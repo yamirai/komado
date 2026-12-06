@@ -72,6 +72,8 @@ final class InboxModel {
     }
 
     var syncRevision: Int { account.syncRevision }
+    /// Changes when an answer is made, undone or starts sending, so the list leaves it out at once.
+    var listRevision: [Int] { [account.syncRevision, account.undoable.count] }
     var lastSyncedAt: Date? { account.lastSyncedAt }
     var isAway: Bool { account.me?.away ?? false }
     var myUserID: String? { account.me?.userId }
@@ -142,7 +144,10 @@ final class InboxModel {
             return
         }
         let questions = await account.store.questions()
-        toYou = Inbox.toYou(questions, me: me)
+        // An answer still waiting to be sent counts as made: the question leaves the list at once
+        // and comes back only when it is undone or refused (spec 7.1).
+        let pending = await account.answers?.pendingIDs ?? []
+        toYou = Inbox.toYou(questions, me: me).filter { !pending.contains($0.id) }
         fromYou = Inbox.fromYou(questions, me: me)
         // A question can be in both lists when its asker and recipient are the same user.
         questionsByID = Dictionary((toYou + fromYou).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -233,8 +238,8 @@ final class InboxModel {
         refreshDrafts()
         saveWarning = saved ? nil : String(localized: "This answer could not be saved on this Mac. Keep komado open until it is sent.")
         account.holdForUndo(draft, label: AnswerDraft.buttonLabel(card: open.card, optionID: draft.optionID))
-        let pending = await answers.pendingIDs
-        selection = toYou.first { !pending.contains($0.id) }?.id
+        await showStored()
+        selection = toYou.first?.id
         await account.updateUnansweredCount()
     }
 
@@ -243,6 +248,7 @@ final class InboxModel {
         guard let submitted else { return }
         // Too late when sending has already begun; the bar just goes away.
         guard await account.undoAnswer(submitted.draft.questionID) else { return }
+        await showStored()
         section = .toYou
         selection = submitted.draft.questionID
         chosenOptionID = submitted.draft.optionID

@@ -68,6 +68,13 @@ public final class SQLCipherLocalStore: LocalStore {
         )
     }
 
+    private static func save(_ decision: Decision, _ db: Database) throws {
+        try db.execute(
+            sql: "INSERT OR REPLACE INTO decisions (question_id, decided_at, json) VALUES (?, ?, ?)",
+            arguments: [decision.questionId, decision.decidedAt, encoder.encode(decision)]
+        )
+    }
+
     private func read<T: Decodable>(_ type: T.Type, _ sql: String, _ arguments: StatementArguments = []) -> [T] {
         // A cache that cannot be read shows nothing; the next sync from a fresh cursor fills it.
         let rows = (try? queue.read { db in try Data.fetchAll(db, sql: sql, arguments: arguments) }) ?? []
@@ -86,11 +93,7 @@ public final class SQLCipherLocalStore: LocalStore {
                 case .question(let changed):
                     try Self.save(changed.question, db)
                 case .decision(let recorded):
-                    let decision = recorded.decision
-                    try db.execute(
-                        sql: "INSERT OR REPLACE INTO decisions (question_id, decided_at, json) VALUES (?, ?, ?)",
-                        arguments: [decision.questionId, decision.decidedAt, Self.encoder.encode(decision)]
-                    )
+                    try Self.save(recorded.decision, db)
                 case .questionDeleted(let deleted):
                     for table in ["replies", "decisions"] {
                         try db.execute(sql: "DELETE FROM \(table) WHERE question_id = ?", arguments: [deleted.questionId])
@@ -151,6 +154,16 @@ public final class SQLCipherLocalStore: LocalStore {
     public func remember(_ question: Question) {
         // Only a head start on the next sync, which brings the question anyway.
         try? queue.write { db in try Self.save(question, db) }
+    }
+
+    public func remember(_ decision: Decision) {
+        try? queue.write { db in
+            try Self.save(decision, db)
+            let stored = try Data.fetchOne(db, sql: "SELECT json FROM questions WHERE id = ?", arguments: [decision.questionId])
+            guard let stored, var question = try? Self.decoder.decode(Question.self, from: stored) else { return }
+            question.state = .decided
+            try Self.save(question, db)
+        }
     }
 
     public func connections() -> [Connection] { read(Connection.self, "SELECT json FROM connections") }

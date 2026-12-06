@@ -32,6 +32,7 @@ private actor DecidedStore: LocalStore {
     }
     func decisions() -> [Decision] { [decision(for: "q1")].compactMap { $0 } }
     func remember(_ question: Question) {}
+    func remember(_ decision: Decision) {}
     func connections() -> [Connection] { [] }
     func replaceConnections(_ connections: [Connection]) {}
     func replies(for questionID: String) -> [Components.Schemas.Reply] {
