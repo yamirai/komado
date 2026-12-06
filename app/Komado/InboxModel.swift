@@ -47,12 +47,17 @@ final class InboxModel {
         let id: String
         let title: String
     }
-    /// Changing the selection drops what belonged to the previous card.
+    /// Changing the selection keeps the option and note entered on the previous card, until it is
+    /// decided, and brings back those of the next.
     var selection: String? {
         didSet {
             guard selection != oldValue else { return }
-            chosenOptionID = nil
-            note = ""
+            if let oldValue {
+                entered[oldValue] = chosenOptionID == nil && note.isEmpty ? nil : Entered(optionID: chosenOptionID, note: note)
+            }
+            let kept = selection.flatMap { entered[$0] }
+            chosenOptionID = kept?.optionID
+            note = kept?.note ?? ""
             isAskingForClarification = false
             // The asker's explainer opens with its question; samples open when asked for.
             preview = openCard?.previewPages.first == .explainer ? .explainer : nil
@@ -63,6 +68,12 @@ final class InboxModel {
     /// Open only while there is a page to show; the asker's explainer opens with its question.
     var preview: Preview?
     var note = ""
+    /// What was entered on cards not open now, by question ID; kept in memory only.
+    private struct Entered {
+        let optionID: String?
+        let note: String
+    }
+    private var entered: [String: Entered] = [:]
     /// The decision bar shows a clarification request in place of the decision while this is on.
     var isAskingForClarification = false
     var decisionSearch = "" {
@@ -150,6 +161,7 @@ final class InboxModel {
             // Signed out: nothing from the previous sign-in stays on screen.
             (toYou, fromYou, allDecisions) = ([], [], [])
             (questionsByID, decisionsByID, selection) = ([:], [:], nil)
+            entered = [:]
             foundOnServer = []
             unsent = nil
             return
@@ -205,6 +217,7 @@ final class InboxModel {
     func decide(_ open: OpenCard) async {
         guard let answer = answer(for: open), await submit(answer) else { return }
         selection = toYou.first?.id
+        entered[answer.questionID] = nil
     }
 
     /// Sends an answer without touching the main window's selection, as the popover does. Returns
