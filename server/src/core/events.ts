@@ -47,14 +47,15 @@ export function emit(
 ): Promise<void> {
   return emitRows(
     db,
-    [...new Set(userIds)].map((userId) => ({ userId, type, entityId })),
+    userIds.map((userId) => ({ userId, type, entityId })),
     now,
   );
 }
 
 /**
- * Records a change of a question (or its decision or a reply) for its asker and recipient, in one
- * statement; UNION gives one row when they are the same user.
+ * Records a change of a question (or its decision or a reply) for its asker and its recipient (the
+ * asker alone once the recipient's account is gone), in one statement. They are never the same user:
+ * a question goes only to a connection, and nobody can claim their own invite (D-113, D-114).
  */
 export async function emitToParties(
   db: Kysely<Database>,
@@ -77,6 +78,6 @@ export async function emitToParties(
   await db
     .insertInto("events")
     .columns(["user_id", "type", "entity_id", "created_at"])
-    .expression(party("asker_id").union(party("recipient_id")))
+    .expression(party("asker_id").unionAll(party("recipient_id")))
     .execute();
 }

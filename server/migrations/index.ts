@@ -81,11 +81,10 @@ export const migrations: Record<string, Migration> = {
         .addColumn("updated_at", "text", (c) => c.notNull())
         .execute();
       await db.schema
-        .createIndex("questions_recipient_state")
+        .createIndex("questions_recipient")
         .on("questions")
-        .columns(["recipient_id", "state"])
+        .column("recipient_id")
         .execute();
-      await db.schema.createIndex("questions_asker").on("questions").column("asker_id").execute();
 
       await db.schema
         .createTable("decisions")
@@ -197,8 +196,6 @@ export const migrations: Record<string, Migration> = {
       for (const [name, table, columns] of indexes) {
         await db.schema.createIndex(name).on(table).columns(columns).execute();
       }
-      // Covered by questions_asker_created.
-      await db.schema.dropIndex("questions_asker").execute();
     },
   },
   "0006_replies": {

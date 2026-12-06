@@ -378,9 +378,7 @@ export async function deleteQuestions(
       .execute();
     await db.deleteFrom("questions").where("id", "in", chunk).execute();
     const rows: EventRow[] = questions
-      .flatMap((q) =>
-        [...new Set([q.asker_id, q.recipient_id])].map((userId) => ({ userId, id: q.id })),
-      )
+      .flatMap((q) => [q.asker_id, q.recipient_id].map((userId) => ({ userId, id: q.id })))
       .filter((p): p is { userId: string; id: string } => p.userId !== null && p.userId !== actorId)
       .map((p) => ({ userId: p.userId, type: "question_deleted", entityId: p.id }));
     await emitRows(db, rows, now);

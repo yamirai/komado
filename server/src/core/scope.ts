@@ -7,7 +7,7 @@ import type { Database } from "./schema";
 
 /**
  * IDs of the questions `viewerId` asked or was sent, as a union of two single-column lookups so each
- * uses its own index (`questions_asker`, `questions_recipient_state`).
+ * uses its own index (`questions_asker_created`, `questions_recipient`).
  */
 function partyQuestionIds(db: Kysely<Database>, viewerId: string) {
   return db
