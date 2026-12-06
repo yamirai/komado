@@ -128,6 +128,20 @@ private struct MenuRowStyle: ButtonStyle {
     }
 }
 
+/// A small button in the popover that shows where it can be clicked when the pointer is over it.
+private struct MenuToolStyle: ButtonStyle {
+    @State private var hovering = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .padding(.horizontal, 6)
+            .padding(.vertical, 3)
+            .contentShape(Rectangle())
+            .background(RoundedRectangle(cornerRadius: 5).fill(configuration.isPressed || hovering ? Color.primary.opacity(0.1) : .clear))
+            .onHover { hovering = $0 }
+    }
+}
+
 /// One question decided in the popover: who asked and its options, a note, and the decision.
 private struct MenuQuestion: View {
     @Bindable var inbox: InboxModel
@@ -139,13 +153,17 @@ private struct MenuQuestion: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Button(action: back) { Label("For you", systemImage: "chevron.left") }
-                    .buttonStyle(.borderless)
                 Spacer()
+                // The actions on the question are icons, like a toolbar: the popover is too narrow for
+                // their labels, which show on hover.
                 if let copyable = inbox.copyableQuestion {
-                    CopyForClaudeButton(inbox: inbox, question: copyable).buttonStyle(.borderless)
+                    CopyForClaudeButton(inbox: inbox, question: copyable).labelStyle(.iconOnly)
                 }
-                Button("Open in komado", action: openInKomado).buttonStyle(.borderless)
+                Button(action: openInKomado) { Label("Open in komado", systemImage: "macwindow") }
+                    .labelStyle(.iconOnly)
+                    .help("Open in komado")
             }
+            .buttonStyle(MenuToolStyle())
             FittingScrollView(maxHeight: 340) {
                 VStack(alignment: .leading, spacing: 8) {
                     if let question = open.question {
