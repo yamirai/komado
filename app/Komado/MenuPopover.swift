@@ -66,7 +66,7 @@ struct MenuPopover: View {
             } else {
                 Text("For you · \(inbox.toYou.count)").font(.caption.bold()).foregroundStyle(.secondary)
                     .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 4)
-                ScrollView {
+                FittingScrollView(maxHeight: 400) {
                     VStack(spacing: 0) {
                         ForEach(inbox.toYou.prefix(Self.listed), id: \.id) { question in
                             Button {
@@ -82,7 +82,6 @@ struct MenuPopover: View {
                         }
                     }
                 }
-                .frame(maxHeight: 340)
                 if inbox.toYou.count > Self.listed {
                     Button("\(inbox.toYou.count - Self.listed) more in komado") { openWindow.inFront(id: "inbox") }
                         .buttonStyle(.link)
@@ -147,7 +146,7 @@ private struct MenuQuestion: View {
                 }
                 Button("Open in komado", action: openInKomado).buttonStyle(.borderless)
             }
-            ScrollView {
+            FittingScrollView(maxHeight: 340) {
                 VStack(alignment: .leading, spacing: 8) {
                     if let question = open.question {
                         Text([question.asker.displayName, question.waitingText, question.threadText].joined(separator: " · "))
@@ -170,7 +169,6 @@ private struct MenuQuestion: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxHeight: 300)
             TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $inbox.note, axis: .vertical)
                 .lineLimit(1...3)
             HStack {

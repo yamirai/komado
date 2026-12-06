@@ -78,3 +78,24 @@ extension OpenWindowAction {
         NSApplication.shared.activate()
     }
 }
+
+/// A scroll view as tall as its content, up to `maxHeight`. A plain ScrollView in the menu bar popover
+/// takes almost no height, because the popover sizes itself to the ideal height of its content.
+struct FittingScrollView<Content: View>: View {
+    let maxHeight: CGFloat
+    @ViewBuilder let content: Content
+    @State private var height: CGFloat = 0
+
+    var body: some View {
+        ScrollView {
+            content.background(
+                GeometryReader { proxy in
+                    Color.clear
+                        .onAppear { height = proxy.size.height }
+                        .onChange(of: proxy.size.height) { _, new in height = new }
+                }
+            )
+        }
+        .frame(height: min(height, maxHeight))
+    }
+}
