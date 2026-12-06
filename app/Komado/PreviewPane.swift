@@ -27,8 +27,9 @@ struct PreviewPane: View {
             }
             if let preview, let asset = asset(for: preview) {
                 LoadedHTML(page: url(for: preview), asset: asset, assets: assets, network: network)
-                    // Another page gets a fresh view, so nothing loaded for the last one shows.
-                    .id(preview)
+                    // Every page of every question gets a fresh web view, so nothing loaded or stored
+                    // for one question is ever seen by another (spec 7.4).
+                    .id("\(open.questionID)/\(String(describing: preview))")
             }
         }
         .inspectorColumnWidth(min: 320, ideal: 440)
