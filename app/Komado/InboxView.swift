@@ -124,7 +124,7 @@ struct InboxView: View {
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             // The sidebar is translucent: a neutral system fill, as a tinted token reads as a color there.
-            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? AnyShapeStyle(.fill.tertiary) : AnyShapeStyle(Color.clear)))
+            .background(RoundedRectangle(cornerRadius: 8).fill(selected ? AnyShapeStyle(.fill.secondary) : AnyShapeStyle(Color.clear)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

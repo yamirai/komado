@@ -133,8 +133,8 @@ private struct MenuRowStyle: ButtonStyle {
 /// material; the warm bg-tertiary token reads as yellow there.
 private enum PopoverFill {
     static func of(pressed: Bool, hovering: Bool) -> AnyShapeStyle {
-        if pressed { return AnyShapeStyle(.fill.tertiary) }
-        if hovering { return AnyShapeStyle(.fill.quaternary) }
+        if pressed { return AnyShapeStyle(.fill.secondary) }
+        if hovering { return AnyShapeStyle(.fill.tertiary) }
         return AnyShapeStyle(Color.clear)
     }
 }
