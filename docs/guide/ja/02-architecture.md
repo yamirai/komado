@@ -30,11 +30,11 @@ flowchart LR
 
 | 部品 | 動く場所 | 役割 | コード |
 | --- | --- | --- | --- |
-| **komado アプリ** | 各利用者の Mac のメニューバー | ログイン、サーバとの同期、通知、インボックス、つながり、暗号化したローカルのキャッシュ、`komado-mcp` と `komado-hook` へのソケットでの応答 | [`app/Komado`](../../../app/Komado)、[`app/Sources/KomadoCore`](../../../app/Sources/KomadoCore)、[`app/Sources/KomadoCache`](../../../app/Sources/KomadoCache) |
+| **komado アプリ** | 各利用者の Mac のメニューバー | ログイン、サーバとの同期、通知、メインウインドウ、つながり、暗号化したローカルのキャッシュ、`komado-mcp` と `komado-hook` へのソケットでの応答 | [`app/Komado`](../../../app/Komado)、[`app/Sources/KomadoCore`](../../../app/Sources/KomadoCore)、[`app/Sources/KomadoCache`](../../../app/Sources/KomadoCache) |
 | **komado-mcp** | アプリの中。Claude Code が起動する | 7 つの `komado_*` ツールを持つ stdio の MCP サーバ。呼び出しをアプリに転送する | [`app/Sources/KomadoMCP`](../../../app/Sources/KomadoMCP)、[`app/Tools/komado-mcp`](../../../app/Tools/komado-mcp) |
 | **komado-hook** | アプリの中。Claude Code が `Stop` と `UserPromptSubmit` で実行する | セッション宛ての回答と聞き返しをアプリから受け取り、Claude に渡す | [`app/Sources/KomadoHook`](../../../app/Sources/KomadoHook)、[`app/Tools/komado-hook`](../../../app/Tools/komado-hook) |
 | **komado プラグイン** | アプリの中。Claude Code に入れる | komado スキル、MCP サーバの登録、hooks の登録を持つ | [`app/resources/ClaudePlugins`](../../../app/resources/ClaudePlugins) |
-| **小窓** | 宛先の Mac のバックグラウンドの Claude Code セッション | 宛先が読んで決めるのを手伝う。自分では回答しない | [`app/Sources/KomadoCore/SideWindow`](../../../app/Sources/KomadoCore/SideWindow) |
+| **相談セッション** | 宛先の Mac のバックグラウンドの Claude Code セッション | 宛先が読んで決めるのを手伝う。自分では回答しない | [`app/Sources/KomadoCore/ConsultSession`](../../../app/Sources/KomadoCore/ConsultSession) |
 | **komado サーバ** | komado.dev（Cloudflare Workers）か自前のサーバ（Node.js） | 質問、回答、決定ログ、つながり、ファイルを保存して配送する | [`server/src`](../../../server/src) |
 | **API 仕様** | ビルド時 | アプリとサーバの契約。TypeSpec で書き、両側のコードを生成する | [`spec`](../../../spec) |
 
@@ -51,7 +51,7 @@ Swift のコードは、ほとんどのロジックを Xcode なしで `swift te
 | ターゲット | 持つもの | 依存先 |
 | --- | --- | --- |
 | `KomadoAPI` | API のクライアントと型。ビルド時に `spec/generated/openapi.yaml` から生成する | swift-openapi-generator |
-| `KomadoCore` | アプリのロジック（ログイン、同期、インボックス、回答、ソケットの橋渡し、Claude Code 連携、`~/.komado`） | `KomadoAPI`、TOMLKit |
+| `KomadoCore` | アプリのロジック（ログイン、同期、メインウインドウ、回答、ソケットの橋渡し、Claude Code 連携、`~/.komado`） | `KomadoAPI`、TOMLKit |
 | `KomadoCache` | 暗号化したローカルのキャッシュ（同梱の GRDB を通した SQLCipher） | `KomadoCore`、`Vendor/GRDB` |
 | `KomadoMCP`、`KomadoHook` | 2 つの実行ファイルのロジック | `KomadoCore` |
 | `Komado`（Xcode） | SwiftUI のアプリの殻（ウィンドウ、メニュー、モデル） | 上のすべて、SwiftTerm、Sparkle |

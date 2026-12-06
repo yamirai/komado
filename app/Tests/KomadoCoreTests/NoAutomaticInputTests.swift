@@ -3,7 +3,7 @@ import Foundation
 import Testing
 
 /// komado never types into a Claude session (spec 7.6, 9): the embedded terminal only relays the
-/// user's keys, the side window's fixed startup prompt is the only text passed (D-086), and nothing
+/// user's keys, the consult session's fixed startup prompt is the only text passed (D-086), and nothing
 /// synthesizes key presses. This
 /// keeps the review's finding true as the code changes.
 @Test func noCodePathTypesIntoAClaudeSession() throws {

@@ -53,7 +53,7 @@ komado/
 ├── app/                  # Mac app (Swift / SwiftUI)
 │   ├── Package.swift     # SwiftPM package (shared libraries and executables)
 │   ├── Sources/          # Shared libraries (KomadoAPI and so on)
-│   ├── Komado/           # Main app: menu bar, inbox, connections, settings, session view
+│   ├── Komado/           # Main app: menu bar, main window, connections, settings, session view
 │   ├── komado-mcp/       # stdio MCP server (an executable bundled with the app)
 │   ├── komado-hook/      # Executable called from hooks
 │   ├── Vendor/GRDB/      # GRDB built with SQLCipher, refreshed by scripts/vendor-grdb.sh
@@ -83,10 +83,10 @@ komado/
 
 | Component | Location | Role |
 |---|---|---|
-| komado app | Each user's Mac | Menu bar presence, notifications, inbox, connection management, Claude session view. Only the app talks to the server |
+| komado app | Each user's Mac | Menu bar presence, notifications, main window, connection management, Claude session view. Only the app talks to the server |
 | komado-mcp | Bundled with the app | The stdio MCP server that Claude Code starts. It talks to the app over a Unix socket and never goes out to the network |
 | hooks | Installed by the app | Pass received answers and clarification requests to the asking session |
-| Side window | The answerer's Mac | A background Claude Code session running in `~/.komado` |
+| Consult session | The answerer's Mac | A background Claude Code session running in `~/.komado` |
 | komado server | komado.dev or a self-hosted server | Stores and delivers questions, answers, the decision log, connections, images and HTML |
 
 ```text
@@ -109,7 +109,7 @@ The app fetches new items periodically with `/sync` (every 30 seconds in the for
 | Awaiting answer | `open` | Waiting for the recipient's answer |
 | Clarifying | `clarifying` | The answerer asked for clarification and is waiting for the asker's supplement |
 | Decided | `decided` | An answer has been recorded. The question never goes back to an earlier state |
-| Delivered | `delivered` | The decision has been passed to the asking session |
+| Delivered to Claude | `delivered` | The decision has been passed to the asking session |
 | Cancelled | `cancelled` | The asker withdrew the question |
 
 ### Transitions
@@ -129,7 +129,7 @@ The app fetches new items periodically with `/sync` (every 30 seconds in the for
 - **Concurrent answers**: only the answer that arrives first becomes the decision. The answer API takes the question's version (`version`) and checks the state and the version before writing. Answers to a decided, cancelled or forwarded question are rejected, and the app shows a message such as "@sato has already decided".
 - **Changing a decision**: decisions are never rewritten. Resend a new question in the same thread. The earlier decision remains as `priorDecisions`.
 - **Neglect**: questions are never cancelled automatically. If a `blocking` question gets no answer for 4 hours, the asker's app asks "Change the recipient?".
-- **Invalid recipient**: when the recipient's account is deleted, the asker's "From you" shows "Invalid recipient".
+- **Invalid recipient**: when the recipient's account is deleted, the asker's "Sent" box shows "Invalid recipient".
 
 ---
 
@@ -201,7 +201,7 @@ Note: keep the label "Save"
 
 - Escape every `<` in the body as `&lt;` before wrapping, so nothing in it can close the wrapper or open another, however the tag is spelled.
 - What the app writes outside the wrapper from the server is checked first: IDs and user IDs must have their form, or a placeholder is written instead, and a question's title is cut to one line with `<` escaped. A server's reason for refusing a question is wrapped with the kind `server`. The app may talk to servers it does not control.
-- `kind` is `answer` (answer), `reply` (clarification request or supplement), `question` (a question passed to the side window) or `server` (a server's reason for refusing a question).
+- `kind` is `answer` (answer), `reply` (clarification request or supplement), `question` (a question passed to the consult session) or `server` (a server's reason for refusing a question).
 
 ---
 
@@ -340,20 +340,20 @@ Added to make the design document work:
 - Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, the answer gets a new undo window at the next launch, with a notification, and is sent after it (D-108).
 - The app sends no crash reports.
 
-### 7.2 Inbox
+### 7.2 Main window
 
 | Area | Contents |
 |---|---|
-| Sidebar | "To you", "From you", "Decisions". Each row shows the title, the asker, the time waiting, the thread name and the progress. Away at the top; the side window's status and the time of the last sync at the bottom. The number of incoming connection requests |
+| Sidebar | "For you", "Sent", "Decision log". Each row shows the title, the asker, the time waiting, the thread name and the progress. Away at the top; the consult session's status and the time of the last sync at the bottom. The number of incoming connection requests |
 | Center | Prior decisions (collapsed) → title and summary → constraints → option cards. The decision bar at the bottom |
 | Right panel | The explainer HTML, or if there is none, evidence in numbered order. Attached links below. Closes when the window is narrow |
 
-- **To you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge, and questions with a draft get a "Draft" badge. When empty: "Nothing for you to decide".
-- **Option cards**: laid out side by side at the same size. HTML samples get "Try it out". The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
-- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" and "Forward" are separate buttons. ⌘↩ decides: the question leaves "To you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
+- **For you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge, and questions with a draft get a "Claude's draft" badge. When empty: "Nothing for you to decide".
+- **Option cards**: laid out side by side at the same size. HTML samples get "See the sample". The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
+- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" and "Forward" are separate buttons. ⌘↩ decides: the question leaves "For you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
 - **Draft**: when opened, its content is already in the decision bar, with "Send as is", "Edit" and "Discard".
-- **From you**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered) and allows "Supplement", "Resend to another recipient" and "Cancel".
-- **Decisions**: search by title or thread name. Shows the question card as of the decision, the chosen option, the note and who decided.
+- **Sent**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered to Claude) and allows "Supplement", "Resend to another recipient" and "Cancel".
+- **Decision log**: search by title or thread name. Shows the question card as of the decision, the chosen option, the note and who decided.
 
 ### 7.3 Managing connections
 
@@ -391,7 +391,7 @@ Added to make the design document work:
 - Read `claude agents --json` periodically and show the state (working, waiting for input, waiting for confirmation). If a `sessionId` matches a question's session ID, show "Open this session".
   - The output is a JSON array with one object per session: `kind` (`background` or `interactive`), `sessionId`, `name`, `cwd` and `startedAt`. A background session also has `id`, which `claude attach` takes, and `state`; an interactive one has `pid` and `status`. The state is `busy` (working), `idle` (waiting for input) or `blocked` (waiting for confirmation). Show any other value as it is, and keep a session without `sessionId`.
 - Only background sessions can be opened.
-- The app only relays the user's keystrokes; komado never types text itself. The only text it passes to a session is the fixed `/loop 10m` when it starts the side window (8.5).
+- The app only relays the user's keystrokes; komado never types text itself. The only text it passes to a session is the fixed `/loop 10m` when it starts the consult session (8.5).
 - Find the location of `claude` through the login shell before running it.
 - Do not read `~/.claude/jobs/` directly.
 
@@ -402,17 +402,17 @@ Under "Claude Code integration" in the settings screen, each of the following ca
 - The komado plugin (the komado skill, the MCP server and the hooks)
 - Adding the guidance to CLAUDE.md
 
-Show what will be run or written before installing. The app carries the plugin in a marketplace folder of its own (`Contents/Resources/ClaudePlugins`) and installs it with `claude plugin marketplace add --scope user <that folder>` and `claude plugin install --scope user komado@komado`. Claude Code reads the plugin from that folder, so updating the app updates the plugin. Turning it off runs `claude plugin uninstall` and `claude plugin marketplace remove`. A plugin cannot add to CLAUDE.md, so the guidance is written there separately, enclosed in markers so it can be taken out. The side window is opened from its own window (8.5), not from this screen. Check periodically, with `claude plugin list --json`, that nothing is broken (the plugin missing, turned off or installed from another copy of the app, hooks that never run, guidance from an earlier komado) and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
+Show what will be run or written before installing. The app carries the plugin in a marketplace folder of its own (`Contents/Resources/ClaudePlugins`) and installs it with `claude plugin marketplace add --scope user <that folder>` and `claude plugin install --scope user komado@komado`. Claude Code reads the plugin from that folder, so updating the app updates the plugin. Turning it off runs `claude plugin uninstall` and `claude plugin marketplace remove`. A plugin cannot add to CLAUDE.md, so the guidance is written there separately, enclosed in markers so it can be taken out. The consult session is opened from its own window (8.5), not from this screen. Check periodically, with `claude plugin list --json`, that nothing is broken (the plugin missing, turned off or installed from another copy of the app, hooks that never run, guidance from an earlier komado) and show any problem in the settings screen. At startup, check the supported version with `claude --version`.
 
 ### 7.8 `~/.komado`
 
 ```text
 ~/.komado/
 ├── config.toml           # Server URL and HTML network access
-├── CLAUDE.md             # The side window's role (help decide, never answer on its own)
+├── CLAUDE.md             # The consult session's role (help decide, never answer on its own)
 ├── .claude/
 │   ├── loop.md           # What /loop repeats
-│   └── settings.json     # Restrictions on the tools the side window can use
+│   └── settings.json     # Restrictions on the tools the consult session can use
 ├── run/
 │   └── komado.sock       # Socket connecting the app with komado-mcp and the hooks (mode 0600)
 └── cache.db              # Local cache of questions and decisions
@@ -505,11 +505,11 @@ When a design or spec decision is needed, do not decide on your own; use the kom
 - If the session is closed, notify through the app; the answer arrives when the user returns with `claude --resume`.
 - With several Macs, only the app on the Mac that has the asking session passes it in. Handed-off status is recorded on the server too.
 
-### 8.5 Side window
+### 8.5 Consult session
 
 - Start: `claude --bg --name komado` with `~/.komado` as the working directory. Open it inside the app.
-- Checking for new items: `/loop 10m`. The interval is fixed. The app passes it as the startup prompt (`claude --bg … -- "/loop 10m"`), also when continuing with `claude --resume`. When the side window still runs but `/loop` has ended, the app puts `/loop 10m` on the clipboard for the user to paste.
-- `settings.json`: limit the available tools to komado's MCP tools and reading. Deny editing, Bash, and reading `config.toml` and `cache.db`. Put an ask rule on `komado_answer` and `komado_reply`. The rules name the tools both as the side window's own server (`mcp__komado__*`) and as the komado plugin's (`mcp__plugin_komado_komado__*`).
+- Checking for new items: `/loop 10m`. The interval is fixed. The app passes it as the startup prompt (`claude --bg … -- "/loop 10m"`), also when continuing with `claude --resume`. When the consult session still runs but `/loop` has ended, the app puts `/loop 10m` on the clipboard for the user to paste.
+- `settings.json`: limit the available tools to komado's MCP tools and reading. Deny editing, Bash, and reading `config.toml` and `cache.db`. Put an ask rule on `komado_answer` and `komado_reply`. The rules name the tools both as the consult session's own server (`mcp__komado__*`) and as the komado plugin's (`mcp__plugin_komado_komado__*`).
 
 loop.md:
 
@@ -523,10 +523,10 @@ Never answer on your own. Send an answer with komado_answer only when the user a
 
 Handling `/loop` expiry (7 days):
 
-1. Record calls to `komado_inbox` as a sign of life. If it is not called for 20 minutes, treat the side window as stopped. Also check with `claude agents --json`.
-2. Estimate the expiry as 7 days after the side window was opened.
+1. Record calls to `komado_inbox` as a sign of life. If it is not called for 20 minutes, treat the consult session as stopped. Also check with `claude agents --json`.
+2. Estimate the expiry as 7 days after the consult session was opened.
 3. Notify one day before the expiry and when it stops, and show it in the menu bar too.
-4. "Reopen the side window" opens the side window inside the app. If it stopped, it is restarted with `claude --resume` and `/loop 10m` as the startup prompt; if it still runs, `/loop 10m` goes on the clipboard.
+4. "Reopen the consult session" opens the consult session inside the app. If it stopped, it is restarted with `claude --resume` and `/loop 10m` as the startup prompt; if it still runs, `/loop 10m` goes on the clipboard.
 
 ### 8.6 Answering from a session
 
@@ -537,8 +537,8 @@ Handling `/loop` expiry (7 days):
 
 Four layers against sending by mistake:
 
-1. The side window's CLAUDE.md and the skill instruct it to send only when the user says to send.
-2. In the side window, the ask rule in `settings.json` shows the confirmation screen every time. In other sessions, which get the tools from the komado plugin, Claude Code's own permission confirmation is the gate; komado adds no rule there, and users should not allow `komado_answer` and `komado_reply` permanently (D-101).
+1. The consult session's CLAUDE.md and the skill instruct it to send only when the user says to send.
+2. In the consult session, the ask rule in `settings.json` shows the confirmation screen every time. In other sessions, which get the tools from the komado plugin, Claude Code's own permission confirmation is the gate; komado adds no rule there, and users should not allow `komado_answer` and `komado_reply` permanently (D-101).
 3. Even for a direct send, the app waits 10 seconds before sending to the server. During that time it can be undone from the notification or from the inbox (D-108).
 4. Record the answer route (`via`) in the decision log.
 
@@ -548,12 +548,12 @@ Four layers against sending by mistake:
 
 | Threat | Countermeasure | How to verify |
 |---|---|---|
-| Instructions in a question manipulate the answerer's Claude | The side window can only use komado's tools and read. Questions are wrapped as data | With a question carrying planted instructions, the side window cannot edit or run Bash |
+| Instructions in a question manipulate the answerer's Claude | The consult session can only use komado's tools and read. Questions are wrapped as data | With a question carrying planted instructions, the consult session cannot edit or run Bash |
 | Instructions in an answer or clarification request manipulate the asker's Claude | Wrap it as a record of a decision and instruct Claude to tell the engineer before applying it | Unit tests for the wrapping and for escaping the closing tag |
 | Claude answers without the user's consent | Request, confirmation screen, 10-second undo window, notification | Check that the ask rule is in place |
 | Impersonation | Google sign-in. The decision log records the user the server verified | API tests |
 | Another process on the same Mac operates it | Socket mode 0600 and code signature checks | Connections from unsigned processes are rejected |
-| The app types text into a Claude session | The terminal only relays keystrokes. The only text passed is the fixed `/loop 10m` at the side window's start | Code review and a test confirm there is no other path for automatic input |
+| The app types text into a Claude session | The terminal only relays keystrokes. The only text passed is the fixed `/loop 10m` at the consult session's start | Code review and a test confirm there is no other path for automatic input |
 | Secrets get mixed in | Forbidden by the skill; detected and rejected by the server | Tests with known formats |
 | Malicious images, HTML or links | Format and size checks, disposable WKWebView, link destination confirmation | Tests for each restriction in 7.4 |
 | Mass sending of questions | Send-rate limits, merging identical content | Tests for the limits |
@@ -582,7 +582,7 @@ Aggregate from the server's data in a form that does not identify individuals. N
 |---|---|
 | v0.1 One round trip | App (inbox, menu bar), MCP (`komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`), hooks, minimal komado.dev API, terms of use and privacy policy, Google sign-in, connections, Japanese and English UI. Answers come from the app |
 | v0.2 Repeated use | Recipient suggestions, clarification requests (`komado_reply`), forwarding, decision log and `komado_search` |
-| v0.3 Finishing the Claude Code integration | Skill, CLAUDE.md, side window and loop.md, answering from a session, integration settings screen, session view |
+| v0.3 Finishing the Claude Code integration | Skill, CLAUDE.md, consult session and loop.md, answering from a session, integration settings screen, session view |
 | v0.4 Adoption by organizations | Publishing the container and Docker Compose, `/.well-known/komado`, MDM, guidance for ZDR organizations |
 | v1.0 | Freezing the API, exporting data |
 

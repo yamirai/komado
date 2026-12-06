@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// The files that make ~/.komado the side window's working directory (spec 8.5, 8.6): its
+/// The files that make ~/.komado the consult session's working directory (spec 8.5, 8.6): its
 /// CLAUDE.md, the /loop prompt in .claude/loop.md, and .claude/settings.json, which leaves it only
 /// komado's tools and reading and asks the user before every answer.
-public enum SideWindowFiles {
+public enum ConsultSessionFiles {
     public static let guidance = """
-        # komado side window
+        # komado consult session
 
         This session watches the questions people send to the user through komado and helps the user
         decide them. It does not work on code.
@@ -32,7 +32,7 @@ public enum SideWindowFiles {
     /// komado's reading tools and files inside ~/.komado run without asking; sending an answer or a
     /// clarification request always asks; changing files, running commands, the network, subagents,
     /// asking or cancelling questions, komado's own config and cache, and the usual places of
-    /// secrets are denied. Other MCP servers are left out when the side window is started (T-097);
+    /// secrets are denied. Other MCP servers are left out when the consult session is started (T-097);
     /// the rules also name the komado plugin's tools, in case Claude Code ever loads plugin servers too.
     public static let settings = """
         {

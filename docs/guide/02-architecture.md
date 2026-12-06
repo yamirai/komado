@@ -31,11 +31,11 @@ flowchart LR
 
 | Component | Runs where | Responsible for | Code |
 | --- | --- | --- | --- |
-| **komado app** | Each user's Mac, in the menu bar | Sign-in, syncing with the server, notifications, the inbox, connections, the encrypted local cache, and serving `komado-mcp` and `komado-hook` over a socket | [`app/Komado`](../../app/Komado), [`app/Sources/KomadoCore`](../../app/Sources/KomadoCore), [`app/Sources/KomadoCache`](../../app/Sources/KomadoCache) |
+| **komado app** | Each user's Mac, in the menu bar | Sign-in, syncing with the server, notifications, the main window, connections, the encrypted local cache, and serving `komado-mcp` and `komado-hook` over a socket | [`app/Komado`](../../app/Komado), [`app/Sources/KomadoCore`](../../app/Sources/KomadoCore), [`app/Sources/KomadoCache`](../../app/Sources/KomadoCache) |
 | **komado-mcp** | Inside the app bundle; Claude Code starts it | The stdio MCP server with the seven `komado_*` tools; forwards each call to the app | [`app/Sources/KomadoMCP`](../../app/Sources/KomadoMCP), [`app/Tools/komado-mcp`](../../app/Tools/komado-mcp) |
 | **komado-hook** | Inside the app bundle; Claude Code runs it at `Stop` and `UserPromptSubmit` | Takes answers and clarification requests for the session from the app and passes them to Claude | [`app/Sources/KomadoHook`](../../app/Sources/KomadoHook), [`app/Tools/komado-hook`](../../app/Tools/komado-hook) |
 | **komado plugin** | Inside the app bundle; installed into Claude Code | Holds the komado skill, the MCP server entry and the hooks entry | [`app/resources/ClaudePlugins`](../../app/resources/ClaudePlugins) |
-| **Side window** | The recipient's Mac, as a background Claude Code session | Helps the recipient read and decide; never answers on its own | [`app/Sources/KomadoCore/SideWindow`](../../app/Sources/KomadoCore/SideWindow) |
+| **Consult session** | The recipient's Mac, as a background Claude Code session | Helps the recipient read and decide; never answers on its own | [`app/Sources/KomadoCore/ConsultSession`](../../app/Sources/KomadoCore/ConsultSession) |
 | **komado server** | komado.dev (Cloudflare Workers) or a self-hosted server (Node.js) | Stores and delivers questions, answers, the decision log, connections and files | [`server/src`](../../server/src) |
 | **API spec** | Build time | The contract between the app and the server, written in TypeSpec; generated code on both sides | [`spec`](../../spec) |
 
@@ -59,7 +59,7 @@ The Swift code is split so that almost all logic can be tested with `swift test`
 | Target | Holds | Depends on |
 | --- | --- | --- |
 | `KomadoAPI` | The API client and types, generated from `spec/generated/openapi.yaml` at build time | swift-openapi-generator |
-| `KomadoCore` | The app's logic: sign-in, sync, inbox, answers, the socket bridge, Claude Code integration, `~/.komado` | `KomadoAPI`, TOMLKit |
+| `KomadoCore` | The app's logic: sign-in, sync, the main window, answers, the socket bridge, Claude Code integration, `~/.komado` | `KomadoAPI`, TOMLKit |
 | `KomadoCache` | The encrypted local cache (SQLCipher through a vendored GRDB) | `KomadoCore`, `Vendor/GRDB` |
 | `KomadoMCP`, `KomadoHook` | The logic of the two executables | `KomadoCore` |
 | `Komado` (Xcode) | The SwiftUI app shell: windows, menu, models | all of the above, SwiftTerm, Sparkle |

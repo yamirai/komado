@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// Whether the side window is still watching the inbox (spec 8.5): it calls komado_inbox every ten
+/// Whether the consult session is still watching the inbox (spec 8.5): it calls komado_inbox every ten
 /// minutes from /loop, so a silence of twenty minutes, or its absence from `claude agents --json`,
 /// means it stopped; /loop ends seven days after it was opened.
-public struct SideWindowWatch: Equatable, Sendable {
+public struct ConsultSessionWatch: Equatable, Sendable {
     public static let silence: TimeInterval = 20 * 60
     public static let lifetime: TimeInterval = 7 * 24 * 3600
     /// How long before the expiry the user is told.
@@ -28,8 +28,8 @@ public struct SideWindowWatch: Equatable, Sendable {
     }
 
     /// What was recorded on this Mac.
-    public static func load(from defaults: UserDefaults = .standard) -> SideWindowWatch {
-        SideWindowWatch(
+    public static func load(from defaults: UserDefaults = .standard) -> ConsultSessionWatch {
+        ConsultSessionWatch(
             openedAt: defaults.object(forKey: openedAtKey) as? Date,
             lastInboxCall: defaults.object(forKey: lastInboxCallKey) as? Date
         )
@@ -46,7 +46,7 @@ public struct SideWindowWatch: Equatable, Sendable {
         case expiresSoon, stopped
     }
 
-    /// A day before the expiry, and when the side window stops.
+    /// A day before the expiry, and when the consult session stops.
     public static func notice(for state: State, now: Date, given: Set<Notice>) -> Notice? {
         switch state {
         case .notOpened: nil
@@ -69,7 +69,7 @@ public struct SideWindowWatch: Equatable, Sendable {
         return notice
     }
 
-    /// A komado_inbox call from a session in the side window's directory, its sign of life.
+    /// A komado_inbox call from a session in the consult session's directory, its sign of life.
     public static func recordInboxCall(from directory: String?, home: KomadoHome, at date: Date, in defaults: UserDefaults = .standard) {
         guard let directory, URL.samePath(directory, home.root.path) else { return }
         defaults.set(date, forKey: lastInboxCallKey)
@@ -84,7 +84,7 @@ public struct SideWindowWatch: Equatable, Sendable {
     /// The estimated end of /loop.
     public var expires: Date? { openedAt.map { $0 + Self.lifetime } }
 
-    /// `listed` is whether `claude agents --json` shows the side window; nil when it could not be read.
+    /// `listed` is whether `claude agents --json` shows the consult session; nil when it could not be read.
     public func state(now: Date, listed: Bool?) -> State {
         guard let openedAt, let expires else { return .notOpened }
         let lastSign = max(openedAt, lastInboxCall ?? openedAt)
@@ -92,11 +92,11 @@ public struct SideWindowWatch: Equatable, Sendable {
         return .running(expires: expires)
     }
 
-    /// Whether Claude Code's sessions include the side window, started in `directory` under
+    /// Whether Claude Code's sessions include the consult session, started in `directory` under
     /// komado's name.
     public static func isListed(in sessions: [ClaudeSession], directory: URL) -> Bool {
         sessions.contains { session in
-            session.name == SideWindowLauncher.sessionName && session.directory.map { URL.samePath($0, directory.path) } == true
+            session.name == ConsultSessionLauncher.sessionName && session.directory.map { URL.samePath($0, directory.path) } == true
         }
     }
 }

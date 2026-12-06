@@ -4,8 +4,8 @@ import Foundation
 import KomadoCore
 import Testing
 
-@Test func sideWindowSettingsLeaveOnlyReadingAndAskBeforeAnswering() throws {
-    let object = try JSONSerialization.jsonObject(with: Data(SideWindowFiles.settings.utf8)) as? [String: Any]
+@Test func consultSessionSettingsLeaveOnlyReadingAndAskBeforeAnswering() throws {
+    let object = try JSONSerialization.jsonObject(with: Data(ConsultSessionFiles.settings.utf8)) as? [String: Any]
     let permissions = try #require(object?["permissions"] as? [String: [String]])
     #expect(permissions["ask"] == [
         "mcp__komado__komado_answer", "mcp__komado__komado_reply",
@@ -24,9 +24,9 @@ import Testing
 }
 
 @Test func loopPromptIsTheOneInTheSpec() {
-    #expect(SideWindowFiles.loop.hasPrefix("Check unanswered questions addressed to you with komado_inbox."))
-    #expect(SideWindowFiles.loop.hasSuffix("Send an answer with komado_answer only when the user asks you to."))
-    #expect(SideWindowFiles.guidance.contains("Never answer on your own."))
+    #expect(ConsultSessionFiles.loop.hasPrefix("Check unanswered questions addressed to you with komado_inbox."))
+    #expect(ConsultSessionFiles.loop.hasSuffix("Send an answer with komado_answer only when the user asks you to."))
+    #expect(ConsultSessionFiles.guidance.contains("Never answer on your own."))
 }
 
 @Test func writesMissingFilesAndKeepsTheUsersOwn() throws {
@@ -34,34 +34,34 @@ import Testing
     let defaults = try #require(UserDefaults(suiteName: "komado-side-\(UUID().uuidString)"))
     try FileManager.default.createDirectory(at: home.root, withIntermediateDirectories: true)
     try Data("mine\n".utf8).write(to: home.root.appending(path: "CLAUDE.md"))
-    let updates = try SideWindowFiles.write(into: home, defaults: defaults)
+    let updates = try ConsultSessionFiles.write(into: home, defaults: defaults)
     #expect(updates.map(\.path) == ["CLAUDE.md"])
     // Keeping theirs is remembered until komado's version changes again.
-    try SideWindowFiles.resolve(updates[0], accept: false, in: home, defaults: defaults)
-    #expect(try SideWindowFiles.write(into: home, defaults: defaults).isEmpty)
+    try ConsultSessionFiles.resolve(updates[0], accept: false, in: home, defaults: defaults)
+    #expect(try ConsultSessionFiles.write(into: home, defaults: defaults).isEmpty)
     #expect(try String(contentsOf: home.root.appending(path: "CLAUDE.md"), encoding: .utf8) == "mine\n")
-    #expect(try String(contentsOf: home.root.appending(path: ".claude/loop.md"), encoding: .utf8) == SideWindowFiles.loop + "\n")
-    #expect(try String(contentsOf: home.root.appending(path: ".claude/settings.json"), encoding: .utf8) == SideWindowFiles.settings)
+    #expect(try String(contentsOf: home.root.appending(path: ".claude/loop.md"), encoding: .utf8) == ConsultSessionFiles.loop + "\n")
+    #expect(try String(contentsOf: home.root.appending(path: ".claude/settings.json"), encoding: .utf8) == ConsultSessionFiles.settings)
 }
 
 @Test func replacesFilesStillAsKomadoWroteThemAndShowsEditsAsADifference() throws {
     let home = KomadoHome(root: FileManager.default.temporaryDirectory.appending(path: "komado-side-\(UUID().uuidString)"))
     let defaults = try #require(UserDefaults(suiteName: "komado-side-\(UUID().uuidString)"))
-    try SideWindowFiles.write(into: home, defaults: defaults)
+    try ConsultSessionFiles.write(into: home, defaults: defaults)
     let loop = home.root.appending(path: ".claude/loop.md")
     // An earlier komado wrote another default, untouched by the user.
     try Data("old default\n".utf8).write(to: loop)
     let hash = SHA256.hash(data: Data("old default\n".utf8)).map { String(format: "%02x", $0) }.joined()
     defaults.set([".claude/loop.md": hash], forKey: "sideWindowFilesWritten")
-    #expect(try SideWindowFiles.write(into: home, defaults: defaults).isEmpty)
-    #expect(try String(contentsOf: loop, encoding: .utf8) == SideWindowFiles.loop + "\n")
+    #expect(try ConsultSessionFiles.write(into: home, defaults: defaults).isEmpty)
+    #expect(try String(contentsOf: loop, encoding: .utf8) == ConsultSessionFiles.loop + "\n")
     // An edit by the user is kept and offered as a difference.
     try Data("Check unanswered questions addressed to you with komado_inbox.\nMy line.\n".utf8).write(to: loop)
-    let update = try #require(try SideWindowFiles.write(into: home, defaults: defaults).first)
+    let update = try #require(try ConsultSessionFiles.write(into: home, defaults: defaults).first)
     #expect(update.difference.contains("- My line."))
     #expect(update.difference.contains("+ If there are none, say nothing."))
-    try SideWindowFiles.resolve(update, accept: true, in: home, defaults: defaults)
-    #expect(try String(contentsOf: loop, encoding: .utf8) == SideWindowFiles.loop + "\n")
+    try ConsultSessionFiles.resolve(update, accept: true, in: home, defaults: defaults)
+    #expect(try String(contentsOf: loop, encoding: .utf8) == ConsultSessionFiles.loop + "\n")
 }
 
 @Test func rendersALineDifference() {

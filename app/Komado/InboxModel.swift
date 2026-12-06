@@ -21,7 +21,7 @@ final class InboxModel {
         var decision: Decision? = nil
     }
 
-    /// An option's HTML sample opened with "Try it out".
+    /// An option's HTML sample opened with "See the sample".
     struct Sample: Identifiable {
         let questionID: String
         let option: Components.Schemas.QuestionOption

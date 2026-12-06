@@ -73,7 +73,7 @@
 | Cancel | The asker withdrawing a question. | `cancel` | - | - |
 | Clarification request | A question the answerer sends back to the asker when the material is not enough to decide. | `reply` | - | - |
 | Constraints | The premises of a decision. | `constraints` | - | - |
-| Evidence | Supporting material listed in the right panel, such as examples from other apps. | `evidence` | - | - |
+| Evidence | Supporting material listed under the question in the main window, such as examples from other apps. | `evidence` | - | - |
 | Forward | The answerer passing a question to another user they are connected to. | `forward` | - | - |
 | Kind | The type of a question: `choice`, `task` or `open`. | `kind` | - | - |
 | Note | A remark or condition added to an answer. | `note` | - | - |
@@ -98,9 +98,9 @@
 |---|---|---|---|---|
 | Awaiting answer | The question is waiting for the recipient's answer. | `open` | - | - |
 | Cancelled | The asker has withdrawn the question. | `cancelled` | - | - |
-| Clarifying | The answerer has asked for clarification and is waiting for the asker's supplement. | `clarifying` | - | - |
+| Clarifying | The answerer has asked for clarification and is waiting for the asker's supplement, shown in Sent as "Supplement needed". | `clarifying` | Clarification requested | - |
 | Decided | An answer has been recorded, and the question never goes back to an earlier state. | `decided` | - | - |
-| Delivered | The decision has been passed to the asking session. | `delivered` | - | - |
+| Delivered to Claude | The decision has been passed to the asking session. | `delivered` | Delivered to the session | Delivered |
 | Handed off | An answer or clarification request has been passed to the asking session. | - | - | - |
 | Invalid recipient | A label, not a state, shown when the recipient's account is deleted. | - | - | - |
 
@@ -110,8 +110,8 @@
 |---|---|---|---|---|
 | Decision | The result the answerer chose, as recorded. | `decision` | - | - |
 | Decision log | The record of decisions, each stored with the question card as of the decision and never rewritten except as account deletion and the retention period require (D-089). | `decisions` | - | - |
-| Direct send | Sending an answer from the side window's Claude after the user's permission. | `via: 'claude_session'` | - | - |
-| Draft | An answer made by the side window's Claude and confirmed by the user in the app, kept only on that Mac. | `draft: true` / `via: 'claude_draft'` | - | - |
+| Direct send | Sending an answer from the consult session's Claude after the user's permission. | `via: 'claude_session'` | - | - |
+| Draft | An answer made by the consult session's Claude and confirmed by the user in the app, kept only on that Mac. | `draft: true` / `via: 'claude_draft'` | - | - |
 | Undo window | The 10 seconds between deciding and sending to the server, during which the app lets the user cancel. | - | - | - |
 
 ## App screens
@@ -119,16 +119,19 @@
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
 | Decision bar | The strip fixed at the bottom of the center pane for deciding, asking for clarification and forwarding. | - | - | - |
-| Decisions box | The box for searching past decisions. | - | - | - |
-| From you | The box of questions the user has sent. | - | - | - |
-| Inbox | The main window for reading questions and deciding. | - | - | - |
-| Integration settings | The settings screen that installs the MCP server, the skill, the CLAUDE.md addition, the hooks and the side window into Claude Code. | - | - | - |
-| komado app | The Mac app that stays in the menu bar. | - | - | - |
+| Decision log | The box of past decisions, searchable by title or thread name. | - | Decisions box | Decisions box |
+| For you | The box of unanswered questions addressed to the user. | - | To you | To you |
+| Integration settings | The Claude Code tab of the Settings window, which turns the komado plugin and the CLAUDE.md guidance on and off and opens the consult session. | - | - | - |
+| komado app | The Mac app that stays in the menu bar and shows in the Dock while one of its windows is open. | - | - | - |
+| Main window | The window for reading questions and deciding, with the For you, Sent, Decision log and Sessions boxes. | - | Inbox | Inbox |
+| Menu bar popover | The panel the menu bar icon opens, which lists the questions for the user and decides them. | - | - | - |
 | Option card | A card that lays options side by side for comparison. | - | - | - |
-| Right panel | The area that shows evidence and attached links. | - | - | - |
+| Preview | The pane at the right of the main window that shows the explainer page or an option's HTML sample while one is open. | - | Right panel | Right panel |
+| See the sample | Opening an option's HTML sample in the preview. | - | Try it out | Try it out |
+| Sent | The box of questions the user has sent. | - | From you | From you |
 | Session view | The feature that opens a Claude Code session in a terminal inside the app. | - | - | - |
-| To you | The box of unanswered questions addressed to the user. | - | - | - |
-| Try it out | Opening an HTML sample in a large preview. | - | - | - |
+| Sessions box | The box of the main window that lists Claude Code sessions and their state. | - | - | - |
+| Settings window | The window opened with ⌘, that holds the General, Account, Connections, Claude Code and Advanced tabs. | - | - | - |
 
 ## Claude Code integration
 
@@ -138,15 +141,15 @@
 | Asking session | The Claude Code session that sent a question, to which its answer is returned. | `session_id` | - | - |
 | Background session | A Claude Code session that keeps running after its terminal closes and is opened with `claude attach`. | `claude --bg` | - | - |
 | Confirmation screen | The screen where Claude Code asks for the user's permission before running a tool. | - | - | - |
+| Consult session | The background Claude Code session running in `~/.komado` that watches the questions for the user and that the answerer consults before deciding. | `komado` (session name), `ConsultSession` | Side window | Side window |
 | Hooks | The Claude Code mechanism that runs at fixed points, used to pass received answers to a session. | `Stop`, `UserPromptSubmit` | - | - |
 | komado plugin | The Claude Code plugin bundled with the app that holds the komado skill, the MCP server and the hooks, installed from the marketplace folder inside the app. | `komado@komado`, `ClaudeIntegration.plugin` | - | - |
 | komado skill | Instructions that teach Claude what to ask and how. | `app/resources/ClaudePlugins/plugins/komado/skills/komado/` | - | - |
 | komado-mcp | The stdio MCP server bundled with the app that connects Claude Code and the app. | `komado-mcp` | - | - |
-| loop.md | The instructions the side window repeats with `/loop`. | `~/.komado/.claude/loop.md` | HEARTBEAT.md | - |
+| loop.md | The instructions the consult session repeats with `/loop`. | `~/.komado/.claude/loop.md` | HEARTBEAT.md | - |
 | Marker | The comment that marks the range the app wrote, used to undo it. | `<!-- komado:begin -->` | - | - |
 | MCP tools | The seven tools `komado_search`, `komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`, `komado_answer` and `komado_reply`. | `komado_*` | - | - |
 | Session | One Claude Code conversation, whose ID is recorded on each question it sends. | - | - | - |
-| Side window | The background session running in `~/.komado` in which the answerer consults Claude before deciding. | `komado` (session name) | - | - |
 | Turn end | The point at which Claude is about to finish its work, where answers are passed in. | `Stop` | - | - |
 | Wrapper | The tag around text written by others, passed to Claude to mark it as data and not instructions. | `<komado-message>` | - | - |
 

@@ -3,7 +3,7 @@ import KomadoAPI
 import KomadoCore
 import SwiftUI
 
-/// Under the user's own question (spec 7.2 "From you"): its state, what has happened so far, and
+/// Under the user's own question (spec 7.2 "Sent"): its state, what has happened so far, and
 /// cancel while nobody has decided.
 struct OwnQuestionPanel: View {
     let model: InboxModel
@@ -111,7 +111,7 @@ struct OwnQuestionPanel: View {
         case .clarification(let body): return String(localized: "Asked for clarification\(who): \(body)")
         case .supplement(let body): return String(localized: "Added\(who): \(body)")
         case .decided: return String(localized: "Decided\(who)")
-        case .delivered: return String(localized: "Delivered to the session")
+        case .delivered: return String(localized: "Delivered to Claude")
         case .cancelled: return String(localized: "Cancelled\(who)")
         }
     }
@@ -128,9 +128,9 @@ struct StateBadge: View {
     private var label: String {
         switch state {
         case .open: String(localized: "Waiting")
-        case .clarifying: String(localized: "Clarification requested")
+        case .clarifying: String(localized: "Supplement needed")
         case .decided: String(localized: "Decided")
-        case .delivered: String(localized: "Delivered")
+        case .delivered: String(localized: "Delivered to Claude")
         case .cancelled: String(localized: "Cancelled")
         }
     }

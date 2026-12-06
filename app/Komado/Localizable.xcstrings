@@ -56,7 +56,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ は以前の komado が書いたものです。一度外して入れ直すと更新されます。"
+            "value": "%@ は以前の komado が書いたものです。一度オフにしてからオンにすると更新されます。"
           }
         }
       }
@@ -76,7 +76,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ を入れましたが、見当たりません。"
+            "value": "%@ をオンにしましたが、見当たりません。"
           }
         }
       }
@@ -144,7 +144,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "つながりの申請 %lld 件"
+            "value": "届いた申請 %lld 件"
           }
         }
       }
@@ -224,7 +224,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あわせて入れるもの：%@"
+            "value": "あわせてオンにするもの：%@"
           }
         }
       }
@@ -305,16 +305,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "離席を切り替えられませんでした。もう一度試してください。"
-          }
-        }
-      }
-    },
-    "Back to deciding": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "決める画面に戻る"
           }
         }
       }
@@ -485,16 +475,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ からの聞き返し"
-          }
-        }
-      }
-    },
-    "Clarification requested": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聞き返しあり"
           }
         }
       }
@@ -679,6 +659,16 @@
         }
       }
     },
+    "Claude's draft": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude の下書き"
+          }
+        }
+      }
+    },
     "Close": {
       "localizations": {
         "ja": {
@@ -759,6 +749,46 @@
         }
       }
     },
+    "Consult session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッション"
+          }
+        }
+      }
+    },
+    "Consult session stopped: reopen…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションが止まっています：開き直す…"
+          }
+        }
+      }
+    },
+    "Consult session stops within a day: reopen…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションが 1 日以内に止まります：開き直す…"
+          }
+        }
+      }
+    },
+    "Consult session…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッション…"
+          }
+        }
+      }
+    },
     "Copy link": {
       "localizations": {
         "ja": {
@@ -829,12 +859,12 @@
         }
       }
     },
-    "Decisions": {
+    "Decision log": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "決定"
+            "value": "決定の記録"
           }
         }
       }
@@ -844,7 +874,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "拒否"
+            "value": "断る"
           }
         }
       }
@@ -879,22 +909,12 @@
         }
       }
     },
-    "Delivered": {
+    "Delivered to Claude": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "作業に届いた"
-          }
-        }
-      }
-    },
-    "Delivered to the session": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "セッションに届いた"
+            "value": "Claude に届いた"
           }
         }
       }
@@ -929,22 +949,12 @@
         }
       }
     },
-    "Draft": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下書きあり"
-          }
-        }
-      }
-    },
     "Each part": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "項目ごと"
+            "value": "個別に設定"
           }
         }
       }
@@ -999,6 +1009,16 @@
         }
       }
     },
+    "For you": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた宛て"
+          }
+        }
+      }
+    },
     "Forward to": {
       "localizations": {
         "ja": {
@@ -1019,16 +1039,6 @@
         }
       }
     },
-    "From you": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あなたから"
-          }
-        }
-      }
-    },
     "Guidance in CLAUDE.md": {
       "localizations": {
         "ja": {
@@ -1045,26 +1055,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "ID"
-          }
-        }
-      }
-    },
-    "Inbox": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "受信箱"
-          }
-        }
-      }
-    },
-    "Inbox…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "受信箱…"
           }
         }
       }
@@ -1349,22 +1339,32 @@
         }
       }
     },
+    "Open komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado を開く"
+          }
+        }
+      }
+    },
+    "Open the consult session": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションを開く"
+          }
+        }
+      }
+    },
     "Open the question": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "質問を開く"
-          }
-        }
-      }
-    },
-    "Open the side window": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓を開く"
           }
         }
       }
@@ -1405,6 +1405,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "届いた質問を確かめていません。開き直してください。"
+          }
+        }
+      }
+    },
+    "Questions to show": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示する質問"
           }
         }
       }
@@ -1479,12 +1489,12 @@
         }
       }
     },
-    "Reopen the side window": {
+    "Reopen the consult session": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "小窓を開き直す"
+            "value": "相談セッションを開き直す"
           }
         }
       }
@@ -1549,12 +1559,22 @@
         }
       }
     },
-    "Section": {
+    "Search titles and threads": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "区分"
+            "value": "件名・作業名で検索"
+          }
+        }
+      }
+    },
+    "See the sample": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見本を見る"
           }
         }
       }
@@ -1609,6 +1629,16 @@
         }
       }
     },
+    "Sent": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "送った質問"
+          }
+        }
+      }
+    },
     "Sent%@": {
       "localizations": {
         "ja": {
@@ -1635,46 +1665,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "セッションを表示"
-          }
-        }
-      }
-    },
-    "Side window": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓"
-          }
-        }
-      }
-    },
-    "Side window stopped: reopen…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓が止まっています：開き直す…"
-          }
-        }
-      }
-    },
-    "Side window stops within a day: reopen…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓が 1 日以内に止まります：開き直す…"
-          }
-        }
-      }
-    },
-    "Side window…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓…"
           }
         }
       }
@@ -1729,6 +1719,16 @@
         }
       }
     },
+    "Stop asking for clarification": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き返しをやめる"
+          }
+        }
+      }
+    },
     "Supplement from %@": {
       "localizations": {
         "ja": {
@@ -1739,12 +1739,22 @@
         }
       }
     },
+    "Supplement needed": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "補足が必要"
+          }
+        }
+      }
+    },
     "Synced %@": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ に同期"
+            "value": "同期：%@"
           }
         }
       }
@@ -1805,6 +1815,66 @@
           "stringUnit": {
             "state": "translated",
             "value": "変更を書き込めませんでした。もう一度試してください。"
+          }
+        }
+      }
+    },
+    "The consult session did not start (%@).": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションを起動できませんでした（%@）。"
+          }
+        }
+      }
+    },
+    "The consult session has stopped": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションが止まりました"
+          }
+        }
+      }
+    },
+    "The consult session has stopped.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションが止まっています。"
+          }
+        }
+      }
+    },
+    "The consult session is open and watching for new questions.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションを開きました。新着の質問の見守りを始めます。"
+          }
+        }
+      }
+    },
+    "The consult session is open. Paste %@, which is on the clipboard, into it to start watching.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションを開きました。クリップボードにある %@ を貼り付けると、見守りが始まります。"
+          }
+        }
+      }
+    },
+    "The consult session stops within a day": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "相談セッションが 1 日以内に止まります"
           }
         }
       }
@@ -1999,66 +2069,6 @@
         }
       }
     },
-    "The side window did not start (%@).": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓を起動できませんでした（%@）。"
-          }
-        }
-      }
-    },
-    "The side window has stopped": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓が止まりました"
-          }
-        }
-      }
-    },
-    "The side window has stopped.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓が止まっています。"
-          }
-        }
-      }
-    },
-    "The side window is open and watching for new questions.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓を開きました。新着の質問の見守りを始めます。"
-          }
-        }
-      }
-    },
-    "The side window is open. Paste %@, which is on the clipboard, into it to start watching.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓を開きました。クリップボードにある %@ を貼り付けると、見守りが始まります。"
-          }
-        }
-      }
-    },
-    "The side window stops within a day": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "小窓が 1 日以内に止まります"
-          }
-        }
-      }
-    },
     "This ID is already in use.": {
       "localizations": {
         "ja": {
@@ -2249,26 +2259,6 @@
         }
       }
     },
-    "Title or thread": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "件名または作業"
-          }
-        }
-      }
-    },
-    "To you": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "あなたに"
-          }
-        }
-      }
-    },
     "Try again": {
       "localizations": {
         "ja": {
@@ -2279,22 +2269,12 @@
         }
       }
     },
-    "Try it out": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "試してみる"
-          }
-        }
-      }
-    },
     "Turn off": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "外す"
+            "value": "オフにする"
           }
         }
       }
@@ -2304,7 +2284,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ を外しますか？"
+            "value": "%@ をオフにしますか？"
           }
         }
       }
@@ -2324,7 +2304,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "入れる"
+            "value": "オンにする"
           }
         }
       }
@@ -2334,7 +2314,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ を入れますか？"
+            "value": "%@ をオンにしますか？"
           }
         }
       }
@@ -2574,7 +2554,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "入れる項目は組織が決めています。"
+            "value": "オンにする項目は組織が決めています。"
           }
         }
       }

@@ -10,18 +10,18 @@ struct KomadoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(account: delegate.account, sideWindow: delegate.sideWindow, updates: delegate.updates)
+            MenuContent(account: delegate.account, consultSession: delegate.consultSession, updates: delegate.updates)
         } label: {
             MenuLabel(
                 account: delegate.account,
                 connections: delegate.connections,
                 inbox: delegate.inbox,
                 integration: delegate.integration,
-                sideWindow: delegate.sideWindow
+                consultSession: delegate.consultSession
             )
         }
 
-        Window("Inbox", id: "inbox") {
+        Window("komado", id: "inbox") {
             InboxView(model: delegate.inbox, sessions: delegate.sessions)
         }
         .defaultSize(width: 1100, height: 700)
@@ -41,8 +41,8 @@ struct KomadoApp: App {
         }
         .windowResizability(.contentSize)
 
-        Window("Side window", id: "side") {
-            SideWindowView(model: delegate.sideWindow)
+        Window("Consult session", id: "consult") {
+            ConsultSessionView(model: delegate.consultSession)
         }
         .windowResizability(.contentSize)
 
@@ -60,12 +60,12 @@ struct KomadoApp: App {
 
 private struct MenuContent: View {
     let account: AccountModel
-    let sideWindow: SideWindowModel
+    let consultSession: ConsultSessionModel
     let updates: Updates
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button("Inbox…") { show("inbox") }
+        Button("Open komado") { show("inbox") }
         if let me = account.me {
             Toggle("Away", isOn: Binding(get: { me.away }, set: { away in Task { await account.setAway(away) } }))
             if let error = account.awayError {
@@ -74,13 +74,13 @@ private struct MenuContent: View {
         }
         Button("Connections…") { show("connections") }
         Button("Connect Claude Code…") { show("integration") }
-        Button("Side window…") { show("side") }
+        Button("Consult session…") { show("consult") }
         Button("Claude Code sessions…") { show("sessions") }
-        // The side window's state, so a stopped one is noticed (spec 8.5).
-        if sideWindow.state == .stopped {
-            Button("Side window stopped: reopen…") { show("side") }
-        } else if sideWindow.expiresSoon {
-            Button("Side window stops within a day: reopen…") { show("side") }
+        // The consult session's state, so a stopped one is noticed (spec 8.5).
+        if consultSession.state == .stopped {
+            Button("Consult session stopped: reopen…") { show("consult") }
+        } else if consultSession.expiresSoon {
+            Button("Consult session stops within a day: reopen…") { show("consult") }
         }
         Button("Account…") { show("welcome") }
         if updates.isAvailable {
@@ -108,7 +108,7 @@ private struct MenuLabel: View {
     let connections: ConnectionsModel
     let inbox: InboxModel
     let integration: IntegrationModel
-    let sideWindow: SideWindowModel
+    let consultSession: ConsultSessionModel
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -125,7 +125,7 @@ private struct MenuLabel: View {
         }
         .onChange(of: inbox.revealRequest) { show("inbox") }
         .onChange(of: integration.offerRequest) { show("integration") }
-        .onChange(of: sideWindow.revealRequest) { show("side") }
+        .onChange(of: consultSession.revealRequest) { show("consult") }
     }
 
     private func show(_ id: String) {

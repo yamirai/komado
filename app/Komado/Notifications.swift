@@ -71,7 +71,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         for question in questions {
             let content = UNMutableNotificationContent()
             (content.title, content.body) = StrandedAnswers.message(for: question)
-            // The user's own question, under "From you".
+            // The user's own question, under "Sent".
             add(content, id: "stranded-\(question.id)", opening: question.id, in: .fromYou)
         }
     }
@@ -84,22 +84,22 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    /// Opens the side window's window.
-    var openSideWindow: (@MainActor () -> Void)?
+    /// Opens the consult session's window.
+    var openConsultSession: (@MainActor () -> Void)?
 
-    /// A day before the side window's /loop ends, and when it stops (spec 8.5).
-    func postSideWindow(_ notice: SideWindowWatch.Notice) {
+    /// A day before the consult session's /loop ends, and when it stops (spec 8.5).
+    func postConsultSession(_ notice: ConsultSessionWatch.Notice) {
         let content = UNMutableNotificationContent()
         switch notice {
         case .expiresSoon:
-            content.title = String(localized: "The side window stops within a day")
+            content.title = String(localized: "The consult session stops within a day")
             content.body = String(localized: "Reopen it to keep watching your questions.")
         case .stopped:
-            content.title = String(localized: "The side window has stopped")
+            content.title = String(localized: "The consult session has stopped")
             content.body = String(localized: "Questions sent to you are not being checked. Reopen it.")
         }
-        content.userInfo = ["sideWindow": true]
-        center.add(UNNotificationRequest(identifier: "side-window-\(notice.rawValue)", content: content, trigger: nil))
+        content.userInfo = ["consultSession": true]
+        center.add(UNNotificationRequest(identifier: "consult-session-\(notice.rawValue)", content: content, trigger: nil))
     }
 
     /// Posts at once; opening it shows the question in the inbox.
@@ -121,8 +121,8 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         didReceive response: UNNotificationResponse
     ) async {
         let info = response.notification.request.content.userInfo
-        if info["sideWindow"] as? Bool == true {
-            await openSideWindow?()
+        if info["consultSession"] as? Bool == true {
+            await openConsultSession?()
             return
         }
         guard let id = info["questionID"] as? String else { return }

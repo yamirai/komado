@@ -91,7 +91,7 @@ private struct OptionCard: View {
             }
             Text(option.tradeoff).font(.callout).foregroundStyle(.secondary)
             if option.html != nil {
-                Button("Try it out", action: tryOut)
+                Button("See the sample", action: tryOut)
             }
         }
         .padding(12)

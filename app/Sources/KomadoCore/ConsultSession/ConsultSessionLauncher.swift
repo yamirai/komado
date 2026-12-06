@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 import Foundation
 
-/// Starts the side window (spec 8.5): a background Claude Code session named komado in ~/.komado,
+/// Starts the consult session (spec 8.5): a background Claude Code session named komado in ~/.komado,
 /// with komado's MCP server as its only one. The fixed /loop 10m is its startup prompt, the only text
 /// the app ever passes to a session (D-086, spec 9).
-public struct SideWindowLauncher: Sendable {
+public struct ConsultSessionLauncher: Sendable {
     public static let sessionName = "komado"
     public static let loopCommand = "/loop 10m"
 
@@ -16,7 +16,7 @@ public struct SideWindowLauncher: Sendable {
         self.mcpPath = mcpPath
     }
 
-    /// Arguments to `claude`, starting the side window or continuing a stopped one with its
+    /// Arguments to `claude`, starting the consult session or continuing a stopped one with its
     /// conversation; other MCP servers the user set up stay out of it. The prompt follows `--` so it
     /// is never read as an option's value.
     public func arguments(resuming: Bool) -> [String] {
@@ -38,12 +38,12 @@ public struct SideWindowLauncher: Sendable {
         resuming: Bool = false,
         defaults: UserDefaults = .standard,
         run: (_ arguments: [String], _ directory: URL) throws -> (status: Int32, output: String)
-    ) throws -> [SideWindowFiles.Update] {
+    ) throws -> [ConsultSessionFiles.Update] {
         try home.prepare()
-        let updates = try SideWindowFiles.write(into: home, defaults: defaults)
+        let updates = try ConsultSessionFiles.write(into: home, defaults: defaults)
         let result = try run(arguments(resuming: resuming), home.root)
         guard result.status == 0 else {
-            throw ClaudeIntegration.Failure(message: String(localized: "The side window did not start (\(result.output))."))
+            throw ClaudeIntegration.Failure(message: String(localized: "The consult session did not start (\(result.output))."))
         }
         return updates
     }

@@ -57,7 +57,7 @@ app bundle; they reach the app over a Unix socket and never go out to the networ
 | Hooks | Commands Claude Code runs at fixed points. komado uses `Stop` (Claude is about to finish its turn) and `UserPromptSubmit` (the user sends a prompt) |
 | Skill | Instructions Claude Code loads when they are relevant; the komado skill says when and how to ask a person |
 | Plugin | A bundle of a skill, MCP servers and hooks that Claude Code installs in one step. The app carries the komado plugin |
-| Side window | A background Claude Code session on the recipient's Mac that helps them read and decide, but never answers on its own |
+| Consult session | A background Claude Code session on the recipient's Mac that helps them read and decide, but never answers on its own |
 | OIDC | OpenID Connect, the sign-in standard komado relies on instead of passwords |
 | TypeSpec | The language the API is written in (chapter 7) |
 | MDM | Mobile device management: how an organization pushes settings to its Macs (chapter 8) |

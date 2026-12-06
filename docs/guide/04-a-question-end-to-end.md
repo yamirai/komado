@@ -24,7 +24,7 @@ sequenceDiagram
   MCP-->>CC: "Sent. Question ID: qst_…"
   B->>S: GET /v1/sync (every 30–60 s)
   S-->>B: question event
-  Note over B: notification, inbox, decision bar
+  Note over B: notification, main window, decision bar
   Note over B: 10-second undo window
   B->>S: POST /v1/questions/{id}/answer
   A->>S: GET /v1/sync
@@ -96,7 +96,7 @@ The trip has six stages. Each section below names the files to open.
 
 ## Stage 4: @sato decides, with time to undo
 
-13. In the inbox, the decision bar
+13. In the main window, the decision bar
     ([`DecisionBar.swift`](../../app/Komado/DecisionBar.swift)) offers the options, a note field,
     "Ask for clarification…", "Forward…" and the decide button (⌘↩). @sato picks B and writes
     "Keep the button label short."

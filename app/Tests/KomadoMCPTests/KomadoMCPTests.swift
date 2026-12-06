@@ -163,7 +163,7 @@ private func connectedClient(
     defer { app.stop() }
     #expect(try await client.callTool(name: "komado_inbox", arguments: ["questionId": .string("q1")]).isError == false)
     #expect(received.value?.method == "inbox")
-    // The directory lets the app tell the side window's calls from others.
+    // The directory lets the app tell the consult session's calls from others.
     #expect(received.value?.params == .object(["questionId": .string("q1"), "directory": .string("/work/project")]))
     await server.stop()
 }

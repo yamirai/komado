@@ -20,7 +20,7 @@ struct DecisionBar: View {
                     prompt: "What do you need to know to decide?",
                     sendLabel: "Ask for clarification"
                 ) { askingForClarification = false }
-                Button("Back to deciding") { askingForClarification = false }
+                Button("Stop asking for clarification") { askingForClarification = false }
                     .buttonStyle(.link)
             }
             .padding(12)

@@ -74,7 +74,7 @@ struct LoadedHTML: View {
     }
 }
 
-/// "Try it out" for an option's HTML sample.
+/// "See the sample" for an option's HTML sample.
 struct TrySample: View {
     let sample: InboxModel.Sample
     let assets: AssetLoader

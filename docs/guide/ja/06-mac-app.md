@@ -2,18 +2,18 @@
 
 [ガイドの目次](./README.md) · 前へ：[5. サーバの中身](./05-server.md) · 次へ：[7. API の契約](./07-api-contract.md) · [English](../06-mac-app.md)
 
-この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答が取り消しの 10 秒を待つ仕組み、ソケットが呼び出し元を判定する方法、小窓・Claude Code プラグイン・更新の組み合わせを見る。パスはすべて [`app/`](../../../app) の下である。
+この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答が取り消しの 10 秒を待つ仕組み、ソケットが呼び出し元を判定する方法、相談セッション・Claude Code プラグイン・更新の組み合わせを見る。パスはすべて [`app/`](../../../app) の下である。
 
 ## 起動
 
-[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーの項目とウィンドウ（インボックス、アカウント、Claude Code、つながり、小窓、セッション）を宣言する。
+[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーの項目とウィンドウ（メインウインドウ、アカウント、Claude Code、つながり、相談セッション、セッション）を宣言する。
 [`Komado/AppDelegate.swift`](../../../app/Komado/AppDelegate.swift) がモデルを組み立てる。
 
 1. 初回の起動で、ログイン時にアプリを開く設定を登録する。
 2. `~/.komado` を用意し、`config.toml`（後述）を読む。ファイルを読めないときは、既定値と HTML のネットワーク遮断で動き、アカウントのウィンドウが理由を示す。
 3. MDM プロファイルが設定していれば、組織の管理された設定を適用する（8 章）。
-4. `AccountModel`、`ConnectionsModel`、`InboxModel`、`IntegrationModel`、`SessionsModel`、`SideWindowModel`、`Updates` を作る。
-5. 起動後に、ソケットサーバと、Claude Code 連携および小窓の 1 時間ごとの確認を始める。
+4. `AccountModel`、`ConnectionsModel`、`InboxModel`、`IntegrationModel`、`SessionsModel`、`ConsultSessionModel`、`Updates` を作る。
+5. 起動後に、ソケットサーバと、Claude Code 連携および相談セッションの 1 時間ごとの確認を始める。
 
 アプリに Dock のアイコンはない（`LSUIElement`）。すべてメニューバーから始まる。
 
@@ -26,7 +26,7 @@
 | `config.toml` | `server`（HTTPS の URL。既定は `https://app.komado.dev`）と、`[html] network = any / allowlist / none` および `allowlist` |
 | `cache.db` | 暗号化したローカルのキャッシュ |
 | `run/komado.sock` | `komado-mcp` と `komado-hook` 用のソケット（権限 0600） |
-| `CLAUDE.md`、`.claude/` | 小窓への指示と設定 |
+| `CLAUDE.md`、`.claude/` | 相談セッションへの指示と設定 |
 
 ## ログイン
 
@@ -44,7 +44,7 @@ flowchart LR
   sync["SyncEngine<br/>前面 30 秒 / 裏 60 秒"] --> store["LocalStore"]
   store --> mem["MemoryLocalStore<br/>ログイン前、テスト"]
   store --> sql["SQLCipherLocalStore<br/>~/.komado/cache.db"]
-  views["インボックス、通知、<br/>ソケットのメソッド"] --> store
+  views["メインウインドウ、通知、<br/>ソケットのメソッド"] --> store
 ```
 
 - `SyncEngine`（[`SyncEngine.swift`](../../../app/Sources/KomadoCore/Sync/SyncEngine.swift)）は一度に 1 ラウンドだけ動く。カーソルがなければ、まずつながりをサーバの一覧で置き換え、続けて `/v1/sync` のページを最後まで読む。失敗したラウンドは次の間隔で再試行し、ログインのエラーでループを止める。
@@ -87,9 +87,9 @@ flowchart LR
 
 ツールを足すには、`KomadoMCPServer` に足し、`BridgeMethods` にメソッドを足し、両方をテストする（`KomadoMCPTests`、`KomadoCoreTests`）。
 
-## 小窓とセッションの表示
+## 相談セッションとセッションの表示
 
-- **小窓**は、`~/.komado` で動くバックグラウンドの Claude Code セッションで、宛先の人が読んで決めるのを助ける。`claude --bg` と `/loop 10m` で起動する（[`SideWindowLauncher.swift`](../../../app/Sources/KomadoCore/SideWindow/SideWindowLauncher.swift)）。使えるのは komado の MCP サーバだけである（`--strict-mcp-config`）。`.claude/settings.json` は読み取りのツールを許可し、`komado_answer` と `komado_reply` は毎回確認し、それ以外は拒否する。利用者が編集したファイルは上書きせず、アプリが差分を示す。
+- **相談セッション**は、`~/.komado` で動くバックグラウンドの Claude Code セッションで、宛先の人が読んで決めるのを助ける。`claude --bg` と `/loop 10m` で起動する（[`ConsultSessionLauncher.swift`](../../../app/Sources/KomadoCore/ConsultSession/ConsultSessionLauncher.swift)）。使えるのは komado の MCP サーバだけである（`--strict-mcp-config`）。`.claude/settings.json` は読み取りのツールを許可し、`komado_answer` と `komado_reply` は毎回確認し、それ以外は拒否する。利用者が編集したファイルは上書きせず、アプリが差分を示す。
 - **セッションの表示**は、15 秒ごとに `claude agents --json` でセッションを一覧し、端末のビュー（SwiftTerm）で `claude attach` を実行してセッションを開く。
 
 ## Claude Code プラグインと CLAUDE.md の案内

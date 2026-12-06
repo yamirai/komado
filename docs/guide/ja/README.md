@@ -47,7 +47,7 @@ flowchart LR
 | hooks | Claude Code が決まったタイミングで動かすコマンド。komado は `Stop`（Claude が作業を終えようとしたとき）と `UserPromptSubmit`（利用者がプロンプトを送ったとき）を使う |
 | スキル | 関係するときに Claude Code が読み込む指示。komado スキルは、いつ、どう人に聞くかを教える |
 | プラグイン | スキル、MCP サーバ、hooks を 1 回の操作で Claude Code に入れられるようにまとめたもの。komado アプリは komado プラグインを同梱する |
-| 小窓 | 回答者の Mac で動くバックグラウンドの Claude Code セッション。読んで決めるのを手伝うが、自分では回答しない |
+| 相談セッション | 回答者の Mac で動くバックグラウンドの Claude Code セッション。読んで決めるのを手伝うが、自分では回答しない |
 | OIDC | OpenID Connect。komado がパスワードの代わりに使うログインの標準 |
 | TypeSpec | API を書く言語（7 章） |
 | MDM | Mobile Device Management。組織が Mac に設定を配る仕組み（8 章） |

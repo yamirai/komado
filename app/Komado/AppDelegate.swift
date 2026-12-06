@@ -11,7 +11,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let integration = IntegrationModel()
     let sessions = SessionsModel()
     let updates = Updates()
-    let sideWindow = SideWindowModel(mcpPath: Bundle.main.bundleURL.appending(path: "Contents/MacOS/komado-mcp").path)
+    let consultSession = ConsultSessionModel(mcpPath: Bundle.main.bundleURL.appending(path: "Contents/MacOS/komado-mcp").path)
     private var notifications: Notifications?
     private var bridge: BridgeServer?
 
@@ -42,9 +42,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         account.notify = { notifications.post($0) }
         account.notifyStranded = { notifications.postStranded($0) }
         account.notifyNeglected = { notifications.postNeglected($0) }
-        let sideWindow = sideWindow
-        sideWindow.notify = { notifications.postSideWindow($0) }
-        notifications.openSideWindow = { sideWindow.reveal() }
+        let consultSession = consultSession
+        consultSession.notify = { notifications.postConsultSession($0) }
+        notifications.openConsultSession = { consultSession.reveal() }
         account.notifyClaudeAnswer = { notifications.postClaudeAnswer($0, label: $1) }
         account.notifyResumedAnswer = { id, label in Task { await notifications.postResumedAnswer(questionID: id, label: label) } }
         let account = account
@@ -60,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         Task { await integration.watch() }
-        Task { await sideWindow.watch() }
+        Task { await consultSession.watch() }
         let methods = BridgeMethods(account: account)
         let bridge = BridgeServer(socket: KomadoHome().socket, verifier: CodeSignaturePeerVerifier()) { request in
             await methods.handle(request)

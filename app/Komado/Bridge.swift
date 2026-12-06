@@ -42,7 +42,7 @@ struct BridgeMethods {
                 sessionID: request.params?["sessionId"]?.stringValue,
                 directory: URL(fileURLWithPath: directory, isDirectory: true)
             )
-            // Kept at once, so "From you" and an immediate komado_status show it before the next sync.
+            // Kept at once, so "Sent" and an immediate komado_status show it before the next sync.
             await account.store.remember(question)
             account.syncSoon()
             var result: [String: JSONValue] = ["questionId": .string(question.id)]
@@ -118,10 +118,10 @@ struct BridgeMethods {
     }
 
     /// Questions waiting for the user, or one in full (spec 8.1 komado_inbox). Each call is a sign
-    /// that the side window is alive (spec 8.5).
+    /// that the consult session is alive (spec 8.5).
     private func inbox(_ params: JSONValue?) async throws -> String {
         guard let me = account.me?.userId else { throw Self.signInFirst }
-        SideWindowWatch.recordInboxCall(from: params?["directory"]?.stringValue, home: KomadoHome(), at: Date())
+        ConsultSessionWatch.recordInboxCall(from: params?["directory"]?.stringValue, home: KomadoHome(), at: Date())
         let waiting = Inbox.toYou(await account.store.questions(), me: me)
         guard let id = params?["questionId"]?.stringValue else { return InboxReport.list(waiting) }
         guard let question = waiting.first(where: { $0.id == id }) else {

@@ -3,9 +3,9 @@ import Foundation
 import KomadoCore
 import Testing
 
-@Test func startsTheSideWindowInKomadoHomeWithOnlyKomadosServer() throws {
+@Test func startsTheConsultSessionInKomadoHomeWithOnlyKomadosServer() throws {
     let home = KomadoHome(root: FileManager.default.temporaryDirectory.appending(path: "komado-launch-\(UUID().uuidString)"))
-    let launcher = SideWindowLauncher(home: home, mcpPath: "/Applications/Komado.app/Contents/MacOS/komado-mcp")
+    let launcher = ConsultSessionLauncher(home: home, mcpPath: "/Applications/Komado.app/Contents/MacOS/komado-mcp")
     let defaults = try #require(UserDefaults(suiteName: "komado-launch-\(UUID().uuidString)"))
     var ran: (arguments: [String], directory: URL)?
     let updates = try launcher.open(defaults: defaults) { arguments, directory in

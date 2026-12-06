@@ -9,7 +9,7 @@ window, the Claude Code plugin and updates fit in. All paths are under [`app/`](
 ## Launch
 
 [`Komado/KomadoApp.swift`](../../app/Komado/KomadoApp.swift) declares a menu bar extra and the
-windows (inbox, account, Claude Code, connections, side window, sessions).
+windows (main window, account, Claude Code, connections, consult session, sessions).
 [`Komado/AppDelegate.swift`](../../app/Komado/AppDelegate.swift) builds the models:
 
 1. Registers the app to open at login on first launch.
@@ -17,9 +17,9 @@ windows (inbox, account, Claude Code, connections, side window, sessions).
    with defaults and HTML kept off the network, and the account window says why.
 3. Applies the organization's managed preferences, if an MDM profile sets any (chapter 8).
 4. Creates `AccountModel`, `ConnectionsModel`, `InboxModel`, `IntegrationModel`, `SessionsModel`,
-   `SideWindowModel` and `Updates`.
+   `ConsultSessionModel` and `Updates`.
 5. After launch, starts the socket server and the hourly checks of the Claude Code integration and
-   the side window.
+   the consult session.
 
 The app has no Dock icon (`LSUIElement`); everything starts from the menu bar.
 
@@ -33,7 +33,7 @@ with mode 0700:
 | `config.toml` | `server` (an HTTPS URL, default `https://app.komado.dev`) and `[html] network = any / allowlist / none` with `allowlist` |
 | `cache.db` | The encrypted local cache |
 | `run/komado.sock` | The socket for `komado-mcp` and `komado-hook` (mode 0600) |
-| `CLAUDE.md`, `.claude/` | The side window's instructions and settings |
+| `CLAUDE.md`, `.claude/` | The consult session's instructions and settings |
 
 ## Signing in
 
@@ -61,7 +61,7 @@ flowchart LR
   sync["SyncEngine<br/>30 s front / 60 s behind"] --> store["LocalStore"]
   store --> mem["MemoryLocalStore<br/>before sign-in, tests"]
   store --> sql["SQLCipherLocalStore<br/>~/.komado/cache.db"]
-  views["Inbox, notifications,<br/>socket methods"] --> store
+  views["Main window, notifications,<br/>socket methods"] --> store
 ```
 
 - `SyncEngine` ([`SyncEngine.swift`](../../app/Sources/KomadoCore/Sync/SyncEngine.swift)) runs
@@ -129,11 +129,11 @@ The methods are in [`Komado/Bridge.swift`](../../app/Komado/Bridge.swift):
 To add a tool: add it to `KomadoMCPServer`, add a method to `BridgeMethods`, and test both
 (`KomadoMCPTests`, `KomadoCoreTests`).
 
-## The side window and the sessions view
+## The consult session and the sessions view
 
-- The **side window** is a background Claude Code session in `~/.komado` that helps the recipient
+- The **consult session** is a background Claude Code session in `~/.komado` that helps the recipient
   read and decide, started with `claude --bg` and `/loop 10m`
-  ([`SideWindowLauncher.swift`](../../app/Sources/KomadoCore/SideWindow/SideWindowLauncher.swift)).
+  ([`ConsultSessionLauncher.swift`](../../app/Sources/KomadoCore/ConsultSession/ConsultSessionLauncher.swift)).
   It gets only komado's MCP server (`--strict-mcp-config`), and its `.claude/settings.json` allows
   reading tools, asks before every `komado_answer` and `komado_reply`, and denies the rest. A file
   the user edited is never overwritten; the app shows the difference instead.

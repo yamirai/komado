@@ -35,10 +35,10 @@ struct InboxView: View {
             if model.isAway {
                 Label("Away", systemImage: "moon").frame(maxWidth: .infinity, alignment: .leading).padding(8)
             }
-            Picker("Section", selection: $model.section) {
-                Text("To you").tag(Inbox.Section.toYou)
-                Text("From you").tag(Inbox.Section.fromYou)
-                Text("Decisions").tag(Inbox.Section.decisions)
+            Picker("Questions to show", selection: $model.section) {
+                Text("For you").tag(Inbox.Section.toYou)
+                Text("Sent").tag(Inbox.Section.fromYou)
+                Text("Decision log").tag(Inbox.Section.decisions)
             }
             .pickerStyle(.segmented)
             .labelsHidden()
@@ -68,7 +68,7 @@ struct InboxView: View {
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
-            .searchable(text: $model.decisionSearch, prompt: "Title or thread")
+            .searchable(text: $model.decisionSearch, prompt: "Search titles and threads")
             .task(id: model.decisionSearch) { await model.searchServer() }
         }
     }
@@ -139,7 +139,7 @@ private struct QuestionRow: View {
                 Text(question.card.title).lineLimit(1)
                 if hasDraft {
                     Spacer()
-                    Text("Draft").font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
+                    Text("Claude's draft").font(.caption.bold()).padding(.horizontal, 6).padding(.vertical, 2)
                         .background(Capsule().fill(Color.purple.opacity(0.2)))
                 }
                 if !showsAsker {

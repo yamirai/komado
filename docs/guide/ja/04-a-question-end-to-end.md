@@ -22,7 +22,7 @@ sequenceDiagram
   MCP-->>CC: "Sent. Question ID: qst_…"
   B->>S: GET /v1/sync（30〜60 秒ごと）
   S-->>B: question イベント
-  Note over B: 通知、インボックス、決定バー
+  Note over B: 通知、メインウインドウ、決定バー
   Note over B: 取り消し（10 秒）
   B->>S: POST /v1/questions/{id}/answer
   A->>S: GET /v1/sync
@@ -60,7 +60,7 @@ sequenceDiagram
 
 ## 段階 4：@sato が決める。取り消しの猶予つき
 
-13. インボックスでは、決定バー（[`DecisionBar.swift`](../../../app/Komado/DecisionBar.swift)）に、選択肢、メモ欄、「聞き返す…」、「他の人に回す…」、決めるボタン（⌘↩）が並ぶ。@sato は B を選び、「ボタンのラベルは短くする。」と書く。
+13. メインウインドウでは、決定バー（[`DecisionBar.swift`](../../../app/Komado/DecisionBar.swift)）に、選択肢、メモ欄、「聞き返す…」、「他の人に回す…」、決めるボタン（⌘↩）が並ぶ。@sato は B を選び、「ボタンのラベルは短くする。」と書く。
 14. `InboxModel.decide` は、質問の `version`、`optionId: "B"`、メモ、`via: app` を持つ `AnswerDraft` を作り、`AnswerQueue`（[`AnswerQueue.swift`](../../../app/Sources/KomadoCore/Answers/AnswerQueue.swift)）に渡す。
 15. `AnswerQueue.submit` はまず下書きをキーチェーンに保存し、次に 10 秒の**取り消しの猶予**を待つ。この間はバナーの「取り消し」で中止でき、サーバには何も届かない。この間にアプリを終了したときは、次の起動で回答を送る（`resume`）。
 16. 猶予が終わると `POST /v1/questions/{id}/answer` を送る。ネットワークがなければ 30 秒ごとに再試行する。拒否（4xx）は @sato に表示する。たとえば、すでに別の人が決めた場合である。
