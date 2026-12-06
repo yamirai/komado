@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# A self-hosted komado server with PostgreSQL (D-079). From this directory:
+# A self-hosted komado server with PostgreSQL (D-097). From this directory:
 #   docker compose up -d
 # Set the variables below in a .env file next to this one (never committed).
 services:
