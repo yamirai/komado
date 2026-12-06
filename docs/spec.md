@@ -2,7 +2,7 @@
 
 - Version: 2026-11-21
 - Based on: "komado design document (handing over decisions)" and "komado.dev Terms of Use and Privacy Policy (draft)"
-- Related: [backlog.md](./backlog.md) (development tasks), [glossary.md](./glossary.md) (glossary), [spec.ja.md](./spec.ja.md) (Japanese version)
+- Related: [glossary.md](./glossary.md) (glossary), [spec.ja.md](./spec.ja.md) (Japanese version)
 
 This document rearranges what the design document decided for implementers. Details it fills in beyond the design document are listed in "11. Points filled in beyond the design document".
 
@@ -54,8 +54,8 @@ komado/
 │   ├── Package.swift     # SwiftPM package (shared libraries and executables)
 │   ├── Sources/          # Shared libraries (KomadoAPI and so on)
 │   ├── Komado/           # Main app: menu bar, main window, connections, settings
-│   ├── komado-mcp/       # stdio MCP server (an executable bundled with the app)
-│   ├── komado-hook/      # Executable called from hooks
+│   ├── Tools/komado-mcp/ # stdio MCP server (an executable bundled with the app)
+│   ├── Tools/komado-hook/ # Executable called from hooks
 │   ├── Vendor/GRDB/      # GRDB built with SQLCipher, refreshed by scripts/vendor-grdb.sh
 │   └── resources/        # The Claude Code plugin bundled with the app (skill, MCP server, hooks)
 ├── server/               # Server (TypeScript)
@@ -328,7 +328,7 @@ Added to make the design document work:
 - The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Copy for Claude ⇧⌘C, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
 - Besides the main window, the app has one Settings window (⌘,) with the tabs General, Account, Connections, Claude Code and Advanced, and a first-run window that walks through the terms, signing in and choosing an ID, then offers connecting Claude Code and connecting with someone. The first-run window opens by itself whenever someone has to agree, sign in or choose an ID.
 - The Account tab shows the ID, changes the display name, exports the user's data, signs out and deletes the account.
-- The menu bar icon opens a popover (D-118): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then a notice of an answer the server did not take. A question opened there shows its options and a note field, can be decided with the same button as in the main window, and has "Copy for Claude" (7.6). Asking for clarification and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings… and Quit.
+- The menu bar icon opens a popover (D-118): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then a notice of an answer the server did not take. A question opened there shows its options and a note field, can be decided with the same button as in the main window, and has "Copy for Claude" (7.6). Asking for clarification and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado and a menu with Settings… and Quit.
 - When a question addressed to the user arrives, show a macOS notification. To stop notifications, the user turns on a macOS Focus.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
 - An answer goes to the server as soon as it is decided, from the app or from Claude (D-116). Nothing waits on the Mac: if the server cannot be reached, the answer is not recorded and the question comes back to "For you" with the reason.
@@ -442,7 +442,7 @@ Show what will be run before installing. The app carries the plugin in a marketp
 The suggestions `komado_search` returns are drawn from connected users in the following order. The app computes them locally.
 
 1. The previous recipient in the same thread
-2. The project's default recipient (the repository's `.komado.toml`)
+2. The project's recipient for the `topic` given to `komado_search`, then its default recipient (the repository's `.komado.toml`)
 3. Frequent recipients (by number of sends and recency; older history counts less)
 4. Favorites
 

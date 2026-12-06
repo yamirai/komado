@@ -24,7 +24,7 @@ brew install xcodegen   # アプリ用に 1 回だけ実行する
 
 | 領域 | コマンド（記載がなければリポジトリのルートで実行） | 内容 |
 | --- | --- | --- |
-| JS 全体 | `pnpm test` / `pnpm typecheck` | `server` と `spec` で `test` と `typecheck` を実行する |
+| JS 全体 | `pnpm test` / `pnpm typecheck` | `server` で `test` と `typecheck` を実行する（`spec` にはどちらもない） |
 | JS 全体 | `pnpm lint` / `pnpm format:check` | oxlint と oxfmt（Markdown と `spec/generated` は対象外） |
 | spec | `pnpm --dir spec build` | TypeSpec から OpenAPI、JSON Schema、TypeScript の型とバリデータを `spec/generated` に生成する |
 | spec | `pnpm --dir spec check` | ビルドし、`spec/generated` がコミット済みの内容と違えば失敗する |

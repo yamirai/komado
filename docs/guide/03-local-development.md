@@ -25,7 +25,7 @@ brew install xcodegen   # once, for the app
 
 | Area | Command (from the repository root unless noted) | What it does |
 | --- | --- | --- |
-| All JS | `pnpm test` / `pnpm typecheck` | Runs `test` and `typecheck` in `server` and `spec` |
+| All JS | `pnpm test` / `pnpm typecheck` | Runs `test` and `typecheck` in `server` (`spec` has neither) |
 | All JS | `pnpm lint` / `pnpm format:check` | oxlint and oxfmt (Markdown and `spec/generated` are skipped) |
 | Spec | `pnpm --dir spec build` | TypeSpec → OpenAPI, JSON Schema, TypeScript types and validators in `spec/generated` |
 | Spec | `pnpm --dir spec check` | Builds and fails if `spec/generated` differs from what is committed |

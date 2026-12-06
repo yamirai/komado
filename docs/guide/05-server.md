@@ -101,6 +101,8 @@ ISO text timestamps, 0/1 integers and JSON as text.
 | `assets` | Uploaded images and HTML: owner, question (empty until attached), size, hash |
 | `events` | One row per user who should hear about a change (see below) |
 | `sessions` | Hashed access and refresh tokens with their expiry |
+| `retired_handles` | IDs of deleted accounts, which can never be taken again |
+| `request_counts` | Decision searches per user and hour, for the search limit |
 
 IDs are a type prefix and a ULID, such as `qst_01J…` ([`ids.ts`](../../server/src/core/ids.ts));
 IDs made in the same millisecond still sort in creation order.

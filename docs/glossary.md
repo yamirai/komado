@@ -57,7 +57,7 @@
 | Display name | The name shown on screen for a user. | `display_name` | - | - |
 | Favorite | A user pinned in the app, kept only on the local Mac. | - | - | - |
 | ID | The user-facing name such as `@tanaka`, unique within a server, unchangeable, and used to address users. | `handle` | handle (in UI and prose) | - |
-| Invite token | An expiring, single-use string carried by an invite link that connects the two users as soon as it is read. | `invite` | - | - |
+| Invite token | An expiring, single-use string carried by an invite link, which connects the person who reads it with its maker once that person confirms. | `invite` | - | - |
 | User ID | The internal ID of a user, used to record decisions. | `user_id` (`usr_…`) | member ID | - |
 
 ## Questions and answers
@@ -113,7 +113,7 @@
 |---|---|---|---|---|
 | Copy for Claude | Copying a question waiting for the user, wrapped as data, to paste into the user's own Claude Code session. | `InboxReport.forClaude` | - | - |
 | Decision bar | The strip fixed at the bottom of the center pane for deciding and asking for clarification. | - | - | - |
-| Decision log | The box of past decisions, searchable by title or thread name. | - | Decisions box | Decisions box |
+| Decision log box | The box of past decisions, searchable by title or thread name, labeled Decision log on screen. | - | Decisions box | Decisions box |
 | For you | The box of unanswered questions addressed to the user. | - | To you | To you |
 | Integration settings | The Claude Code tab of the Settings window, which turns the komado plugin on and off. | - | - | - |
 | komado app | The Mac app that stays in the menu bar and shows in the Dock while one of its windows is open. | - | - | - |
