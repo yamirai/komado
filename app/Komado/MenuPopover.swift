@@ -21,10 +21,13 @@ struct MenuPopover: View {
             Divider()
             if account.step != .done {
                 signedOut
-            } else if let openID, let open = inbox.openCard, open.questionID == openID, open.answerableVersion != nil {
+            } else if let open = inbox.card(for: openID), open.answerableVersion != nil {
                 MenuQuestion(inbox: inbox, open: open, back: { self.openID = nil }) {
+                    inbox.section = .toYou
+                    inbox.selection = open.questionID
                     openWindow.inFront(id: "inbox")
                 }
+                .id(open.questionID)
             } else {
                 list
             }
@@ -70,8 +73,6 @@ struct MenuPopover: View {
                     VStack(spacing: 0) {
                         ForEach(inbox.toYou.prefix(Self.listed), id: \.id) { question in
                             Button {
-                                inbox.section = .toYou
-                                inbox.selection = question.id
                                 openID = question.id
                             } label: {
                                 QuestionRow(question: question, showsAsker: true, showsSummary: true)
@@ -142,12 +143,15 @@ private struct MenuToolStyle: ButtonStyle {
     }
 }
 
-/// One question decided in the popover: who asked and its options, a note, and the decision.
+/// One question decided in the popover: who asked and its options, a note, and the decision. The
+/// option and the note are its own, so a note being written in the main window is kept.
 private struct MenuQuestion: View {
-    @Bindable var inbox: InboxModel
+    let inbox: InboxModel
     let open: InboxModel.OpenCard
     let back: () -> Void
     let openInKomado: () -> Void
+    @State private var chosenOptionID: String?
+    @State private var note = ""
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -156,8 +160,8 @@ private struct MenuQuestion: View {
                 Spacer()
                 // The actions on the question are icons, like a toolbar: the popover is too narrow for
                 // their labels, which show on hover.
-                if let copyable = inbox.copyableQuestion {
-                    CopyForClaudeButton(inbox: inbox, question: copyable).labelStyle(.iconOnly)
+                if let question = open.question {
+                    CopyForClaudeButton(inbox: inbox, question: question).labelStyle(.iconOnly)
                 }
                 Button(action: openInKomado) { Label("Open in komado", systemImage: "macwindow") }
                     .labelStyle(.iconOnly)
@@ -187,23 +191,26 @@ private struct MenuQuestion: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $inbox.note, axis: .vertical)
+            TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $note, axis: .vertical)
                 .lineLimit(1...3)
             HStack {
                 Spacer()
-                Button(inbox.decideLabel(for: open)) {
+                Button(AnswerSubmission.buttonLabel(card: open.card, optionID: chosenOptionID)) {
+                    guard let answer else { return }
                     Task {
-                        await inbox.decide(open)
+                        await inbox.submit(answer)
                         back()
                     }
                 }
                 .keyboardShortcut(.return, modifiers: .command)
                 .buttonStyle(.borderedProminent)
-                .disabled(!inbox.canDecide)
+                .disabled(answer == nil)
             }
         }
         .padding(12)
     }
+
+    private var answer: AnswerSubmission? { InboxModel.answer(for: open, optionID: chosenOptionID, note: note) }
 
     private var hasMaterial: Bool {
         !open.previewPages.isEmpty || !(open.card.evidence ?? []).isEmpty || !(open.card.links ?? []).isEmpty
@@ -211,9 +218,9 @@ private struct MenuQuestion: View {
     }
 
     private func optionRow(_ option: Components.Schemas.QuestionOption) -> some View {
-        let chosen = inbox.chosenOptionID == option.id
+        let chosen = chosenOptionID == option.id
         return Button {
-            inbox.chosenOptionID = option.id
+            chosenOptionID = option.id
         } label: {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: chosen ? "largecircle.fill.circle" : "circle")

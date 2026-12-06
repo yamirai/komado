@@ -117,8 +117,11 @@ final class InboxModel {
         }
     }
 
-    var openCard: OpenCard? {
-        guard let selection else { return nil }
+    var openCard: OpenCard? { card(for: selection) }
+
+    /// The card of a question or decision, whether or not it is the one selected in the main window.
+    func card(for id: String?) -> OpenCard? {
+        guard let selection = id else { return nil }
         if let question = questionsByID[selection] {
             let waitingForMe = toYou.contains { $0.id == question.id }
             return OpenCard(
@@ -189,18 +192,31 @@ final class InboxModel {
     }
 
     func answer(for open: OpenCard) -> AnswerSubmission? {
+        Self.answer(for: open, optionID: chosenOptionID, note: note)
+    }
+
+    /// The answer to send for a card with what was entered, if it can be decided as it is.
+    static func answer(for open: OpenCard, optionID: String?, note: String) -> AnswerSubmission? {
         guard let version = open.answerableVersion else { return nil }
-        return AnswerSubmission(questionID: open.questionID, version: version, card: open.card, optionID: chosenOptionID, note: note)
+        return AnswerSubmission(questionID: open.questionID, version: version, card: open.card, optionID: optionID, note: note)
     }
 
     /// Sends the answer and opens the next question waiting (spec 7.2).
     func decide(_ open: OpenCard) async {
-        guard let answer = answer(for: open), !account.sending.contains(answer.questionID) else { return }
+        guard let answer = answer(for: open), await submit(answer) else { return }
+        selection = toYou.first?.id
+    }
+
+    /// Sends an answer without touching the main window's selection, as the popover does. Returns
+    /// false when the question is already being sent.
+    @discardableResult
+    func submit(_ answer: AnswerSubmission) async -> Bool {
+        guard !account.sending.contains(answer.questionID) else { return false }
         unsent = nil
         let sending = account.send(answer)
         await showStored()
-        selection = toYou.first?.id
         Task { await self.report(sending, for: answer) }
+        return true
     }
 
     private func report(_ sending: Task<Decision, Error>, for answer: AnswerSubmission) async {
