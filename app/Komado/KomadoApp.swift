@@ -10,7 +10,7 @@ struct KomadoApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            MenuContent(account: delegate.account, consultSession: delegate.consultSession, settings: delegate.settings, updates: delegate.updates)
+            MenuPopover(account: delegate.account, inbox: delegate.inbox, consultSession: delegate.consultSession, settings: delegate.settings)
         } label: {
             MenuLabel(
                 account: delegate.account,
@@ -21,6 +21,7 @@ struct KomadoApp: App {
                 settings: delegate.settings
             )
         }
+        .menuBarExtraStyle(.window)
 
         Window("komado", id: "inbox") {
             InboxView(model: delegate.inbox, sessions: delegate.sessions)
@@ -53,45 +54,6 @@ struct KomadoApp: App {
                 navigator: delegate.settings
             )
         }
-    }
-}
-
-private struct MenuContent: View {
-    let account: AccountModel
-    let consultSession: ConsultSessionModel
-    let settings: SettingsNavigator
-    let updates: Updates
-    @Environment(\.openWindow) private var openWindow
-
-    var body: some View {
-        Button("Open komado") { show("inbox") }
-        if let me = account.me {
-            Toggle("Away", isOn: Binding(get: { me.away }, set: { away in Task { await account.setAway(away) } }))
-            if let error = account.awayError {
-                Text(error)
-            }
-        }
-        Button("Claude Code sessions…") { show("sessions") }
-        // The consult session's state, so a stopped one is noticed (spec 8.5).
-        if consultSession.state == .stopped {
-            Button("Consult session stopped: reopen…") { settings.open(.claudeCode) }
-        } else if consultSession.expiresSoon {
-            Button("Consult session stops within a day: reopen…") { settings.open(.claudeCode) }
-        }
-        Button("Settings…") { settings.open(settings.tab) }
-            .keyboardShortcut(",")
-        if updates.isAvailable {
-            Button("Check for Updates…") { updates.checkForUpdates() }
-        }
-        Divider()
-        Button("Quit komado") { NSApplication.shared.terminate(nil) }
-            .keyboardShortcut("q")
-    }
-
-    /// A menu bar app is not active when its menu is used, so its windows would open behind others.
-    private func show(_ id: String) {
-        openWindow(id: id)
-        NSApplication.shared.activate()
     }
 }
 

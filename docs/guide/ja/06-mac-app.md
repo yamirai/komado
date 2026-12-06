@@ -6,7 +6,7 @@
 
 ## 起動
 
-[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーの項目とウィンドウ（メインウインドウ、初回の手順の窓、設定ウインドウ（一般・アカウント・つながり・Claude Code・詳細）、セッションの一覧、セッションごとの端末の窓）を宣言する。
+[`Komado/KomadoApp.swift`](../../../app/Komado/KomadoApp.swift) がメニューバーのポップオーバー（`MenuPopover`）とウィンドウ（メインウインドウ、初回の手順の窓、設定ウインドウ（一般・アカウント・つながり・Claude Code・詳細）、セッションの一覧、セッションごとの端末の窓）を宣言する。
 [`Komado/AppDelegate.swift`](../../../app/Komado/AppDelegate.swift) がモデルを組み立てる。
 
 1. 初回の起動で、ログイン時にアプリを開く設定を登録する。

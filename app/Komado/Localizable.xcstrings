@@ -111,6 +111,16 @@
         }
       }
     },
+    "%@. It is sent in a few seconds.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@。数秒後に送ります。"
+          }
+        }
+      }
+    },
     "%lld": {
       "localizations": {
         "ja": {
@@ -145,6 +155,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "届いた申請 %lld 件"
+          }
+        }
+      }
+    },
+    "%lld more in komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほか %lld 件を komado で見る"
           }
         }
       }
@@ -1129,6 +1149,16 @@
         }
       }
     },
+    "For you · %lld": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた宛て · %lld 件"
+          }
+        }
+      }
+    },
     "Forward to": {
       "localizations": {
         "ja": {
@@ -1295,6 +1325,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "リンク"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "その他"
           }
         }
       }
@@ -1555,6 +1595,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "config.toml を開く"
+          }
+        }
+      }
+    },
+    "Open in komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado で開く"
           }
         }
       }
@@ -1855,6 +1905,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "宛先を変えて送り直す…"
+          }
+        }
+      }
+    },
+    "Samples or supporting material are in komado": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "見本や判断材料は komado で見られます"
           }
         }
       }

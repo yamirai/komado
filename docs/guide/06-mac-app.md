@@ -8,7 +8,7 @@ session, the Claude Code plugin and updates fit in. All paths are under [`app/`]
 
 ## Launch
 
-[`Komado/KomadoApp.swift`](../../app/Komado/KomadoApp.swift) declares a menu bar extra and the
+[`Komado/KomadoApp.swift`](../../app/Komado/KomadoApp.swift) declares the menu bar popover (`MenuPopover`) and the
 windows: the main window, the first-run window, the Settings window (General, Account,
 Connections, Claude Code, Advanced), the session list and one terminal window per session.
 [`Komado/AppDelegate.swift`](../../app/Komado/AppDelegate.swift) builds the models:
