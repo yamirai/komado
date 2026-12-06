@@ -5,9 +5,10 @@ import type { Database } from "./schema";
 import { isoBefore } from "./time";
 
 /**
- * Default send-rate limits; a server can change them (D-036). They are counted from stored rows
+ * Default send-rate limits; a server can change them (D-036). Most are counted from stored rows
  * before writing, so a burst of concurrent requests can pass a limit by a few: they curb abuse, not
- * meter it exactly.
+ * meter it exactly. Searches leave no row, so they are counted in a `request_counts` row that each
+ * search increments in one statement, which is exact (D-123).
  */
 export const DEFAULT_LIMITS = {
   questionsPerHour: 60,

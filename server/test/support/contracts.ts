@@ -10,8 +10,8 @@ import { decisionsContract } from "../decisions-contract";
 import { deliveredContract } from "../delivered-contract";
 import {
   connectionRateContract,
-  searchRateContract,
   limitsContract,
+  searchRateContract,
   secretsContract,
   uploadQuotaContract,
 } from "../limits-contract";

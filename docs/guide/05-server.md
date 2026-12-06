@@ -184,10 +184,11 @@ Each can be changed with a `LIMIT_…` environment variable (chapter 8).
 ## The daily retention run
 
 `runRetention` ([`retention.ts`](../../server/src/core/retention.ts)) always deletes expired
-sessions and invites, uploads left unattached for a day and search counts older than a day. Only when `RETENTION_DAYS` is set does
-it also delete questions not updated for that many days (with their files), older events and
-empty threads (D-088). komado.dev sets 90 days; a self-hosted server keeps everything unless you
-set it. Work is done in batches, and what is left over continues the next day.
+sessions and invites, uploads left unattached for a day and search counts older than a day. Only
+when `RETENTION_DAYS` is set does it also delete questions not updated for that many days (with
+their files), older events and empty threads (D-088). komado.dev sets 90 days; a self-hosted
+server keeps everything unless you set it. Work is done in batches, and what is left over
+continues the next day.
 
 ## Tests
 
