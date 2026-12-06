@@ -29,12 +29,18 @@ final class DockPresence {
         let policy: NSApplication.ActivationPolicy = open ? .regular : .accessory
         guard NSApp.activationPolicy() != policy else { return }
         NSApp.setActivationPolicy(policy)
+        guard open else { return }
+        // The Dock icon appears without the badge set while komado was in the menu bar only.
+        Self.setBadge(Self.badgeCount)
         // Becoming a regular app does not bring it forward by itself.
-        if open { NSApp.activate() }
+        NSApp.activate()
     }
+
+    private static var badgeCount = 0
 
     /// The number of questions waiting, on the Dock icon while it is shown.
     static func setBadge(_ count: Int) {
+        badgeCount = count
         NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
     }
 }
