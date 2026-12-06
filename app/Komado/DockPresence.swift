@@ -1,0 +1,40 @@
+// SPDX-License-Identifier: Apache-2.0
+import AppKit
+
+/// Shows komado in the Dock, with its app menu, while one of its windows is open, and only in the
+/// menu bar otherwise (D-109). `LSUIElement` keeps the launch in the menu bar only.
+@MainActor
+final class DockPresence {
+    private var observers: [NSObjectProtocol] = []
+
+    func start() {
+        let center = NotificationCenter.default
+        for name in [NSWindow.didBecomeKeyNotification, NSWindow.didBecomeMainNotification, NSWindow.didDeminiaturizeNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { self.update(closing: nil) }
+            })
+        }
+        observers.append(center.addObserver(forName: NSWindow.willCloseNotification, object: nil, queue: .main) { note in
+            let window = note.object as? NSWindow
+            MainActor.assumeIsolated { self.update(closing: window) }
+        })
+    }
+
+    /// The menu bar's own panels and menus are not windows the user opened, so they do not count.
+    private func update(closing: NSWindow?) {
+        let open = NSApp.windows.contains { window in
+            window !== closing && (window.isVisible || window.isMiniaturized) && window.canBecomeMain
+                && window.styleMask.contains(.titled) && !(window is NSPanel)
+        }
+        let policy: NSApplication.ActivationPolicy = open ? .regular : .accessory
+        guard NSApp.activationPolicy() != policy else { return }
+        NSApp.setActivationPolicy(policy)
+        // Becoming a regular app does not bring it forward by itself.
+        if open { NSApp.activate() }
+    }
+
+    /// The number of questions waiting, on the Dock icon while it is shown.
+    static func setBadge(_ count: Int) {
+        NSApp.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
+    }
+}

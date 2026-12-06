@@ -299,6 +299,16 @@
         }
       }
     },
+    "Ask for Clarification…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "聞き返す…"
+          }
+        }
+      }
+    },
     "Ask for clarification": {
       "localizations": {
         "ja": {
@@ -859,6 +869,16 @@
         }
       }
     },
+    "Decide": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決める"
+          }
+        }
+      }
+    },
     "Decide on %@: %@": {
       "localizations": {
         "ja": {
@@ -905,6 +925,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "決定%@"
+          }
+        }
+      }
+    },
+    "Decision Log": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決定の記録"
           }
         }
       }
@@ -1039,6 +1069,16 @@
         }
       }
     },
+    "Export My Data…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のデータを書き出す…"
+          }
+        }
+      }
+    },
     "Export…": {
       "localizations": {
         "ja": {
@@ -1065,6 +1105,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "ファイル"
+          }
+        }
+      }
+    },
+    "For You": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "あなた宛て"
           }
         }
       }
@@ -1305,6 +1355,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "次へ"
+          }
+        }
+      }
+    },
+    "Next Question": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "次の質問"
           }
         }
       }
@@ -1579,6 +1639,26 @@
         }
       }
     },
+    "Previous Question": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前の質問"
+          }
+        }
+      }
+    },
+    "Question": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "質問"
+          }
+        }
+      }
+    },
     "Questions go only between people who are connected. Send an invite or a request by ID.": {
       "localizations": {
         "ja": {
@@ -1665,6 +1745,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "推奨"
+          }
+        }
+      }
+    },
+    "Refresh": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最新の情報に更新"
           }
         }
       }

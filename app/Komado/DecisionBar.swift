@@ -7,20 +7,17 @@ import SwiftUI
 struct DecisionBar: View {
     @Bindable var model: InboxModel
     let open: InboxModel.OpenCard
-    /// The bar shows a clarification request in place of the decision while this is on.
-    @State private var askingForClarification = false
-    @State private var forwarding = false
 
     var body: some View {
-        if askingForClarification {
+        if model.isAskingForClarification {
             VStack(alignment: .leading, spacing: 8) {
                 ReplyComposer(
                     model: model,
                     questionID: open.questionID,
                     prompt: "What do you need to know to decide?",
                     sendLabel: "Ask for clarification"
-                ) { askingForClarification = false }
-                Button("Stop asking for clarification") { askingForClarification = false }
+                ) { model.isAskingForClarification = false }
+                Button("Stop asking for clarification") { model.isAskingForClarification = false }
                     .buttonStyle(.link)
             }
             .padding(12)
@@ -46,17 +43,17 @@ struct DecisionBar: View {
             HStack {
                 // Only an open question can be put on hold for a clarification (spec 4).
                 if open.state == .open {
-                    Button("Ask for clarification…") { askingForClarification = true }
+                    Button("Ask for clarification…") { model.isAskingForClarification = true }
                 }
                 // Forwarding is for a question still waiting for this user (spec 4).
                 if open.state == .open || open.state == .clarifying {
-                    Button("Forward…") { forwarding = true }
-                    .popover(isPresented: $forwarding) {
+                    Button("Forward…") { model.isForwarding = true }
+                    .popover(isPresented: $model.isForwarding) {
                         PersonPicker(
                             title: "Forward to",
                             load: { await model.forwardTargets(for: open.questionID) },
                             choose: { await model.forward(open.questionID, to: $0.handle) },
-                            done: { forwarding = false }
+                            done: { model.isForwarding = false }
                         )
                     }
                 }

@@ -2,8 +2,8 @@
 import KomadoCore
 import SwiftUI
 
-/// The komado app: it stays in the menu bar and not in the Dock (LSUIElement), and opens at login
-/// (spec 7.1). Decisions are made in the main window only; the menu has no way to decide.
+/// The komado app: it stays in the menu bar, shows in the Dock only while one of its windows is
+/// open (D-109), and opens at login (spec 7.1).
 @main
 struct KomadoApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
@@ -26,6 +26,8 @@ struct KomadoApp: App {
             InboxView(model: delegate.inbox, sessions: delegate.sessions)
         }
         .defaultSize(width: 1100, height: 700)
+        .keyboardShortcut("0")
+        .commands { KomadoCommands(account: delegate.account, updates: delegate.updates) }
 
         Window("Welcome to komado", id: "welcome") {
             WelcomeView(account: delegate.account, integration: delegate.integration, settings: delegate.settings)
@@ -113,6 +115,7 @@ private struct MenuLabel: View {
             }
         }
         .accessibilityLabel(String(localized: "komado, \(account.unansweredCount) questions waiting"))
+        .onChange(of: account.unansweredCount, initial: true) { _, count in DockPresence.setBadge(count) }
         .onChange(of: connections.pendingInvite) { _, invite in
             guard invite != nil else { return }
             settings.open(.connections)

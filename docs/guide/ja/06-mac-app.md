@@ -15,7 +15,7 @@
 4. `AccountModel`、`ConnectionsModel`、`InboxModel`、`IntegrationModel`、`SessionsModel`、`ConsultSessionModel`、`Updates` を作る。
 5. 起動後に、ソケットサーバと、Claude Code 連携および相談セッションの 1 時間ごとの確認を始める。
 
-アプリに Dock のアイコンはない（`LSUIElement`）。すべてメニューバーから始まる。
+アプリはメニューバーだけで起動する（`LSUIElement`）。窓をどれか開いている間は、`DockPresence`（[`Komado/DockPresence.swift`](../../../app/Komado/DockPresence.swift)）が通常のアプリに切り替え、Dock のアイコンとアプリのメニュー（`KomadoCommands`）を出す（D-109）。
 
 ## `~/.komado`
 

@@ -23,7 +23,9 @@ Connections, Claude Code, Advanced), the session list and one terminal window pe
 5. After launch, starts the socket server and the hourly checks of the Claude Code integration and
    the consult session.
 
-The app has no Dock icon (`LSUIElement`); everything starts from the menu bar.
+The app starts in the menu bar only (`LSUIElement`). `DockPresence`
+([`Komado/DockPresence.swift`](../../app/Komado/DockPresence.swift)) switches it to a regular app,
+with a Dock icon and the app menu (`KomadoCommands`), while one of its windows is open (D-109).
 
 ## `~/.komado`
 

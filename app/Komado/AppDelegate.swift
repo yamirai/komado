@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     let settings = SettingsNavigator()
     let consultSession = ConsultSessionModel(mcpPath: Bundle.main.bundleURL.appending(path: "Contents/MacOS/komado-mcp").path)
     private var notifications: Notifications?
+    private let dockPresence = DockPresence()
     private var bridge: BridgeServer?
 
     override init() {
@@ -60,6 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        dockPresence.start()
         Task { await integration.watch() }
         Task { await consultSession.watch() }
         let methods = BridgeMethods(account: account)
@@ -75,6 +77,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Claude Code cannot reach the app until it is restarted; the app itself still works.
             NSLog("komado: the socket for Claude Code could not be opened: \(error)")
         }
+    }
+
+    /// Clicking the Dock icon brings the main window back.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        if !hasVisibleWindows { inbox.showWindow() }
+        return true
     }
 
     func applicationWillTerminate(_ notification: Notification) {

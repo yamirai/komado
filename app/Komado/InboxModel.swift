@@ -38,6 +38,8 @@ final class InboxModel {
             sample = nil
             note = ""
             editedDraft = nil
+            isAskingForClarification = false
+            isForwarding = false
             showDraft()
         }
     }
@@ -53,6 +55,9 @@ final class InboxModel {
     var chosenOptionID: String?
     var sample: Sample?
     var note = ""
+    /// The decision bar shows a clarification request in place of the decision while this is on.
+    var isAskingForClarification = false
+    var isForwarding = false
     /// Shown when an answer could not be saved on this Mac.
     private(set) var saveWarning: String?
     var submitted: AccountModel.UndoableAnswer? { account.undoable.last }
@@ -287,6 +292,40 @@ final class InboxModel {
         self.section = section
         selection = questionID
         revealRequest += 1
+    }
+
+    /// Brings the main window forward as it was, for the Dock icon.
+    func showWindow() {
+        revealRequest += 1
+    }
+
+    /// Syncs now rather than at the next round.
+    func refresh() async {
+        try? await account.sync?.syncNow()
+    }
+
+    /// Whether the open card can be decided as it is: an option chosen or an answer written.
+    var canDecide: Bool { openCard.flatMap(draft(for:)) != nil }
+    /// Only a question still waiting for this user can be put on hold for a clarification (spec 4).
+    var canAskForClarification: Bool { openCard?.answerableVersion != nil && openCard?.state == .open }
+    var canForward: Bool { openCard?.answerableVersion != nil }
+
+    func selectNext() { moveSelection(by: 1) }
+    func selectPrevious() { moveSelection(by: -1) }
+
+    private func moveSelection(by step: Int) {
+        let ids: [String] =
+            switch section {
+            case .toYou: toYou.map(\.id)
+            case .fromYou: fromYou.map(\.id)
+            case .decisions: decisions.map(\.id)
+            }
+        guard !ids.isEmpty else { return }
+        guard let current = selection, let index = ids.firstIndex(of: current) else {
+            selection = step > 0 ? ids.first : ids.last
+            return
+        }
+        selection = ids[min(max(index + step, 0), ids.count - 1)]
     }
 
     /// The clarification requests and supplements on a question, as synced.

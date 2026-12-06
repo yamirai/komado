@@ -23,6 +23,7 @@ struct InboxView: View {
                 }
         }
         .task(id: model.listRevision) { await model.showStored() }
+        .focusedSceneValue(\.inbox, model)
         .onChange(of: model.draftsRevision) { model.refreshDrafts() }
         .onChange(of: model.section) { model.selection = nil }
         .sheet(item: $model.sample) { sample in
