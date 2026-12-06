@@ -101,7 +101,6 @@
 | komado プラグイン | アプリに同梱する Claude Code プラグインで、komado スキル・MCP サーバ・hooks を持ち、アプリの中のマーケットプレイスのフォルダから入れる。 | `komado@komado`、`ClaudeIntegration.plugin` | - | - |
 | komado スキル | Claude に、何を聞くべきか、どう聞くかを教える指示。 | `app/resources/ClaudePlugins/plugins/komado/skills/komado/` | - | - |
 | komado-mcp | アプリに同梱する、Claude Code とアプリをつなぐ stdio の MCP サーバ。 | `komado-mcp` | - | - |
-| 目印 | アプリが書き込んだ範囲を示し、元に戻すのに使う印。 | `<!-- komado:begin -->` | - | - |
 | MCP ツール | `komado_search`、`komado_ask`、`komado_status`、`komado_cancel`、`komado_inbox`、`komado_answer`、`komado_reply` の 7 つ。 | `komado_*` | - | - |
 | セッション | Claude Code の 1 つの会話で、質問には質問したセッションの ID を記録する。 | - | - | - |
 | 作業の区切り | Claude が作業を終えようとしたときで、回答はここで渡す。 | `Stop` | - | - |

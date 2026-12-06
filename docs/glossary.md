@@ -135,7 +135,6 @@
 | komado plugin | The Claude Code plugin bundled with the app that holds the komado skill, the MCP server and the hooks, installed from the marketplace folder inside the app. | `komado@komado`, `ClaudeIntegration.plugin` | - | - |
 | komado skill | Instructions that teach Claude what to ask and how. | `app/resources/ClaudePlugins/plugins/komado/skills/komado/` | - | - |
 | komado-mcp | The stdio MCP server bundled with the app that connects Claude Code and the app. | `komado-mcp` | - | - |
-| Marker | The comment that marks the range the app wrote, used to undo it. | `<!-- komado:begin -->` | - | - |
 | MCP tools | The seven tools `komado_search`, `komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`, `komado_answer` and `komado_reply`. | `komado_*` | - | - |
 | Session | One Claude Code conversation, whose ID is recorded on each question it sends. | - | - | - |
 | Turn end | The point at which Claude is about to finish its work, where answers are passed in. | `Stop` | - | - |

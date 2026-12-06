@@ -4,7 +4,7 @@
 - Based on: "komado design document (handing over decisions)" and "komado.dev Terms of Use and Privacy Policy (draft)"
 - Related: [backlog.md](./backlog.md) (development tasks), [glossary.md](./glossary.md) (glossary), [spec.ja.md](./spec.ja.md) (Japanese version)
 
-This document rearranges what the design document decided for implementers. Details it fills in beyond the design document are listed in "12. Points filled in beyond the design document".
+This document rearranges what the design document decided for implementers. Details it fills in beyond the design document are listed in "11. Points filled in beyond the design document".
 
 ---
 
