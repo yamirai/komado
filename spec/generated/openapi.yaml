@@ -1796,7 +1796,6 @@ components:
       enum:
         - app
         - claude_session
-        - claude_draft
       description: Where an answer was sent from.
     AssetId:
       type: string

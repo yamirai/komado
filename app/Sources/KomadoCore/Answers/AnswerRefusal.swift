@@ -9,6 +9,8 @@ public enum AnswerRefusal: Equatable, Sendable {
     case cancelled
     /// The question changed while the user was deciding; they look again and decide.
     case changed
+    /// The server could not be reached or did not take it for another reason; nothing was recorded.
+    case notSent
     case other
 
     init(_ problem: Components.Schemas.Problem?) {
@@ -33,6 +35,7 @@ public enum AnswerRefusal: Equatable, Sendable {
         case .alreadyDecided(nil): String(localized: "This question has already been decided.")
         case .cancelled: String(localized: "The asker cancelled this question.")
         case .changed: String(localized: "The question changed while you were deciding. Check it and decide again.")
+        case .notSent: String(localized: "Your answer could not be sent. Check the connection and decide again.")
         case .other: String(localized: "Your answer was not accepted.")
         }
     }
@@ -44,7 +47,7 @@ public enum AnswerRefusal: Equatable, Sendable {
         case .alreadyDecided(nil): String(localized: "It has already been decided, so it can no longer be cancelled.")
         case .cancelled: String(localized: "This question is already cancelled.")
         case .changed: String(localized: "The question changed. Check it and try again.")
-        case .other: String(localized: "The question could not be cancelled.")
+        case .notSent, .other: String(localized: "The question could not be cancelled.")
         }
     }
 }

@@ -75,7 +75,7 @@ struct MenuPopover: View {
                                 inbox.selection = question.id
                                 openID = question.id
                             } label: {
-                                QuestionRow(question: question, showsAsker: true, hasDraft: inbox.draftIDs.contains(question.id), showsSummary: true)
+                                QuestionRow(question: question, showsAsker: true, showsSummary: true)
                                     .frame(maxWidth: .infinity, alignment: .leading)
                                     .contentShape(Rectangle())
                             }
@@ -96,14 +96,14 @@ struct MenuPopover: View {
 
     @ViewBuilder
     private var notices: some View {
-        let undoable = inbox.submitted
-        if undoable != nil || consultSession.state == .stopped || consultSession.expiresSoon {
+        let refused = inbox.refusal
+        if refused != nil || consultSession.state == .stopped || consultSession.expiresSoon {
             VStack(alignment: .leading, spacing: 6) {
-                if let undoable {
+                if let refused {
                     HStack {
-                        Text("\(undoable.label). It is sent in a few seconds.").font(.callout).lineLimit(2)
+                        Label(refused.refusal.message, systemImage: "exclamationmark.triangle").font(.callout).lineLimit(2)
                         Spacer()
-                        Button("Undo") { Task { await inbox.undo() } }
+                        Button("OK") { inbox.dismissRefusal() }
                     }
                 }
                 if consultSession.state == .stopped {

@@ -62,7 +62,7 @@ export interface DecisionTable {
   option_id: string | null;
   done: Flag | null;
   note: string | null;
-  via: "app" | "claude_session" | "claude_draft";
+  via: "app" | "claude_session";
   decided_by: string | null;
   decided_at: string;
 }

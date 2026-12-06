@@ -203,11 +203,8 @@ union AnswerRoute {
   /** Decided in the app */
   "app",
 
-  /** Sent directly from Claude */
+  /** Sent from Claude at the user's request */
   "claude_session",
-
-  /** Claude's draft confirmed in the app */
-  "claude_draft",
 }
 
 model AnswerFields {

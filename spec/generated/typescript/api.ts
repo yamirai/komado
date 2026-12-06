@@ -347,7 +347,7 @@ export interface components {
          * @description Where an answer was sent from.
          * @enum {string}
          */
-        AnswerRoute: "app" | "claude_session" | "claude_draft";
+        AnswerRoute: "app" | "claude_session";
         AssetId: string;
         /** @description A reference to an uploaded image or HTML file (D-034). */
         AssetRef: components["schemas"]["ImageAssetRef"] | components["schemas"]["HtmlAssetRef"];

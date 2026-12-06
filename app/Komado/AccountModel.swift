@@ -35,52 +35,36 @@ final class AccountModel {
     private(set) var sync: SyncEngine?
     /// Attachments fetched for this sign-in.
     private(set) var assets: AssetLoader
-    /// Answers waiting out the undo window, for the signed-in user once /me has named them.
-    private(set) var answers: AnswerQueue?
-    /// Answers Claude drafted for this user to confirm (spec 8.6).
-    private(set) var claudeDrafts: ClaudeDrafts?
-    /// An answer in its undo window, offered with Undo in the inbox whoever sent it (D-108).
-    struct UndoableAnswer {
-        let draft: AnswerDraft
-        let label: String
-    }
+    /// Questions whose answer is on its way to the server; the inbox and the count leave them out.
+    private(set) var sending: Set<String> = []
 
-    /// Answers still in their undo window, the latest last.
-    private(set) var undoable: [UndoableAnswer] = []
-    /// Ends each question's Undo; replaced when the question is answered again, so an earlier
-    /// window never takes down a later answer's Undo.
-    private var undoTimers: [String: Task<Void, Never>] = [:]
-
-    /// Offers Undo in the inbox for as long as the answer waits.
-    func holdForUndo(_ draft: AnswerDraft, label: String) {
-        let questionID = draft.questionID
-        endUndo(questionID)
-        undoable.append(UndoableAnswer(draft: draft, label: label))
-        undoTimers[questionID] = Task {
-            do { try await Task.sleep(for: AnswerQueue.undoWindow) } catch { return }
-            endUndo(questionID)
+    /// Sends the answer at once (D-116). The question leaves the lists from this call on and comes
+    /// back with the reason if the server does not take it; the task gives the server's verdict.
+    @discardableResult
+    func send(_ answer: AnswerSubmission) -> Task<AnswerSender.Outcome, Never> {
+        refusedAnswer = nil
+        sending.insert(answer.questionID)
+        return Task {
+            await updateUnansweredCount()
+            let outcome = await AnswerSender.send(answer, session: session)
+            switch outcome {
+            case .decided(let decision):
+                // Kept now so the question does not come back while the sync is on its way.
+                await store.remember(decision)
+            case .refused(let refusal):
+                refusedAnswer = (answer, refusal)
+            }
+            sending.remove(answer.questionID)
+            await updateUnansweredCount()
+            try? await sync?.syncNow()
+            return outcome
         }
     }
 
-    private func endUndo(_ questionID: String) {
-        undoTimers.removeValue(forKey: questionID)?.cancel()
-        undoable.removeAll { $0.draft.questionID == questionID }
-    }
-
-    /// Takes back an answer still in its undo window; true when it had not been sent.
-    func undoAnswer(_ questionID: String) async -> Bool {
-        endUndo(questionID)
-        guard await answers?.undo(questionID) == true else { return false }
-        await updateUnansweredCount()
-        return true
-    }
-
-    /// Changed when a draft is saved or removed, so the inbox shows it.
-    var draftsChanged = 0
     /// Answers and requests handed to Claude Code sessions, for the signed-in user.
     private(set) var deliveries: Deliveries?
     /// The last answer the server refused, shown until the next decision or until dismissed.
-    var refusedAnswer: (draft: AnswerDraft, refusal: AnswerRefusal)?
+    var refusedAnswer: (answer: AnswerSubmission, refusal: AnswerRefusal)?
     /// Changes after each successful sync round and at sign-out, so open windows reread the store.
     private(set) var syncRevision = 0
     private(set) var lastSyncedAt: Date?
@@ -102,10 +86,6 @@ final class AccountModel {
     var onSignedIn: @MainActor () -> Void = {}
     /// Tells the user an answer is waiting for a Claude Code session that seems closed (spec 8.4).
     var notifyStranded: @MainActor ([Question]) -> Void = { _ in }
-    /// Tells the user Claude is sending an answer, which they can undo for ten seconds (spec 8.6).
-    var notifyClaudeAnswer: @MainActor (Question, String) -> Void = { _, _ in }
-    /// Tells the user an answer left from the last run is about to be sent, with Undo (D-108).
-    var notifyResumedAnswer: @MainActor (String, String) -> Void = { _, _ in }
     /// Posts a notification for each question that has just arrived.
     var notify: @MainActor ([Question]) -> Void = { _ in }
     /// Asks macOS to allow notifications, once there is a signed-in user to notify.
@@ -182,25 +162,6 @@ final class AccountModel {
             )
             stranded = StrandedAnswers(announced: DefaultsIDSet("strandedAnswers", server: serverURL, userID: me.userId))
             neglected = NeglectedQuestions(announced: DefaultsIDSet("neglectedQuestions", server: serverURL, userID: me.userId))
-        }
-        if claudeDrafts == nil {
-            claudeDrafts = ClaudeDrafts(store: KeychainWaitingAnswerStore.drafts(server: serverURL, userID: me.userId))
-        }
-        if answers == nil {
-            let queue = makeAnswerQueue(for: me.userId)
-            answers = queue
-            // Answers this user left waiting when the app last quit (spec 7.1): the user may not
-            // have seen their undo window, so each gets a new one and a notification (D-108).
-            let resumed = await queue.resume()
-            let known = resumed.isEmpty ? [] : await store.questions()
-            for draft in resumed {
-                let question = known.first { $0.id == draft.questionID }
-                let label = question.map { AnswerDraft.buttonLabel(card: $0.card, optionID: draft.optionID) }
-                    ?? String(localized: "Your answer")
-                holdForUndo(draft, label: label)
-                notifyResumedAnswer(draft.questionID, label)
-            }
-            if !resumed.isEmpty { await updateUnansweredCount() }
         }
     }
 
@@ -293,9 +254,8 @@ final class AccountModel {
     }
 
     /// What was synced belonged to that sign-in, so it is dropped before anyone signs in again,
-    /// possibly as someone else. Waiting answers stay saved for the same user, unless the account
-    /// itself is gone.
-    private func signedOut(accountDeleted: Bool = false) async {
+    /// possibly as someone else.
+    private func signedOut() async {
         await sync?.stop()
         sync = nil
         store = MemoryLocalStore()
@@ -303,19 +263,9 @@ final class AccountModel {
         meIsFromCache = false
         try? LocalCache.remove(file: cacheFile, keyItem: LocalCache.keyItem(for: cacheFile))
         assets = AssetLoader(client: session.client)
-        if accountDeleted {
-            await answers?.cancelAll()
-            try? claudeDrafts?.removeAll()
-        } else {
-            await answers?.stop()
-        }
-        answers = nil
-        claudeDrafts = nil
         deliveries = nil
         refusedAnswer = nil
-        undoTimers.values.forEach { $0.cancel() }
-        undoTimers = [:]
-        undoable = []
+        sending = []
         me = nil
         unansweredCount = 0
         arrivals = ArrivalTracker()
@@ -325,24 +275,6 @@ final class AccountModel {
         syncRevision += 1
         try? await session.signOut()
         askToOnboard(.signIn)
-    }
-
-    private func makeAnswerQueue(for userID: String) -> AnswerQueue {
-        AnswerQueue(session: session, store: KeychainWaitingAnswerStore(server: serverURL, userID: userID)) { [weak self] draft, outcome in
-            await self?.answered(draft, outcome)
-        }
-    }
-
-    private func answered(_ draft: AnswerDraft, _ outcome: AnswerQueue.Outcome) async {
-        switch outcome {
-        case .decided(let decision):
-            // The inbox leaves the question out from the moment it is answered; keeping the
-            // decision now stops it coming back while the sync is on its way.
-            await store.remember(decision)
-        case .refused(let refusal):
-            refusedAnswer = (draft, refusal)
-        }
-        try? await sync?.syncNow()
     }
 
     /// Opens the cache for `userID`, or as the last user left it; opening derives the key from the
@@ -416,13 +348,12 @@ final class AccountModel {
         notifyStranded(stranded.due(questions, me: me.userId, decidedAt: { decidedAt[$0] }, now: Date()))
     }
 
-    /// The menu bar count leaves out questions already answered here and waiting to be sent.
+    /// The menu bar count leaves out questions whose answer is on its way.
     func updateUnansweredCount(_ waiting: [Question]? = nil) async {
         guard let me else { return }
         let toYou: [Question]
         if let waiting { toYou = waiting } else { toYou = Inbox.toYou(await store.questions(), me: me.userId) }
-        let pending = await answers?.pendingIDs ?? []
-        unansweredCount = toYou.count { !pending.contains($0.id) }
+        unansweredCount = toYou.count { !sending.contains($0.id) }
     }
 
     /// Why the last change to the display name did not go through.
@@ -448,9 +379,8 @@ final class AccountModel {
         isDeletingAccount = true
         defer { isDeletingAccount = false }
         errorMessage = nil
-        // Nothing else may sign out halfway and keep this account's answers.
+        // Nothing may sync halfway through.
         await sync?.stop()
-        await answers?.stop()
         do {
             try await AccountDeletion.delete(client: session.client)
         } catch where KomadoSession.requiresSignIn(error) {
@@ -458,11 +388,11 @@ final class AccountModel {
             // data to go, so it does.
         } catch {
             errorMessage = String(localized: "The account could not be deleted. Try again.")
-            // Still signed in: start syncing again and send the saved answers.
-            (sync, answers) = (nil, nil)
+            // Still signed in: start syncing again.
+            sync = nil
             await refreshStep()
             return
         }
-        await signedOut(accountDeleted: true)
+        await signedOut()
     }
 }

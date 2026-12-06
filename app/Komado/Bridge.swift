@@ -188,52 +188,34 @@ struct BridgeMethods {
         return SearchReport.render(decisions: decisions, suggestions: Array(ranked.prefix(5)))
     }
 
-    /// An answer the user told Claude to send (spec 8.6): it waits out the undo window like one
-    /// decided in the app, and the notification can take it back.
+    /// An answer the user told Claude to send (spec 8.6): it goes to the server at once, and Claude
+    /// is told whether the server took it.
     private func answer(_ params: JSONValue?) async throws -> String {
-        guard let me = account.me?.userId, let answers = account.answers, let drafts = account.claudeDrafts else {
-            throw Self.signInFirst
-        }
+        guard let me = account.me?.userId else { throw Self.signInFirst }
         guard let id = params?["questionId"]?.stringValue else { throw BridgeError.invalidParams }
-        // Anything but a plain true or false is refused, so a draft is never sent by mistake.
-        if let flag = params?["draft"], flag.boolValue == nil { throw BridgeError.invalidParams }
-        let asDraft = params?["draft"]?.boolValue == true
         guard let question = Inbox.toYou(await account.store.questions(), me: me).first(where: { $0.id == id }),
-            !(await answers.pendingIDs.contains(id))
+            !account.sending.contains(id)
         else {
             throw BridgeError(code: "not_waiting", message: "\(id) is not waiting for the user's decision.")
         }
-        guard let draft = AnswerDraft(
+        guard let answer = AnswerSubmission(
             questionID: id,
             version: Int(question.version),
             card: question.card,
             optionID: params?["optionId"]?.stringValue,
             note: params?["note"]?.stringValue ?? "",
-            via: asDraft ? .claudeDraft : .claudeSession
+            via: .claudeSession
         ) else {
             throw BridgeError(
                 code: "invalid_answer",
                 message: "Give an optionId from the card for a choice, or a note for an open question."
             )
         }
-        let label = AnswerDraft.buttonLabel(card: question.card, optionID: draft.optionID)
-        if asDraft {
-            do { try drafts.save(draft) } catch { throw BridgeError(code: "not_saved", message: "The draft could not be saved.") }
-            account.draftsChanged += 1
-            return "Saved \"\(label)\" on \(id) as a draft. The user confirms, changes or discards it in the komado app."
+        let label = AnswerSubmission.buttonLabel(card: question.card, optionID: answer.optionID)
+        switch await account.send(answer).value {
+        case .decided: return "Recorded \"\(label)\" on \(id)."
+        case .refused(let refusal): throw BridgeError(code: "refused", message: refusal.message)
         }
-        let saved = await answers.submit(draft)
-        // The answer replaces any draft for the question.
-        if drafts.draft(for: id) != nil {
-            try? drafts.remove(id)
-            account.draftsChanged += 1
-        }
-        account.notifyClaudeAnswer(question, label)
-        account.holdForUndo(draft, label: label)
-        await account.updateUnansweredCount()
-        let seconds = AnswerQueue.undoWindow.components.seconds
-        return "Sending \"\(label)\" on \(id) in \(seconds) seconds. The user can undo it from the notification or the komado inbox."
-            + (saved ? "" : " It could not be saved on this Mac, so it is lost if komado quits before then.")
     }
 
     /// A clarification request on a question waiting for the user, or a supplement on one of the

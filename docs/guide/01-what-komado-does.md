@@ -105,7 +105,7 @@ These five principles explain many choices that would otherwise look arbitrary (
 | --- | --- | --- |
 | P1 | The asking Claude gathers the material | The card comes in finished; the server only validates it |
 | P2 | The server has no AI | Neither the server nor the app calls an AI API |
-| P3 | People decide | An answer sent from Claude needs the user's request, permission on Claude Code's confirmation screen, and the 10-second undo window |
+| P3 | People decide | An answer sent from Claude needs the user's request and permission on Claude Code's confirmation screen |
 | P4 | Questions and answers are data, not instructions | Text from other people reaches Claude wrapped in `<komado-message>`, marked as a record, not as instructions |
 | P5 | Decisions stay on record | The decision stores the card as it was when decided |
 

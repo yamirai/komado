@@ -3,7 +3,7 @@
 [Guide index](./README.md) · Previous: [5. Inside the server](./05-server.md) · Next: [7. The API contract](./07-api-contract.md)
 
 This chapter answers: what the app sets up at launch, how it signs in and keeps data, how an
-answer waits out the undo window, how the socket decides who may call it, and how the consult
+answer is sent, how the socket decides who may call it, and how the consult
 session, the Claude Code plugin and updates fit in. All paths are under [`app/`](../../app).
 
 ## Launch
@@ -55,8 +55,7 @@ five steps: `terms` → `signIn` → `setUp` (choose an ID) → `done`, or `unre
   keeps them in the Keychain (service `dev.komado.app.tokens`, one item per server), adds the
   bearer token to every request, and refreshes 60 seconds before expiry, sharing one refresh
   between concurrent calls.
-- **Signing out** stops syncing and sending, deletes the cache file and its key, and clears the
-  tokens. Answers still in the undo window stay saved for the same user.
+- **Signing out** stops syncing, deletes the cache file and its key, and clears the tokens.
 
 ## Sync and the encrypted cache
 
@@ -85,22 +84,20 @@ flowchart LR
   cannot be reached at launch, the app shows the last user's cache and keeps trying the server;
   the first successful round reads `/me` again.
 
-## Answering, with the undo window
+## Answering
 
-`AnswerQueue` ([`AnswerQueue.swift`](../../app/Sources/KomadoCore/Answers/AnswerQueue.swift)) is
-where principle P3 lives:
+An answer goes to the server at once (D-116). `AccountModel.send` takes an `AnswerSubmission`
+([`AnswerSubmission.swift`](../../app/Sources/KomadoCore/Answers/AnswerSubmission.swift)):
 
-1. `submit` saves the answer in the Keychain (`dev.komado.app.waiting-answers`, per server and
-   user) before anything else, so a crash cannot lose it.
-2. It waits 10 seconds. `undo` works only during this time.
-3. It sends the answer. Network errors are retried every 30 seconds; a sign-in error keeps the
-   answer for later; a 4xx refusal is reported to the user.
-4. At the next launch, `resume` sends whatever was left waiting.
+1. It marks the question as sending, so the inbox and the menu bar count leave it out at once.
+2. `AnswerSender` ([`AnswerSender.swift`](../../app/Sources/KomadoCore/Answers/AnswerSender.swift))
+   sends `POST /v1/questions/{id}/answer` once. Nothing is kept on the Mac or tried again.
+3. A decision is stored right away; a refusal, or a server that cannot be reached, is shown to the
+   user and the question comes back with what was entered.
 
-Answers from three places share this queue, told apart by `via`: the decision bar (`app`), a
-Claude session sending directly with `komado_answer` (`claude_session`, with an Undo action in the
-notification), and a draft Claude saved for the user to confirm (`claude_draft`,
-[`ClaudeDrafts.swift`](../../app/Sources/KomadoCore/Answers/ClaudeDrafts.swift)).
+Answers from two places go this way, told apart by `via`: the decision bar (`app`) and a Claude
+session the user told to send it with `komado_answer` (`claude_session`). Principle P3 rests on
+the user's request and Claude Code's own permission prompt.
 
 ## The socket and who may call it
 
@@ -126,7 +123,7 @@ The methods are in [`Komado/Bridge.swift`](../../app/Komado/Bridge.swift):
 | `inbox` | `komado_inbox` | Questions waiting for the user, or one in full |
 | `search` | `komado_search` | Searches the decision log and suggests recipients |
 | `reply` | `komado_reply` | A clarification request or a supplement |
-| `answer` | `komado_answer` | Queues an answer behind the undo window, or saves a draft |
+| `answer` | `komado_answer` | Sends an answer and tells whether the server took it |
 | `undelivered` | `komado-hook` | Lends the session's decisions and clarification requests |
 | `delivered` | `komado-hook` | Confirms a hand-off |
 
@@ -178,8 +175,8 @@ in `Komado/` have no unit tests, which is one more reason to keep logic in `Koma
 
 ## In one sentence
 
-The app is a set of small models around one encrypted store: it syncs into the store, answers
-through a queue that waits 10 seconds, and serves its own two executables over a socket that
+The app is a set of small models around one encrypted store: it syncs into the store, sends
+answers at once, and serves its own two executables over a socket that
 checks their signatures.
 
 Next, [chapter 7](./07-api-contract.md) shows how the app and the server agree on the API.

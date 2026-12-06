@@ -3,7 +3,7 @@ import KomadoCore
 import SwiftUI
 
 /// The bar under a card waiting for the user (spec 7.2): a note, then one button that decides,
-/// with ⌘↩. An answer can be undone for 10 seconds before it is sent.
+/// with ⌘↩. The answer is sent at once.
 struct DecisionBar: View {
     @Bindable var model: InboxModel
     let open: InboxModel.OpenCard
@@ -29,15 +29,6 @@ struct DecisionBar: View {
 
     private var decisionBody: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.isShowingDraft(for: open.questionID) {
-                HStack {
-                    Label("Claude drafted this answer.", systemImage: "pencil.and.outline")
-                    Spacer()
-                    Button("Edit") { model.editDraft() }
-                    Button("Discard") { model.discardDraft() }
-                }
-                .font(.callout)
-            }
             TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $model.note, axis: .vertical)
                 .lineLimit(1...4)
             HStack {
@@ -50,7 +41,7 @@ struct DecisionBar: View {
                 }
                 .keyboardShortcut(.return, modifiers: .command)
                 .buttonStyle(.borderedProminent)
-                .disabled(model.draft(for: open) == nil)
+                .disabled(model.answer(for: open) == nil)
             }
         }
         .padding(12)
@@ -58,9 +49,8 @@ struct DecisionBar: View {
     }
 }
 
-/// "Decided on …. Undo", shown while the last answer waits to be sent; or why the server refused
-/// the last answer (spec 4).
-struct UndoBanner: View {
+/// Why the server did not take the last answer (spec 4).
+struct RefusalBanner: View {
     let model: InboxModel
 
     var body: some View {
@@ -69,28 +59,13 @@ struct UndoBanner: View {
                 Image(systemName: "exclamationmark.triangle")
                 Text(refused.refusal.message)
                 Spacer()
-                if refused.refusal == .changed {
+                if refused.refusal == .changed || refused.refusal == .notSent {
                     Button("Open the question") { model.openRefused() }
                 }
                 Button("OK") { model.dismissRefusal() }
             }
             .padding(8)
             .background(.orange.opacity(0.2))
-        } else if let submitted = model.submitted {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text(submitted.label)
-                    Spacer()
-                    // No ⌘Z: it belongs to undoing typing in the note.
-                    Button("Undo") { Task { await model.undo() } }
-                }
-                if let warning = model.saveWarning {
-                    Text(warning).font(.caption)
-                }
-            }
-            .padding(8)
-            // A plain bar: an answer waiting to be sent is not a warning.
-            .background(.bar)
         }
     }
 }

@@ -65,7 +65,7 @@
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
 | Answer | What the answerer sends, such as the chosen option and a note. | `Answer` | - | - |
-| Answer route | Where an answer was sent from: `app`, `claude_session` or `claude_draft`. | `via` | - | - |
+| Answer route | Where an answer was sent from: `app`, or `claude_session` for Claude at the user's request. | `via` | - | - |
 | Attached link | A URL such as an Artifact, a GitHub page or a Figma file, which komado never fetches. | `links` | - | - |
 | Cancel | The asker withdrawing a question. | `cancel` | - | - |
 | Clarification request | A question the answerer sends back to the asker when the material is not enough to decide. | `reply` | - | - |
@@ -106,9 +106,6 @@
 |---|---|---|---|---|
 | Decision | The result the answerer chose, as recorded. | `decision` | - | - |
 | Decision log | The record of decisions, each stored with the question card as of the decision and never rewritten except as account deletion and the retention period require (D-089). | `decisions` | - | - |
-| Direct send | Sending an answer from the consult session's Claude after the user's permission. | `via: 'claude_session'` | - | - |
-| Draft | An answer made by the consult session's Claude and confirmed by the user in the app, kept only on that Mac. | `draft: true` / `via: 'claude_draft'` | - | - |
-| Undo window | The 10 seconds between deciding and sending to the server, during which the app lets the user cancel. | - | - | - |
 
 ## App screens
 

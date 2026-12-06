@@ -4,7 +4,7 @@ import KomadoAPI
 
 /// What the decision bar sends for one card (spec 7.2): a chosen option for `choice`, "done" for
 /// `task`, and a written answer for `open`. A note may go with any of them.
-public struct AnswerDraft: Codable, Equatable, Sendable {
+public struct AnswerSubmission: Equatable, Sendable {
     public let questionID: String
     /// The question's version when it was decided; the server refuses the answer if it changed.
     public let version: Int
@@ -40,21 +40,6 @@ public struct AnswerDraft: Codable, Equatable, Sendable {
         self.version = version
         self.note = note.isEmpty ? nil : note
         self.via = via
-    }
-
-    private enum CodingKeys: String, CodingKey {
-        case questionID, version, optionID, done, note, via
-    }
-
-    /// Answers saved before the route was recorded were all decided in the app.
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        questionID = try container.decode(String.self, forKey: .questionID)
-        version = try container.decode(Int.self, forKey: .version)
-        optionID = try container.decodeIfPresent(String.self, forKey: .optionID)
-        done = try container.decodeIfPresent(Bool.self, forKey: .done)
-        note = try container.decodeIfPresent(String.self, forKey: .note)
-        via = try container.decodeIfPresent(Components.Schemas.AnswerRoute.self, forKey: .via) ?? .app
     }
 
     var request: Components.Schemas.AnswerRequest {

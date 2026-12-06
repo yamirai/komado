@@ -2,7 +2,7 @@
 
 [ガイドの目次](./README.md) · 前へ：[5. サーバの中身](./05-server.md) · 次へ：[7. API の契約](./07-api-contract.md) · [English](../06-mac-app.md)
 
-この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答が取り消しの 10 秒を待つ仕組み、ソケットが呼び出し元を判定する方法、相談セッション・Claude Code プラグイン・更新の組み合わせを見る。パスはすべて [`app/`](../../../app) の下である。
+この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答の送り方、ソケットが呼び出し元を判定する方法、相談セッション・Claude Code プラグイン・更新の組み合わせを見る。パスはすべて [`app/`](../../../app) の下である。
 
 ## 起動
 
@@ -35,7 +35,7 @@
 - **どのプロバイダか。** komado.dev では、`komado-ops` が組み込んだ Google のクライアントを使う。それ以外のサーバには `/.well-known/komado` を問い合わせ、続けてプロバイダの `/.well-known/openid-configuration` を読む（[`ServerDiscovery.swift`](../../../app/Sources/KomadoCore/SignIn/ServerDiscovery.swift)）。
 - **どうやって。** `ASWebAuthenticationSession` で PKCE（S256）とランダムな `state` を付けた認可リクエストを送り、プロバイダの ID トークンを komado のトークンに交換する（[`OIDCAuthorization.swift`](../../../app/Sources/KomadoCore/SignIn/OIDCAuthorization.swift)）。
 - **トークン。** `KomadoSession`（[`KomadoSession.swift`](../../../app/Sources/KomadoCore/SignIn/KomadoSession.swift)）がキーチェーンに保存し（サービス名は `dev.komado.app.tokens`、サーバごとに 1 項目）、すべてのリクエストにベアラートークンを付ける。有効期限の 60 秒前に更新し、更新は 1 回にまとめ、同時に来た呼び出しで共有する。
-- **ログアウト**すると、同期と送信を止め、キャッシュのファイルとその鍵を消し、トークンを消す。取り消しの 10 秒の中にある回答は、同じ利用者のために残る。
+- **ログアウト**すると、同期を止め、キャッシュのファイルとその鍵を消し、トークンを消す。
 
 ## 同期と暗号化したキャッシュ
 
@@ -52,16 +52,15 @@ flowchart LR
 - `SQLCipherLocalStore`（[`KomadoCache/SQLCipherLocalStore.swift`](../../../app/Sources/KomadoCache/SQLCipherLocalStore.swift)）は、SQLCipher で丸ごと暗号化した 1 つの SQLite ファイルで、同梱した GRDB を通して開く（D-091）。32 バイトのランダムな鍵はキーチェーンにある（`dev.komado.app.cache-key`）。キャッシュは 1 つのサーバと 1 人の利用者のものとし、別の人のために開くときは先に空にする。鍵で開けないキャッシュは作り直す。サーバにすべてが残っているためである。
 - **オフラインでの起動。** キャッシュはログイン中の利用者と最後の同期時刻も持つ。起動時に `/me` へ届かないときは、最後の利用者のキャッシュを表示してサーバへの接続を試み続け、最初に成功したラウンドで `/me` を読み直す。
 
-## 回答と取り消しの 10 秒
+## 回答
 
-原則 P3 の実装は `AnswerQueue`（[`AnswerQueue.swift`](../../../app/Sources/KomadoCore/Answers/AnswerQueue.swift)）にある。
+回答はすぐにサーバへ送る（D-116）。`AccountModel.send` は `AnswerSubmission`（[`AnswerSubmission.swift`](../../../app/Sources/KomadoCore/Answers/AnswerSubmission.swift)）を受け取る。
 
-1. `submit` は何よりも先に回答をキーチェーンに保存する（`dev.komado.app.waiting-answers`、サーバと利用者ごと）。クラッシュしても失わないためである。
-2. 10 秒待つ。`undo` が効くのはこの間だけである。
-3. 回答を送る。ネットワークのエラーは 30 秒ごとに再試行する。ログインのエラーでは回答を残して後に回し、4xx の拒否は利用者に知らせる。
-4. 次の起動で、`resume` が待ちのまま残ったものを送る。
+1. 質問を送信中にする。あなた宛ての一覧とメニューバーの件数から、すぐに外れる。
+2. `AnswerSender`（[`AnswerSender.swift`](../../../app/Sources/KomadoCore/Answers/AnswerSender.swift)）が `POST /v1/questions/{id}/answer` を 1 回送る。Mac に残したり、再試行したりはしない。
+3. 決定はすぐに保存する。拒否されたときやサーバに届かなかったときは、利用者に知らせ、入力した内容ごと質問を戻す。
 
-3 か所からの回答がこのキューを共有し、`via` で区別する。決定バー（`app`）、`komado_answer` で直接送信する Claude のセッション（`claude_session`。通知に「取り消し」の操作が付く）、Claude が保存して本人が確定する下書き（`claude_draft`、[`ClaudeDrafts.swift`](../../../app/Sources/KomadoCore/Answers/ClaudeDrafts.swift)）である。
+2 か所からの回答がこの道を通り、`via` で区別する。決定バー（`app`）と、本人に頼まれて `komado_answer` で送る Claude のセッション（`claude_session`）である。原則 P3 は、本人の依頼と Claude Code 自身の許可の確認で守る。
 
 ## ソケットと呼び出せる相手
 
@@ -81,7 +80,7 @@ flowchart LR
 | `inbox` | `komado_inbox` | 本人の回答待ちの質問、または 1 件の全文 |
 | `search` | `komado_search` | 決定ログを検索し、宛先を提案する |
 | `reply` | `komado_reply` | 聞き返し、または補足 |
-| `answer` | `komado_answer` | 取り消しの 10 秒の後ろに回答を積む、または下書きを保存する |
+| `answer` | `komado_answer` | 回答を送り、サーバが受け付けたかを返す |
 | `undelivered` | `komado-hook` | セッションの決定と聞き返しを貸し出す |
 | `delivered` | `komado-hook` | 渡し終えたことを確認する |
 
@@ -112,6 +111,6 @@ SwiftPM のターゲットにはそれぞれ Swift Testing を使うテストの
 
 ## 一言でいうと
 
-アプリは、暗号化した 1 つのストアのまわりにある小さなモデルの集まりである。ストアに同期し、10 秒待つキューを通して回答し、署名を確かめるソケットで自分の 2 つの実行ファイルに応える。
+アプリは、暗号化した 1 つのストアのまわりにある小さなモデルの集まりである。ストアに同期し、回答をすぐに送り、署名を確かめるソケットで自分の 2 つの実行ファイルに応える。
 
 次の [7 章](./07-api-contract.md)で、アプリとサーバが API をどう合わせるかを見る。

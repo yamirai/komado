@@ -395,33 +395,12 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
       }
       var _valid0 = _errs15 === errors;
       valid3 = valid3 || _valid0;
-      const _errs17 = errors;
-      if (typeof data4 !== "string") {
-        const err13 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf/2/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      if (!valid3) {
+        const err13 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
         if (vErrors === null) {
           vErrors = [err13];
         } else {
           vErrors.push(err13);
-        }
-        errors++;
-      }
-      if ("claude_draft" !== data4) {
-        const err14 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf/2/const", keyword: "const", params: { allowedValue: "claude_draft" }, message: "must be equal to constant" };
-        if (vErrors === null) {
-          vErrors = [err14];
-        } else {
-          vErrors.push(err14);
-        }
-        errors++;
-      }
-      var _valid0 = _errs17 === errors;
-      valid3 = valid3 || _valid0;
-      if (!valid3) {
-        const err15 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-        if (vErrors === null) {
-          vErrors = [err15];
-        } else {
-          vErrors.push(err15);
         }
         errors++;
       } else {
@@ -436,11 +415,11 @@ function validate20(data, { instancePath = "", parentData, parentDataProperty, r
       }
     }
   } else {
-    const err16 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err14 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err16];
+      vErrors = [err14];
     } else {
-      vErrors.push(err16);
+      vErrors.push(err14);
     }
     errors++;
   }
@@ -612,33 +591,12 @@ function validate21(data, { instancePath = "", parentData, parentDataProperty, r
       }
       var _valid0 = _errs14 === errors;
       valid2 = valid2 || _valid0;
-      const _errs16 = errors;
-      if (typeof data4 !== "string") {
-        const err14 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf/2/type", keyword: "type", params: { type: "string" }, message: "must be string" };
+      if (!valid2) {
+        const err14 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
         if (vErrors === null) {
           vErrors = [err14];
         } else {
           vErrors.push(err14);
-        }
-        errors++;
-      }
-      if ("claude_draft" !== data4) {
-        const err15 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf/2/const", keyword: "const", params: { allowedValue: "claude_draft" }, message: "must be equal to constant" };
-        if (vErrors === null) {
-          vErrors = [err15];
-        } else {
-          vErrors.push(err15);
-        }
-        errors++;
-      }
-      var _valid0 = _errs16 === errors;
-      valid2 = valid2 || _valid0;
-      if (!valid2) {
-        const err16 = { instancePath: instancePath + "/via", schemaPath: "#/$defs/AnswerRoute/anyOf", keyword: "anyOf", params: {}, message: "must match a schema in anyOf" };
-        if (vErrors === null) {
-          vErrors = [err16];
-        } else {
-          vErrors.push(err16);
         }
         errors++;
       } else {
@@ -653,11 +611,11 @@ function validate21(data, { instancePath = "", parentData, parentDataProperty, r
       }
     }
   } else {
-    const err17 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
+    const err15 = { instancePath, schemaPath: "#/type", keyword: "type", params: { type: "object" }, message: "must be object" };
     if (vErrors === null) {
-      vErrors = [err17];
+      vErrors = [err15];
     } else {
-      vErrors.push(err17);
+      vErrors.push(err15);
     }
     errors++;
   }

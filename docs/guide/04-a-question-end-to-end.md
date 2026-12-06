@@ -25,7 +25,6 @@ sequenceDiagram
   B->>S: GET /v1/sync (every 30–60 s)
   S-->>B: question event
   Note over B: notification, main window, decision bar
-  Note over B: 10-second undo window
   B->>S: POST /v1/questions/{id}/answer
   A->>S: GET /v1/sync
   S-->>A: question (decided) and decision events
@@ -93,21 +92,19 @@ The trip has six stages. Each section below names the files to open.
     a notification with the card's title, the asker and the summary. A `blocking` question is
     time-sensitive. Nothing is posted on the first round.
 
-## Stage 4: @sato decides, with time to undo
+## Stage 4: @sato decides
 
 13. In the main window, the decision bar
     ([`DecisionBar.swift`](../../app/Komado/DecisionBar.swift)) offers the options, a note field,
     "Ask for clarification…" and the decide button (⌘↩). @sato picks B and writes
     "Keep the button label short."
-14. `InboxModel.decide` builds an `AnswerDraft` with the question's `version`, `optionId: "B"`,
-    the note and `via: app`, and hands it to `AnswerQueue`
-    ([`AnswerQueue.swift`](../../app/Sources/KomadoCore/Answers/AnswerQueue.swift)).
-15. `AnswerQueue.submit` first saves the draft in the Keychain, then waits for the **undo window**
-    of 10 seconds. Until then, Undo in the banner cancels it and nothing reaches the server. If the
-    app quits during the window, the answer is sent at the next launch (`resume`).
-16. After the window it sends `POST /v1/questions/{id}/answer`. Without the network it tries again
-    every 30 seconds; a refusal (4xx) is shown to @sato, for example when someone else already
-    decided.
+14. `InboxModel.decide` builds an `AnswerSubmission` with the question's `version`,
+    `optionId: "B"`, the note and `via: app`, and hands it to `AccountModel.send`. The question
+    leaves "For you" at once and the next one opens.
+15. `AnswerSender` ([`AnswerSender.swift`](../../app/Sources/KomadoCore/Answers/AnswerSender.swift))
+    sends `POST /v1/questions/{id}/answer` right away. Nothing waits on the Mac.
+16. When the server refuses the answer (4xx), for example when someone else already decided, or
+    cannot be reached, a bar tells @sato why, and the question comes back with what was entered.
 17. On the server, `answerQuestion` ([`answers.ts`](../../server/src/core/answers.ts)) checks that
     the answer fits the kind (`choice` needs an option), moves the question from `open` to
     `decided` only if the version still matches
@@ -182,7 +179,7 @@ delivery state for replies.
 ## In one sentence
 
 A question goes out through `komado-mcp`, the app and `POST /v1/questions`; it comes back by
-polling `/sync`, waiting out the undo window, and a hook that borrows the decision from the app,
+polling `/sync` and a hook that borrows the decision from the app,
 confirms it, and only then shows it to Claude.
 
 Next, [chapter 5](./05-server.md) opens the server.

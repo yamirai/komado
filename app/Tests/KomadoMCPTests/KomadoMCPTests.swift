@@ -202,14 +202,12 @@ private func connectedClient(
     let received = Shared<BridgeRequest?>(nil)
     let (client, server, app) = try await connectedClient { request in
         received.value = request
-        return BridgeResponse(id: request.id, result: .string("Sending in 10 seconds."))
+        return BridgeResponse(id: request.id, result: .string("Recorded."))
     }
     defer { app.stop() }
     let result = try await client.callTool(name: "komado_answer", arguments: ["questionId": .string("q1"), "optionId": .string("B")])
     #expect(result.isError == false)
     #expect(received.value?.method == "answer")
     #expect(received.value?.params == .object(["questionId": .string("q1"), "optionId": .string("B")]))
-    _ = try await client.callTool(name: "komado_answer", arguments: ["questionId": .string("q1"), "note": .string("Use B"), "draft": .bool(true)])
-    #expect(received.value?.params == .object(["questionId": .string("q1"), "note": .string("Use B"), "draft": .bool(true)]))
     await server.stop()
 }

@@ -24,7 +24,7 @@ struct InboxView: View {
                     center(open)
                 }
             }
-            .safeAreaInset(edge: .bottom, spacing: 0) { UndoBanner(model: model) }
+            .safeAreaInset(edge: .bottom, spacing: 0) { RefusalBanner(model: model) }
             .inspector(isPresented: Binding(get: { model.preview != nil && open != nil }, set: { if !$0 { model.preview = nil } })) {
                 if let open {
                     PreviewPane(open: open, preview: $model.preview, assets: model.assets, network: model.htmlNetwork)
@@ -52,7 +52,6 @@ struct InboxView: View {
         .navigationTitle(title)
         .task(id: model.listRevision) { await model.showStored() }
         .focusedSceneValue(\.inbox, model)
-        .onChange(of: model.draftsRevision) { model.refreshDrafts() }
         // The Sessions box's count while another box is shown; the box itself reads every 15 s.
         .task {
             while !Task.isCancelled {
@@ -165,7 +164,7 @@ struct InboxView: View {
             if model.shownToYou.isEmpty {
                 ContentUnavailableView("Nothing for you to decide", systemImage: "checkmark.circle")
             } else {
-                List(model.shownToYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: true, hasDraft: model.draftIDs.contains($0.id)) }
+                List(model.shownToYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: true) }
             }
         case .fromYou:
             if model.shownFromYou.isEmpty {
@@ -175,7 +174,7 @@ struct InboxView: View {
                     description: Text("When Claude Code needs a decision while you work, it asks from here.")
                 )
             } else {
-                List(model.shownFromYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: false, hasDraft: false) }
+                List(model.shownFromYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: false) }
             }
         case .decisions:
             List(model.shownDecisions, id: \.id, selection: $model.selection) { DecisionRow(decision: $0) }
@@ -274,7 +273,6 @@ struct InboxView: View {
 struct QuestionRow: View {
     let question: Question
     let showsAsker: Bool
-    let hasDraft: Bool
     var showsSummary = false
 
     var body: some View {
@@ -287,11 +285,6 @@ struct QuestionRow: View {
                 Text(question.card.title).lineLimit(1)
                 if question.card.kind == .task {
                     Text("Task request").font(.caption).foregroundStyle(.secondary)
-                }
-                if hasDraft {
-                    Spacer()
-                    // Where it came from, not a state: a Claude mark rather than a state badge.
-                    Label("Claude's draft", systemImage: "sparkles").font(.caption).foregroundStyle(.purple)
                 }
                 if !showsAsker {
                     Spacer()

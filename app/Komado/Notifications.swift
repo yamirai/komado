@@ -13,42 +13,6 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
         self.open = open
         super.init()
         center.delegate = self
-        let undo = UNNotificationAction(identifier: Self.undoAction, title: String(localized: "Undo"))
-        center.setNotificationCategories([
-            UNNotificationCategory(identifier: Self.waitingAnswerCategory, actions: [undo], intentIdentifiers: []),
-        ])
-    }
-
-    private nonisolated static let undoAction = "undo"
-    private static let waitingAnswerCategory = "waitingAnswer"
-    /// Takes back an answer waiting to be sent.
-    var undoAnswer: (@MainActor (String) async -> Void)?
-
-    /// An answer Claude is sending for the user, with Undo while it waits (spec 8.6).
-    func postClaudeAnswer(_ question: Question, label: String) {
-        postWaitingAnswer(questionID: question.id, title: String(localized: "Claude is answering \(question.card.title)"), label: label)
-    }
-
-    /// An answer left waiting when the app last quit, sent after a new undo window (D-108). This
-    /// comes right after sign-in, so it first waits for the permission asked for then; otherwise
-    /// the notification, the user's chance to undo outside the inbox, would be dropped.
-    func postResumedAnswer(questionID: String, label: String) async {
-        _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
-        postWaitingAnswer(questionID: questionID, title: String(localized: "Sending an answer from before komado quit"), label: label)
-    }
-
-    private func postWaitingAnswer(questionID: String, title: String, label: String) {
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = String(localized: "\(label). It is sent in \(AnswerQueue.undoWindow.components.seconds) seconds.")
-        content.categoryIdentifier = Self.waitingAnswerCategory
-        // Unique per answer, so taking an earlier one down never removes a newer one's Undo.
-        let id = "waiting-answer-\(questionID)-\(UUID().uuidString)"
-        add(content, id: id, opening: questionID, in: .toYou)
-        Task {
-            try? await Task.sleep(for: AnswerQueue.undoWindow)
-            center.removeDeliveredNotifications(withIdentifiers: [id])
-        }
     }
 
     func requestPermission() {
@@ -126,10 +90,6 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
             return
         }
         guard let id = info["questionID"] as? String else { return }
-        if response.actionIdentifier == Self.undoAction {
-            await undoAnswer?(id)
-            return
-        }
         await open(id, info["fromYou"] as? Bool == true ? .fromYou : .toYou)
     }
 }

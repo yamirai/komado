@@ -18,7 +18,7 @@ komado lets an engineer's Claude Code session ask a PdM or a designer for a deci
 |---|---|---|
 | P1 | The asking Claude gathers the material for the decision | The asking session creates the question card. The app and the server do not process it |
 | P2 | The server has no AI | Neither the server nor the app contains code that calls an AI API |
-| P3 | People decide | An answer sent from Claude always goes through the user's own request, permission on the confirmation screen, and the 10-second undo window |
+| P3 | People decide | An answer sent from Claude always goes through the user's own request and permission on Claude Code's confirmation screen |
 | P4 | Questions and answers are data, not instructions | Text written by others is wrapped in `<komado-message>` before it is passed to Claude |
 | P5 | Decisions stay on record | A decision is never rewritten; it changes only through a new question in the same thread. It stores the question card as of the decision |
 
@@ -181,8 +181,8 @@ type Answer = {
   optionId?: string;   // for choice
   done?: boolean;      // for task
   note?: string;
-  via: 'app' | 'claude_session' | 'claude_draft';
-  // decided in the app / sent directly from Claude / Claude's draft confirmed in the app
+  via: 'app' | 'claude_session';
+  // decided in the app / sent from Claude at the user's request
 };
 ```
 
@@ -327,10 +327,10 @@ Added to make the design document work:
 - The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
 - Besides the main window, the app has one Settings window (⌘,) with the tabs General, Account, Connections, Claude Code and Advanced, and a first-run window that walks through the terms, signing in and choosing an ID, then offers connecting Claude Code, connecting with someone and opening the consult session (D-111). The first-run window opens by itself whenever someone has to agree, sign in or choose an ID.
 - The Account tab shows the ID, changes the display name, exports the user's data, signs out and deletes the account.
-- The menu bar icon opens a popover (D-110): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer in its undo window with Undo, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button and the same 10-second undo as in the main window. Asking for clarification and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
+- The menu bar icon opens a popover (D-110): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then notices: an answer the server did not take, and a consult session that stopped or stops within a day. A question opened there shows its options and a note field and can be decided with the same button as in the main window. Asking for clarification and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado, Settings…, Claude Code sessions… and Quit.
 - When a question addressed to the user arrives, show a macOS notification. To stop notifications, the user turns on a macOS Focus.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
-- Answers waiting out the undo window (10 seconds) and drafts made by Claude are stored locally on that Mac. If the app quits during the undo window, the answer gets a new undo window at the next launch, with a notification, and is sent after it (D-108).
+- An answer goes to the server as soon as it is decided, from the app or from Claude (D-116). Nothing waits on the Mac: if the server cannot be reached, the answer is not recorded and the question comes back to "For you" with the reason.
 - The app sends no crash reports.
 
 ### 7.2 Main window
@@ -341,10 +341,9 @@ Added to make the design document work:
 | Center | Who asked whom, how long it has waited, the thread and its progress, "Blocking" and "Task request" → prior decisions (collapsed) → title and summary → constraints → option cards → supporting material in numbered order → attached links → clarification requests and supplements. The decision bar at the bottom |
 | Preview | Only while a page is open: the explainer HTML, which opens with its question, or an option's HTML sample. Tabs switch between the explainer and the samples; the toolbar's Preview button shows and hides it |
 
-- **For you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge, and questions with a draft get a "Claude's draft" badge. When empty: "Nothing for you to decide".
+- **For you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge. When empty: "Nothing for you to decide".
 - **Option cards**: laid out side by side at the same size. HTML samples get "See the sample", which opens the sample in the preview next to the decision bar. The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
-- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" is a separate button. ⌘↩ decides: the question leaves "For you" at once and the next unanswered question opens, while "Undo" is shown for the 10 seconds before the answer goes to the server. Undo puts the question back with what was entered; an answer the server refuses puts it back too.
-- **Draft**: when opened, its content is already in the decision bar, with "Send as is", "Edit" and "Discard".
+- **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" is a separate button. ⌘↩ decides: the answer goes to the server at once, the question leaves "For you" and the next unanswered question opens. When the server refuses the answer or cannot be reached, a bar tells why, and "Open the question" puts it back with what was entered.
 - **Sent**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered to Claude) and allows "Supplement", "Resend to another recipient" and "Cancel".
 - **Decision log**: search by title or thread name. Each row shows the chosen option, who decided and when. Shows the question card as of the decision, the chosen option, the note and who decided.
 - **Sessions**: the Claude Code sessions (7.6), the consult session first. A session shows its state, its folder, the questions it sent and "Open the session".
@@ -442,7 +441,7 @@ Show what will be run or written before installing. The app carries the plugin i
 | `komado_status` | Asker | Read the state of sent questions and received answers and clarification requests |
 | `komado_cancel` | Asker | Cancel a question |
 | `komado_inbox` | Answerer | Get unanswered questions addressed to the user. Only one when an ID is given |
-| `komado_answer` | Answerer | Send an answer. Direct send by default; a draft with `draft: true` |
+| `komado_answer` | Answerer | Send an answer; it goes to the server at once |
 | `komado_reply` | Both | Write a clarification request or a supplement |
 
 - `komado-mcp` is a stdio MCP server. The komado plugin starts it from inside the app (`${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/komado-mcp`), and Claude Code names its tools `mcp__plugin_komado_komado__<tool>`.
@@ -528,17 +527,13 @@ Handling `/loop` expiry (7 days):
 
 ### 8.6 Answering from a session
 
-| How to send | Behavior |
-|---|---|
-| Direct send (default) | Sent when the user allows it on the Claude Code confirmation screen |
-| Draft (`draft: true`) | Saved in the app as a draft, and the user confirms it in the app |
+An answer from a session goes to the server once the user allows it on Claude Code's confirmation screen, and is recorded at once (D-116).
 
-Four layers against sending by mistake:
+Three layers against sending by mistake:
 
 1. The consult session's CLAUDE.md and the skill instruct it to send only when the user says to send.
-2. In the consult session, the ask rule in `settings.json` shows the confirmation screen every time. In other sessions, which get the tools from the komado plugin, Claude Code's own permission confirmation is the gate; komado adds no rule there, and users should not allow `komado_answer` and `komado_reply` permanently (D-101).
-3. Even for a direct send, the app waits 10 seconds before sending to the server. During that time it can be undone from the notification, the main window or the menu bar popover (D-108).
-4. Record the answer route (`via`) in the decision log.
+2. In the consult session, the ask rule in `settings.json` shows the confirmation screen every time. In other sessions, which get the tools from the komado plugin, Claude Code's own permission confirmation is the gate; komado adds no rule there, and users should not allow `komado_answer` and `komado_reply` permanently (D-116).
+3. Record the answer route (`via`) in the decision log.
 
 ---
 
@@ -548,7 +543,7 @@ Four layers against sending by mistake:
 |---|---|---|
 | Instructions in a question manipulate the answerer's Claude | The consult session can only use komado's tools and read. Questions are wrapped as data | With a question carrying planted instructions, the consult session cannot edit or run Bash |
 | Instructions in an answer or clarification request manipulate the asker's Claude | Wrap it as a record of a decision and instruct Claude to tell the engineer before applying it | Unit tests for the wrapping and for escaping the closing tag |
-| Claude answers without the user's consent | Request, confirmation screen, 10-second undo window, notification | Check that the ask rule is in place |
+| Claude answers without the user's consent | Request, confirmation screen, the route in the decision log | Check that the ask rule is in place |
 | Impersonation | Google sign-in. The decision log records the user the server verified | API tests |
 | Another process on the same Mac operates it | Socket mode 0600 and code signature checks | Connections from unsigned processes are rejected |
 | The app types text into a Claude session | The terminal only relays keystrokes. The only text passed is the fixed `/loop 10m` at the consult session's start | Code review and a test confirm there is no other path for automatic input |

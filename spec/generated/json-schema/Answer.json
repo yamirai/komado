@@ -42,12 +42,7 @@
                 {
                     "type": "string",
                     "const": "claude_session",
-                    "description": "Sent directly from Claude"
-                },
-                {
-                    "type": "string",
-                    "const": "claude_draft",
-                    "description": "Claude's draft confirmed in the app"
+                    "description": "Sent from Claude at the user's request"
                 }
             ],
             "description": "Where an answer was sent from."

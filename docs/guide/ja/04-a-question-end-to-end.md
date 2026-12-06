@@ -23,7 +23,6 @@ sequenceDiagram
   B->>S: GET /v1/sync（30〜60 秒ごと）
   S-->>B: question イベント
   Note over B: 通知、メインウインドウ、決定バー
-  Note over B: 取り消し（10 秒）
   B->>S: POST /v1/questions/{id}/answer
   A->>S: GET /v1/sync
   S-->>A: question（decided）と decision のイベント
@@ -58,12 +57,12 @@ sequenceDiagram
 11. イベントは暗号化したキャッシュに書き込む（[`SQLCipherLocalStore.swift`](../../../app/Sources/KomadoCache/SQLCipherLocalStore.swift)）。
 12. 取得のあと、`AccountModel` が @sato 宛ての新しい質問を数え（[`Inbox.swift`](../../../app/Sources/KomadoCore/Inbox/Inbox.swift)、`ArrivalTracker`）、質問カードのタイトル、質問者、要約を付けて通知を出す。`blocking` の質問は時間に敏感な通知になる。最初の取得のときは通知を出さない。
 
-## 段階 4：@sato が決める。取り消しの猶予つき
+## 段階 4：@sato が決める
 
 13. メインウインドウでは、決定バー（[`DecisionBar.swift`](../../../app/Komado/DecisionBar.swift)）に、選択肢、メモ欄、「聞き返す…」、決めるボタン（⌘↩）が並ぶ。@sato は B を選び、「ボタンのラベルは短くする。」と書く。
-14. `InboxModel.decide` は、質問の `version`、`optionId: "B"`、メモ、`via: app` を持つ `AnswerDraft` を作り、`AnswerQueue`（[`AnswerQueue.swift`](../../../app/Sources/KomadoCore/Answers/AnswerQueue.swift)）に渡す。
-15. `AnswerQueue.submit` はまず下書きをキーチェーンに保存し、次に 10 秒の**取り消しの猶予**を待つ。この間はバナーの「取り消し」で中止でき、サーバには何も届かない。この間にアプリを終了したときは、次の起動で回答を送る（`resume`）。
-16. 猶予が終わると `POST /v1/questions/{id}/answer` を送る。ネットワークがなければ 30 秒ごとに再試行する。拒否（4xx）は @sato に表示する。たとえば、すでに別の人が決めた場合である。
+14. `InboxModel.decide` は、質問の `version`、`optionId: "B"`、メモ、`via: app` を持つ `AnswerSubmission` を作り、`AccountModel.send` に渡す。質問はすぐに「あなた宛て」から外れ、次の質問が開く。
+15. `AnswerSender`（[`AnswerSender.swift`](../../../app/Sources/KomadoCore/Answers/AnswerSender.swift)）が、すぐに `POST /v1/questions/{id}/answer` を送る。Mac の中では待たせない。
+16. サーバが回答を拒んだとき（4xx。たとえば、すでに別の人が決めた場合）や、サーバに届かなかったときは、帯で @sato に理由を示し、入力した内容ごと質問を戻す。
 17. サーバでは、`answerQuestion`（[`answers.ts`](../../../server/src/core/answers.ts)）が、回答が質問の種類に合っていることを確かめる（`choice` には選択肢が要る）。version がまだ一致している場合に限り、質問を `open` から `decided` に移す（[`transitions.ts`](../../../server/src/core/transitions.ts)）。そして、そのときの質問カードと一緒に決定を保存し、両方の当事者に `question` と `decision` のイベントを書く。
 
 ## 段階 5：決定が @tanaka の Mac に届く
@@ -108,6 +107,6 @@ komado スキルは Claude に、このテキストを他の人の決定の記�
 
 ## 一文でまとめると
 
-質問は `komado-mcp`、アプリ、`POST /v1/questions` を通って出ていく。戻りは `/sync` の定期取得と取り消しの猶予の待ちを経て、最後は hook である。hook はアプリから決定を借り、確認してから初めて Claude に見せる。
+質問は `komado-mcp`、アプリ、`POST /v1/questions` を通って出ていく。戻りは `/sync` の定期取得を経て、最後は hook である。hook はアプリから決定を借り、確認してから初めて Claude に見せる。
 
 次の[5 章](./05-server.md)ではサーバを開く。

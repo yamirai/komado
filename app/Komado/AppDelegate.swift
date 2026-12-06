@@ -48,13 +48,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         consultSession.notify = { notifications.postConsultSession($0) }
         let settings = settings
         notifications.openConsultSession = { settings.open(.claudeCode) }
-        account.notifyClaudeAnswer = { notifications.postClaudeAnswer($0, label: $1) }
-        account.notifyResumedAnswer = { id, label in Task { await notifications.postResumedAnswer(questionID: id, label: label) } }
-        let account = account
-        notifications.undoAnswer = { id in
-            guard await account.undoAnswer(id) else { return }
-            inbox.reveal(id, in: .toYou)
-        }
         let integration = integration
         account.onSignedIn = { integration.offerOnce() }
         account.requestNotificationPermission = { notifications.requestPermission() }

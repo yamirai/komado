@@ -91,26 +91,6 @@
         }
       }
     },
-    "%@. It is sent in %lld seconds.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@。%2$lld 秒後に送ります。"
-          }
-        }
-      }
-    },
-    "%@. It is sent in a few seconds.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@。数秒後に送ります。"
-          }
-        }
-      }
-    },
     "%lld": {
       "localizations": {
         "ja": {
@@ -641,36 +621,6 @@
         }
       }
     },
-    "Claude drafted this answer.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude が下書きした回答です。"
-          }
-        }
-      }
-    },
-    "Claude is answering %@": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude が「%@」に回答します"
-          }
-        }
-      }
-    },
-    "Claude's draft": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Claude の下書き"
-          }
-        }
-      }
-    },
     "Close": {
       "localizations": {
         "ja": {
@@ -941,16 +891,6 @@
         }
       }
     },
-    "Discard": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "破棄"
-          }
-        }
-      }
-    },
     "Display name": {
       "localizations": {
         "ja": {
@@ -977,16 +917,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "完了"
-          }
-        }
-      }
-    },
-    "Edit": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "修正"
           }
         }
       }
@@ -1911,16 +1841,6 @@
         }
       }
     },
-    "Send as is": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この内容で送信"
-          }
-        }
-      }
-    },
     "Send supplement": {
       "localizations": {
         "ja": {
@@ -1937,16 +1857,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "相手にこのリンクを送ってください。"
-          }
-        }
-      }
-    },
-    "Sending an answer from before komado quit": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "komado の終了前に出した回答を送ります"
           }
         }
       }
@@ -2581,16 +2491,6 @@
         }
       }
     },
-    "This answer could not be saved on this Mac. Keep komado open until it is sent.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この回答をこの Mac に保存できませんでした。送信が終わるまで komado を開いたままにしてください。"
-          }
-        }
-      }
-    },
     "This build has no Google sign-in configured.": {
       "localizations": {
         "ja": {
@@ -2801,16 +2701,6 @@
         }
       }
     },
-    "Undo": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取り消す"
-          }
-        }
-      }
-    },
     "Unknown": {
       "localizations": {
         "ja": {
@@ -2997,6 +2887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "回答"
+          }
+        }
+      }
+    },
+    "Your answer could not be sent. Check the connection and decide again.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回答を送れませんでした。接続を確かめて、もう一度決めてください。"
           }
         }
       }
