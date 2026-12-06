@@ -112,6 +112,47 @@ export function connectionsContract(openDb: OpenDb): void {
     h.setNow(start);
   });
 
+  it("names the inviter of an invite without using it (D-125)", async () => {
+    h.setNow(start);
+    const inviter = await member(h, "inviter_p");
+    const reader = await member(h, "reader_p");
+    const invite = await json<Invite>(
+      await h.call("POST", "/v1/invites", { token: inviter.token }),
+    );
+    const peek = (token: string, inviteToken: string) =>
+      h.call("GET", `/v1/invites/${encodeURIComponent(inviteToken)}`, { token });
+
+    const named = await peek(reader.token, invite.token);
+    expect(named.status).toBe(200);
+    expect(await named.json()).toEqual({
+      inviter: { userId: inviter.userId, handle: "@inviter_p", displayName: "inviter_p" },
+    });
+    // Looking does not use the invite.
+    expect(
+      (
+        await h.call("POST", "/v1/connections", {
+          token: reader.token,
+          body: { inviteToken: invite.token },
+        })
+      ).status,
+    ).toBe(201);
+
+    const refusals = [
+      await peek(reader.token, invite.token), // used
+      await peek(reader.token, "no-such-invite"),
+      await peek(reader.token, "x".repeat(257)),
+    ];
+    const own = await json<Invite>(await h.call("POST", "/v1/invites", { token: inviter.token }));
+    refusals.push(await peek(inviter.token, own.token));
+    h.setNow(new Date(start.getTime() + 7 * 24 * 3600 * 1000 + 1));
+    refusals.push(await peek(await h.signIn("reader_p"), own.token)); // expired
+    h.setNow(start);
+    for (const refused of refusals) {
+      expect(refused.status).toBe(404);
+      expect(await refused.json()).toMatchObject({ code: "invite_not_found" });
+    }
+  });
+
   it("lists the user's connections, oldest first", async () => {
     const me = await member(h, "lister_l");
     const first = await member(h, "first_l");

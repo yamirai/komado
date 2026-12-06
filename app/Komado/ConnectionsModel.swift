@@ -13,6 +13,15 @@ final class ConnectionsModel {
     private(set) var favoriteIDs: Set<String> = []
     /// An invite read from a pasted or opened link, waiting for the user to confirm it.
     private(set) var pendingInvite: InviteLink?
+    /// Who made the pending invite, looked up before the user decides (D-125).
+    private(set) var pendingInviter: Inviter?
+
+    enum Inviter: Equatable {
+        case loading
+        case found(Components.Schemas.UserSummary)
+        /// The invite cannot be used, and why.
+        case unavailable(String)
+    }
     var message: String?
     /// What an action did, when nothing else on screen shows it.
     private(set) var notice: String?
@@ -67,16 +76,35 @@ final class ConnectionsModel {
             return
         }
         pendingInvite = link
+        pendingInviter = .loading
+        Task { await lookUpInviter(of: link) }
+    }
+
+    private func lookUpInviter(of link: InviteLink) async {
+        let inviter: Inviter
+        do {
+            inviter = .found(try await service.inviter(of: link))
+        } catch ConnectionsService.Failure.inviteNotFound {
+            inviter = .unavailable(String(localized: "This invite cannot be used: it was used, expired or turned off."))
+        } catch let failure as ConnectionsService.Failure {
+            inviter = .unavailable(Self.describe(failure))
+        } catch {
+            inviter = .unavailable(String(localized: "The server could not be reached. Try again."))
+        }
+        // Another invite may have been read, or this one dismissed, meanwhile.
+        guard pendingInvite == link else { return }
+        pendingInviter = inviter
     }
 
     func confirmPendingInvite() async {
-        guard let link = pendingInvite else { return }
-        pendingInvite = nil
+        guard let link = pendingInvite, case .found = pendingInviter else { return }
+        dismissPendingInvite()
         await run { _ = try await self.service.connect(with: link) }
     }
 
     func dismissPendingInvite() {
         pendingInvite = nil
+        pendingInviter = nil
     }
 
     func remove(_ connection: Connection) async {

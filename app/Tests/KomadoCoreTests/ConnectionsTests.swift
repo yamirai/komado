@@ -40,6 +40,16 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
     #expect(body.contains("inv_abc"))
 }
 
+@Test func namesTheInviterWithoutUsingTheInvite() async throws {
+    let (connections, transport) = service(
+        status: 200, json: #"{"inviter":{"userId":"usr_b","handle":"@b_user","displayName":"B"}}"#)
+    let link = try #require(InviteLink("komado://invite?token=inv_abc&server=https%3A%2F%2Fkomado.example.com"))
+    let inviter = try await connections.inviter(of: link)
+    #expect(inviter.handle == "@b_user")
+    #expect(transport.sent.map(\.operationID) == ["V1_getInvite"])
+    #expect(transport.sent.first?.request.method == .get)
+}
+
 @Test func revokesTheUsersInvites() async throws {
     let (connections, transport) = service(status: 204, json: "")
     try await connections.revokeInvites()
@@ -51,6 +61,7 @@ private func service(status: Int, json: String) -> (ConnectionsService, MockTran
     let link = try #require(InviteLink("komado://invite?token=inv_x&server=https%3A%2F%2Fkomado.example.com"))
     let cases: [(Int, String, ConnectionsService.Failure, @Sendable (ConnectionsService) async throws -> Void)] = [
         (404, "invite_not_found", .inviteNotFound, { _ = try await $0.connect(with: link) }),
+        (404, "invite_not_found", .inviteNotFound, { _ = try await $0.inviter(of: link) }),
         (409, "handle_required", .needsID, { _ = try await $0.createInvite() }),
         (409, "handle_required", .needsID, { try await $0.revokeInvites() }),
         (409, "handle_required", .needsID, { _ = try await $0.connect(with: link) }),

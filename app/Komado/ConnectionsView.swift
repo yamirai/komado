@@ -19,14 +19,24 @@ struct ConnectionsSettings: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if model.pendingInvite != nil {
+            if let inviter = model.pendingInviter {
                 HStack {
                     Image(systemName: "person.crop.circle.badge.plus")
-                    Text("Connect with the person who made this invite?")
+                    switch inviter {
+                    case .loading:
+                        ProgressView().controlSize(.small)
+                        Text("Checking the invite…")
+                    case .found(let user):
+                        Text("Connect with \(user.displayName) (\(user.handle))?")
+                    case .unavailable(let reason):
+                        Text(reason).foregroundStyle(Color.textError)
+                    }
                     Spacer()
                     Button("Cancel") { model.dismissPendingInvite() }
-                    Button("Connect") { Task { await model.confirmPendingInvite() } }
-                        .keyboardShortcut(.defaultAction)
+                    if case .found = inviter {
+                        Button("Connect") { Task { await model.confirmPendingInvite() } }
+                            .keyboardShortcut(.defaultAction)
+                    }
                 }
                 .padding(10)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Color.bgTertiary))

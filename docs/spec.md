@@ -232,7 +232,7 @@ Note: keep the label "Save"
 
 ### 6.3 Accounts and connections
 
-- Users connect only by invite link (D-113). One of them issues an invite token with an expiry and sends the link; the two connect as soon as the other side reads it. An invite can be used once.
+- Users connect only by invite link (D-113). One of them issues an invite token with an expiry and sends the link. When the other side reads it, the app asks the server who made the invite, without using it, and shows that person; the two connect once the reader confirms (D-125). The link carries only the token, not the name. An invite can be used once.
 - A connection either exists or not. Either side can remove it, and the two can connect again only with a new invite.
 - The server rejects questions, answers and clarification requests to users who are not connected.
 - A question has two parties, its asker and its recipient, and cannot be passed on to anyone else. To ask someone else, the asker sends it again to a new recipient (D-114). Once the two are no longer connected, neither can answer, ask for clarification or supplement it.
@@ -268,6 +268,7 @@ Added to make the design document work:
 | `POST` | `/auth/revoke` | End a sign-in by its refresh token, so its tokens stop working (D-106) | Signing out |
 | `GET` / `PATCH` / `DELETE` | `/me` | Get own profile, set the ID and display name the first time, delete the account | Setting the ID, deleting the account |
 | `GET` | `/connections` | List the user's connections, oldest first | Connection list |
+| `GET` | `/invites/{token}` | Return who made an unused, unexpired invite without using it; one's own gives 404 (D-125) | "Asks before connecting" |
 | `POST` | `/questions/{id}/delivered` | Record that the decision was passed to the asking session | "Record handed-off on the server too" |
 | `GET` | `/assets/{id}` | Return a signed URL to parties only | "Who can read" |
 | `PUT` / `GET` | `/assets/{id}/content` | Upload or download the content through a signed URL, authorized by the URL's signature rather than an access token | Signed URLs |
@@ -354,7 +355,7 @@ Added to make the design document work:
 In the Connections tab of the Settings window:
 
 - The list of connections can be searched. Each person can be made a favorite, and removed from the context menu or the − button after a confirmation.
-- The + menu adds someone, each way in a small sheet of its own: create an invite link (the link to copy and send), or read an invite (a pasted link). Opening a `komado://invite` link also reads it. Either way, the app asks before connecting.
+- The + menu adds someone, each way in a small sheet of its own: create an invite link (the link to copy and send), or read an invite (a pasted link). Opening a `komado://invite` link also reads it. Either way, the app names the person who made it ("Connect with Bob (@bob)?") and connects only after the user confirms; for an invite that cannot be used it says why and offers no Connect button.
 - "Turn off all your invites" revokes every unused invite (D-107).
 - The app computes recipient suggestions locally (8.2).
 

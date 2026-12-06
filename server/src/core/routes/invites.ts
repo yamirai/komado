@@ -2,8 +2,10 @@
 import { Hono } from "hono";
 import { hashToken, newToken } from "../auth/tokens";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
+import { findUsableInvite, inviteNotFound } from "../invites";
 import { checkHourlyRate } from "../limits";
 import { isoAfter } from "../time";
+import { loadSummaries } from "../users";
 
 const INVITE_SECONDS = 7 * 24 * 60 * 60;
 
@@ -34,5 +36,15 @@ export function inviteRoutes(deps: AppDeps) {
       link.searchParams.set("token", token);
       link.searchParams.set("server", deps.publicOrigin ?? new URL(c.req.url).origin);
       return c.json({ token, url: link.toString(), expiresAt }, 201);
+    })
+    .get("/:token", async (c) => {
+      // Names the inviter before the reader connects, without using the invite (D-125). The
+      // token has the same length limit as in a request body (D-099).
+      const token = c.req.param("token");
+      if (token.length > 256) throw inviteNotFound();
+      const invite = await findUsableInvite(db, token, c.var.user.id, clock().toISOString());
+      const inviter = (await loadSummaries(db, [invite.user_id])).get(invite.user_id);
+      if (!inviter) throw inviteNotFound();
+      return c.json({ inviter });
     });
 }

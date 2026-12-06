@@ -31,7 +31,7 @@ other than the Mac app (spec 1).
 | **Party** | Anyone who can read the question: the asker and the recipient. To ask someone else, the asker sends the question again | `asker_id`, `recipient_id` |
 
 Two users can send each other questions only once they are **connected**: one sends an invite
-link and the other opens it. A user's **ID** looks like
+link and the other opens it, sees who made it and confirms. A user's **ID** looks like
 `@sato`; it is chosen once at first sign-in and cannot be changed.
 
 ## The question card

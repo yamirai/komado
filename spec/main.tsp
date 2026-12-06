@@ -503,6 +503,17 @@ namespace V1 {
   @delete
   op revokeInvites(): NoContentResponse | ProblemResponse;
 
+  /**
+   * Who made an unused, unexpired invite, so the reader can see it before connecting; does not
+   * use the invite. Unknown, used or expired invites and one's own give 404 `invite_not_found`
+   * (D-125).
+   */
+  @route("/invites/{token}")
+  @get
+  op getInvite(@path @maxLength(256) token: string): {
+    inviter: UserSummary;
+  } | ProblemResponse;
+
   @route("/connections")
   interface Connections {
     /**

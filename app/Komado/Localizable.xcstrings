@@ -341,6 +341,16 @@
         }
       }
     },
+    "Checking the invite…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "招待を確かめています…"
+          }
+        }
+      }
+    },
     "Choose an option": {
       "localizations": {
         "ja": {
@@ -501,22 +511,22 @@
         }
       }
     },
+    "Connect with %@ (%@)?": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@（%2$@）とつながりますか？"
+          }
+        }
+      }
+    },
     "Connect with someone": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
             "value": "相手とつながる"
-          }
-        }
-      }
-    },
-    "Connect with the person who made this invite?": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この招待を作った人とつながりますか？"
           }
         }
       }
@@ -2107,6 +2117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "変更できませんでした。システム設定 > 一般 > ログイン項目 で変更してください。"
+          }
+        }
+      }
+    },
+    "This invite cannot be used: it was used, expired or turned off.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この招待は使えません。使用済みか、期限切れか、無効にされています。"
           }
         }
       }
