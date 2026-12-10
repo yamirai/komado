@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 import SwiftUI
 
-/// The design system's color tokens in the asset catalog, named as in the design document. Each has
-/// a light and a dark value; the accent color (blue-600) is the catalog's AccentColor.
+/// The design system's color tokens, kept as color sets in the asset catalog under the token names.
+/// Each has a light and a dark value; the accent color (blue-600) is the catalog's AccentColor.
 extension Color {
     static let textBrand = Color("text-brand")
     static let textError = Color("text-error")
