@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: Apache-2.0
+# Weekly update pull requests (D-126). GitHub Actions are updated with `gh actions-lock`, which
+# writes .github/workflows/actions.lock (D-103), and the app's Swift packages in Xcode, since a
+# SwiftPM update in app/ drops the Xcode project's packages from app/Package.resolved.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directory: /server
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker-compose
+    directory: /server
+    schedule:
+      interval: weekly
