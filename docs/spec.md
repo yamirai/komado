@@ -1,10 +1,9 @@
 # komado development spec
 
 - Version: 2026-11-21
-- Based on: "komado design document (handing over decisions)" and "komado.dev Terms of Use and Privacy Policy (draft)"
 - Related: [glossary.md](./glossary.md) (glossary), [spec.ja.md](./spec.ja.md) (Japanese version)
 
-This document rearranges what the design document decided for implementers. Details it fills in beyond the design document are listed in "11. Points filled in beyond the design document".
+This document is the implementation spec of komado. Details it settles that the other sections rely on are listed in "11. Settled details".
 
 ---
 
@@ -45,7 +44,7 @@ komado lets an engineer's Claude Code session ask a PdM or a designer for a deci
 
 | Repository | Visibility | Contents |
 |---|---|---|
-| `komado` | Private until published as OSS (Apache License 2.0) | App, server, spec |
+| `komado` | Open source (Apache License 2.0, D-095) | App, server, spec |
 | `komado-ops` | Private | komado.dev deployment, signing and publishing official builds, runbooks, secrets |
 
 ```text
@@ -71,7 +70,7 @@ komado/
 
 - Write the API in TypeSpec in `spec/`, and commit the emitted OpenAPI 3.1 and JSON Schema. CI fails when the emitted files do not match the TypeSpec.
 - Generate the Swift (swift-openapi-generator) and TypeScript (openapi-typescript) types from the OpenAPI in `spec/`. CI fails on any mismatch between the app and the server.
-- Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. `komado-ops` builds from these tags. Until `komado` is published, no npm package or public container image of the server is released.
+- Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. `komado-ops` builds from these tags; no workflow in this repository publishes an npm package or a container image of the server (D-096).
 - CI runs only for the directories that changed.
 - Do not put komado code in `komado-ops`. It only takes the server at a fixed tag and calls the Workers entry point.
 - The Developer ID and Sparkle keys live only in `komado-ops`.
@@ -242,7 +241,7 @@ Note: keep the label "Save"
 
 ### 6.4 API
 
-In the design document:
+The core endpoints:
 
 | Method | Path | Description |
 |---|---|---|
@@ -260,7 +259,7 @@ In the design document:
 | `DELETE` | `/connections/{id}` | Remove a connection |
 | `GET` | `/.well-known/komado` | API version and sign-in settings (OIDC issuer, client ID) |
 
-Added to make the design document work:
+Added to make them work:
 
 | Method | Path | Description | Basis |
 |---|---|---|---|
@@ -518,7 +517,7 @@ Vulnerabilities are received through GitHub private vulnerability reporting, fix
 
 ---
 
-## 10. Stages and open items
+## 10. Stages
 
 ### Stages
 
@@ -530,11 +529,6 @@ Vulnerabilities are received through GitHub private vulnerability reporting, fix
 | v0.4 Adoption by organizations | Publishing the container and Docker Compose, `/.well-known/komado`, guidance for ZDR organizations |
 | v1.0 | Freezing the API, exporting data |
 
-### Open items
-
-- Whether komado.dev can be treated as exempt from the telecommunications business notification (confirm with the Regional Bureau of Telecommunications)
-- The [provision period] and [effective date] of the terms of use, and review by a lawyer
-
 ### Future considerations
 
 - Push notifications (APNs; available to Developer ID apps too)
@@ -545,9 +539,9 @@ Vulnerabilities are received through GitHub private vulnerability reporting, fix
 
 ---
 
-## 11. Points filled in beyond the design document
+## 11. Settled details
 
-These are points not in the design document that this spec fills in and settles.
+These are details this spec settles that the sections above rely on.
 
 1. **How MCP and hooks are installed in v0.1**: the integration settings screen comes in v0.3, but v0.1 already needs MCP and hooks. In v0.1, show the content at first launch and install it all at once; per-item on/off comes in v0.3.
 2. **API additions**: `/auth/token`, `/me`, `GET /connections`, `/questions/{id}/delivered`, `GET /assets/{id}` (6.4).

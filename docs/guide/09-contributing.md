@@ -80,8 +80,7 @@ CI runs the same checks for the areas you changed (chapter 3). Every source file
 
 ## Treat everything as public
 
-The repository is private until it is published as OSS (D-095), but its source, examples, commit
-messages and issues are written as if they were public already:
+Write the source, examples, commit messages and issues for anyone to read (D-095):
 
 - Use fictional examples and reserved domains such as `example.com`; never add employer or
   customer material, internal domains, credentials or tokens.

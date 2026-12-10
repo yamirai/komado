@@ -32,8 +32,7 @@ flowchart LR
   start.
 - `postgres` (`postgres:18-bookworm`) with a health check; `komado` waits for it.
 
-No image is published while the repository is private (D-095, D-097), so Compose builds it from
-the source. Set `KOMADO_IMAGE` to use an image you built elsewhere.
+No public image of the server is released (D-096, D-097), so Compose builds it from the source. Set `KOMADO_IMAGE` to use an image you built elsewhere.
 
 ## The choices to make first
 

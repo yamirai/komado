@@ -82,7 +82,7 @@ One TypeScript code base runs on two platforms:
 
 | Repository | Visibility | Holds |
 | --- | --- | --- |
-| `komado` (this one) | Private until it is published as OSS (Apache License 2.0) | The app, the server, the spec |
+| `komado` (this one) | Open source (Apache License 2.0, D-095) | The app, the server, the spec |
 | `komado-ops` | Private | The komado.dev deployment, signing and notarizing official builds, the download site, runbooks, secrets |
 
 `komado-ops` holds no komado code. It takes this repository at an `app-vX.Y.Z` or
