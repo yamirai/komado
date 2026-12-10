@@ -39,10 +39,10 @@ public final class BridgeServer: @unchecked Sendable {
             return listener
         }
         guard fd >= 0 else { return }
-        // A connection wakes the thread blocked in accept, which then sees it was stopped; only
-        // after that is the descriptor released.
+        // A connection wakes the thread in accept, which then sees it was stopped and closes the
+        // descriptor itself: closed here, the number could go to another socket before the thread
+        // reaches accept, and the thread would take that socket's connections.
         if let wake = try? UnixSocket.connect(to: path) { close(wake) }
-        close(fd)
         unlink(path)
     }
 
@@ -52,6 +52,7 @@ public final class BridgeServer: @unchecked Sendable {
             let stopped = lock.withLock { listener != fd }
             if stopped {
                 if connection >= 0 { close(connection) }
+                close(fd)
                 return
             }
             if connection < 0 {

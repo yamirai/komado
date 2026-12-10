@@ -79,3 +79,18 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     #expect(throws: BridgeServer.AlreadyServed.self) { try second.start() }
     #expect(try BridgeClient(socket: url).call("echo", params: .string("still here")) == .string("still here"))
 }
+
+@Test func aStoppedServerTakesNoConnectionFromTheNextOne() throws {
+    for n in Int64(0)..<200 {
+        // Stopped at once, the first server frees its descriptor before its thread may have
+        // reached accept, and the next server is likely to be given the same descriptor.
+        let first = BridgeServer(socket: socketURL(), verifier: Allow(), handler: echo)
+        try first.start()
+        first.stop()
+        let url = socketURL()
+        let next = BridgeServer(socket: url, verifier: Allow(), handler: echo)
+        try next.start()
+        defer { next.stop() }
+        #expect(try BridgeClient(socket: url).call("echo", params: .int(n)) == .int(n))
+    }
+}
