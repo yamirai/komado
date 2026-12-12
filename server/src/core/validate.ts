@@ -3,7 +3,7 @@ import type { Validator } from "@komado/spec/validators";
 import type { Context } from "hono";
 import { ProblemError } from "./problem";
 
-/** Parses the JSON body and checks it against the contract's schema (D-039, D-059). */
+/** Parses the JSON body and checks it against the contract's schema (D-128, D-059). */
 export async function readBody<T>(c: Context, validate: Validator<T>): Promise<T> {
   let body: unknown;
   try {

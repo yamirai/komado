@@ -376,7 +376,7 @@ model TokenResponse {
 }
 
 // ---------------------------------------------------------------------------
-// Request bodies. Each is emitted as JSON Schema so the server validates it with Ajv (D-039).
+// Request bodies. Each is emitted as JSON Schema so the server validates it with Ajv (D-128).
 
 model IdTokenGrant {
   /** A Google ID token from the sign-in flow. */

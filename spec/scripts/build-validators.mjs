@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Precompiles the JSON Schemas in generated/json-schema into Ajv validators (D-039, D-059). Workers
+// Precompiles the JSON Schemas in generated/json-schema into Ajv validators (D-128, D-059). Workers
 // forbid generating code at runtime, so the validators ship as code. Ajv's standalone output
 // require()s its runtime helpers from CommonJS modules; bundling it with esbuild makes one
 // self-contained ES module that behaves the same on Workers, in Node.js and under Vite.

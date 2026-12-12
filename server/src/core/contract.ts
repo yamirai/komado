@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Types generated from spec/main.tsp (D-038, D-039); regenerate with `pnpm --dir spec build`.
+// Types generated from spec/main.tsp (D-038, D-128); regenerate with `pnpm --dir spec build`.
 import type { components } from "@komado/spec/api";
 
 export type Schemas = components["schemas"];
