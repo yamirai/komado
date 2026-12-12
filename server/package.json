@@ -11,22 +11,22 @@
     "start": "node dist/node.mjs"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.9",
+    "@hono/node-server": "^2.1.11",
     "@komado/spec": "workspace:*",
     "better-sqlite3": "^13.2.0",
     "hono": "^4.13.19",
-    "jose": "^6.2.18",
+    "jose": "^6.3.1",
     "kysely": "^0.29.9",
     "kysely-d1": "^0.4.0",
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.8.5",
-    "@cloudflare/workers-types": "^5.20261120.1",
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@cloudflare/workers-types": "^5.20261209.1",
     "@electric-sql/pglite": "^0.5.17",
     "@electric-sql/pglite-socket": "^0.2.20",
     "@types/better-sqlite3": "^9.6.0",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
     "kysely-pglite-dialect": "^1.4.0",
