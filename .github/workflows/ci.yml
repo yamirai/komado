@@ -89,6 +89,8 @@ jobs:
     needs: changes
     if: needs.changes.outputs.app == 'true'
     runs-on: macos-26
+    # A test that never returns fails the job here instead of at the six-hour default.
+    timeout-minutes: 45
     defaults:
       run:
         working-directory: app
