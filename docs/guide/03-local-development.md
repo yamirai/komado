@@ -11,7 +11,7 @@ how far you can get without a real sign-in provider.
 | --- | --- | --- |
 | Node.js | 26 (`engines` in [`package.json`](../../package.json)) | The server and the spec |
 | pnpm | 12.8.1 (`packageManager` in `package.json`) | The JavaScript workspace (`server`, `spec`) |
-| Xcode with Swift 6.1 or later | macOS 14 is the deployment target | The app |
+| Xcode 26 (Swift 6.2 or later, which the app's packages require) | macOS 14 is the deployment target | The app |
 | XcodeGen | any recent | Generating `app/Komado.xcodeproj` |
 
 The repository has no `.nvmrc`; CI reads the Node version from `package.json`.
@@ -110,7 +110,7 @@ changed, and only those jobs run:
 | `spec` | `spec/` changed | `pnpm --dir spec check` |
 | `lint` | `spec/` or `server/` changed | `pnpm lint`, `pnpm format:check` |
 | `server` | `server/`, the generated TypeScript types or `spec/package.json` changed | typecheck and tests, with a PostgreSQL service |
-| `app` | `app/` or `spec/generated/openapi.yaml` changed | `vendor-grdb.sh --check`, `swift test`, XcodeGen, `xcodebuild` (macOS 15 runner) |
+| `app` | `app/` or `spec/generated/openapi.yaml` changed | `vendor-grdb.sh --check`, `swift test`, XcodeGen, `xcodebuild` (macOS 26 runner) |
 | `ci-ok` | always | The single required check; skipped jobs count as passed |
 
 Changes to the workflow, the actions or `ci-changes.sh` run every job. Changes to the root

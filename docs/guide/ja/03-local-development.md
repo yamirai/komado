@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | Node.js | 26（[`package.json`](../../../package.json) の `engines`） | サーバと spec |
 | pnpm | 12.8.1（`package.json` の `packageManager`） | JavaScript のパッケージ（`server`、`spec`） |
-| Xcode（Swift 6.1 以降） | 配備対象は macOS 14 | アプリ |
+| Xcode 26（Swift 6.2 以降。アプリのパッケージが要求する） | 配備対象は macOS 14 | アプリ |
 | XcodeGen | 最近のものなら何でもよい | `app/Komado.xcodeproj` の生成 |
 
 リポジトリに `.nvmrc` はなく、CI は `package.json` から Node のバージョンを読む。
@@ -86,7 +86,7 @@ claude plugin marketplace add --scope user "$PWD/app/resources/ClaudePlugins"
 | `spec` | `spec/` が変わったとき | `pnpm --dir spec check` |
 | `lint` | `spec/` か `server/` が変わったとき | `pnpm lint`、`pnpm format:check` |
 | `server` | `server/`、生成した TypeScript の型、`spec/package.json` のいずれかが変わったとき | 型チェックとテスト（PostgreSQL サービス付き） |
-| `app` | `app/` か `spec/generated/openapi.yaml` が変わったとき | `vendor-grdb.sh --check`、`swift test`、XcodeGen、`xcodebuild`（macOS 15 のランナー） |
+| `app` | `app/` か `spec/generated/openapi.yaml` が変わったとき | `vendor-grdb.sh --check`、`swift test`、XcodeGen、`xcodebuild`（macOS 26 のランナー） |
 | `ci-ok` | 常に | 必須の唯一のチェック。スキップされたジョブは成功とみなす |
 
 ワークフロー、アクション、`ci-changes.sh` を変えると全ジョブが動く。ルートの JavaScript ファイル（`package.json`、`pnpm-lock.yaml`、lint と format の設定）を変えると `spec` と `server` が動く。
