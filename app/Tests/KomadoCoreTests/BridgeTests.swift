@@ -23,7 +23,9 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
         : BridgeResponse(id: request.id, error: .unknownMethod)
 }
 
-@Test func answersRequestsInOrderOnOneConnection() throws {
+// Tests that call a server in this process run on the main actor: the client blocks until the
+// server answers, and the server answers from the task pool, which blocked test threads can fill.
+@Test @MainActor func answersRequestsInOrderOnOneConnection() throws {
     let url = socketURL()
     let server = BridgeServer(socket: url, verifier: Allow(), handler: echo)
     try server.start()
@@ -44,7 +46,7 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     #expect((attributes[.posixPermissions] as? NSNumber)?.intValue == 0o600)
 }
 
-@Test func closesConnectionsFromProcessesItDoesNotTrust() throws {
+@Test @MainActor func closesConnectionsFromProcessesItDoesNotTrust() throws {
     let url = socketURL()
     let server = BridgeServer(socket: url, verifier: Deny(), handler: echo)
     try server.start()
@@ -70,7 +72,7 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     #expect(String(decoding: response, as: UTF8.self).contains(#""code":"bad_request""#))
 }
 
-@Test func leavesASocketAnotherAppServesAlone() throws {
+@Test @MainActor func leavesASocketAnotherAppServesAlone() throws {
     let url = socketURL()
     let first = BridgeServer(socket: url, verifier: Allow(), handler: echo)
     try first.start()
@@ -80,7 +82,7 @@ private func echo(_ request: BridgeRequest) async -> BridgeResponse {
     #expect(try BridgeClient(socket: url).call("echo", params: .string("still here")) == .string("still here"))
 }
 
-@Test func aStoppedServerTakesNoConnectionFromTheNextOne() throws {
+@Test @MainActor func aStoppedServerTakesNoConnectionFromTheNextOne() throws {
     for n in Int64(0)..<200 {
         // Stopped at once, the first server frees its descriptor before its thread may have
         // reached accept, and the next server is likely to be given the same descriptor.

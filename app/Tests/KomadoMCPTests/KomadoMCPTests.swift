@@ -46,7 +46,9 @@ private func connectedClient(
     return (client, server, app)
 }
 
-@Test func startsTheAppWhenItIsNotRunningAndConnects() throws {
+// Synchronous calls to the stand-in app run on the main actor: the call blocks until the app
+// answers, and the app answers from the task pool, which blocked test threads can fill.
+@Test @MainActor func startsTheAppWhenItIsNotRunningAndConnects() throws {
     let url = socketURL()
     let server = BridgeServer(socket: url, verifier: Allow(), handler: ping)
     defer { server.stop() }
@@ -77,7 +79,7 @@ private func connectedClient(
     #expect(pauses.value.reduce(0, +) >= 0.5)
 }
 
-@Test func reconnectsOnceWhenTheAppRestarted() throws {
+@Test @MainActor func reconnectsOnceWhenTheAppRestarted() throws {
     let url = socketURL()
     let first = BridgeServer(socket: url, verifier: Allow(), handler: ping)
     try first.start()
