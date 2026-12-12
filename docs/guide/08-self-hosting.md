@@ -30,7 +30,7 @@ flowchart LR
   with esbuild, running as the unprivileged `node` user and speaking plain HTTP on port 8787, which
   Compose publishes only on the host's `127.0.0.1:8787`. It applies the database migrations at
   start.
-- `postgres` (`postgres:18-bookworm`) with a health check; `komado` waits for it.
+- `postgres` (`postgres:19-bookworm`) with a health check; `komado` waits for it.
 
 No public image of the server is released (D-096, D-097), so Compose builds it from the source. Set `KOMADO_IMAGE` to use an image you built elsewhere.
 
@@ -105,9 +105,35 @@ server and distributing the komado plugin through Claude Code's managed settings
 
 ## Keeping it running
 
-- **Upgrades:** rebuild from a newer `server-vX.Y.Z` tag and restart; migrations run at start.
+- **Upgrades:** rebuild from a newer `server-vX.Y.Z` tag and restart; migrations run at start. When the tag
+  raises the PostgreSQL major version in `docker-compose.yml`, move the data first (below).
 - **Health:** `GET /.well-known/komado` answers without signing in.
 - **Logs:** the server keeps no access log of its own; errors go to the container's output.
+
+### Moving to a new PostgreSQL major version
+
+The data files of one PostgreSQL major version cannot be read by the next, so the `postgres` image
+refuses to start on a volume written by the previous version (D-127). From the directory with
+`docker-compose.yml`, still on the old version:
+
+```sh
+docker compose exec -T postgres pg_dump -U komado -d komado -Fc > komado.dump
+docker compose down
+```
+
+Check that `komado.dump` is not empty and keep it until the new version runs. Then take the newer
+`docker-compose.yml`, replace the volume and restore the dump before the server starts:
+
+```sh
+docker volume rm "$(basename "$PWD")_postgres-data"
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U komado -d komado < komado.dump
+docker compose up -d
+```
+
+The volume name starts with the Compose project name, which is the directory name unless
+`COMPOSE_PROJECT_NAME` or `-p` sets another; `docker volume ls` shows it. To go back, restore the
+same dump into the previous version the same way.
 
 ## In one sentence
 

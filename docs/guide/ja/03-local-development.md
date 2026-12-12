@@ -40,7 +40,7 @@ brew install xcodegen   # アプリ用に 1 回だけ実行する
 補足：
 
 - **Swift のパッケージプラグイン。** 最初の `xcodebuild` では、Xcode が OpenAPI ジェネレータのプラグインを信頼するか尋ねる。コマンドラインに `-skipPackagePluginValidation` を付ける（Xcode が求めれば `-skipMacroValidation` も付ける）か、Xcode で 1 回だけプラグインを信頼する。
-- **サーバのテストでの PostgreSQL。** 契約テストは PGlite、SQLite、PostgreSQL、D1 に対して実行する。`TEST_DATABASE_URL` がなければ、PostgreSQL の実行はソケット越しの PGlite を使うので、データベースサーバは要らない。CI は `TEST_DATABASE_URL` に本物の `postgres:18` サービスを設定する。
+- **サーバのテストでの PostgreSQL。** 契約テストは PGlite、SQLite、PostgreSQL、D1 に対して実行する。`TEST_DATABASE_URL` がなければ、PostgreSQL の実行はソケット越しの PGlite を使うので、データベースサーバは要らない。CI は `TEST_DATABASE_URL` に本物の `postgres:19` サービスを設定する。
 - **`wrangler dev` は使わない。** [`server/wrangler.jsonc`](../../../server/wrangler.jsonc) は、Workers のテストを `@cloudflare/vitest-plugin` で動かすためだけに置いている。komado.dev の実際の設定は `komado-ops` にある。
 
 ## Mac でサーバを動かす

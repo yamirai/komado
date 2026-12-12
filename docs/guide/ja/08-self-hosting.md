@@ -24,7 +24,7 @@ flowchart LR
 [`server/docker-compose.yml`](../../../server/docker-compose.yml) は 2 つのサービスを起動する。
 
 - `komado`：[`server/Dockerfile`](../../../server/Dockerfile) からビルドする。esbuild でまとめた Node.js のエントリを、権限のない `node` ユーザーで動かし、ポート 8787 で平文の HTTP を待ち受ける。Compose はこれをホストの `127.0.0.1:8787` にだけ公開する。起動時にデータベースのマイグレーションを適用する。
-- `postgres`（`postgres:18-bookworm`）：ヘルスチェックを持ち、`komado` はこれが通るまで待つ。
+- `postgres`（`postgres:19-bookworm`）：ヘルスチェックを持ち、`komado` はこれが通るまで待つ。
 
 サーバのイメージは公開しない（D-096、D-097）ので、Compose はソースからビルドする。別の場所でビルドしたイメージを使うときは `KOMADO_IMAGE` を設定する。
 
@@ -76,9 +76,29 @@ Compose では `DATABASE_URL` で PostgreSQL につなぐ。`DATABASE_URL` が�
 
 ## 動かし続ける
 
-- **アップグレード：** 新しい `server-vX.Y.Z` のタグからビルドし直して再起動する。マイグレーションは起動時に走る。
+- **アップグレード：** 新しい `server-vX.Y.Z` のタグからビルドし直して再起動する。マイグレーションは起動時に走る。そのタグで `docker-compose.yml` の PostgreSQL のメジャー版が上がるときは、先にデータを移す（次の節）。
 - **ヘルス：** `GET /.well-known/komado` は、ログインなしで応答する。
 - **ログ：** サーバは自前のアクセスログを持たない。エラーはコンテナの出力に出る。
+
+### PostgreSQL のメジャー版を上げる
+
+PostgreSQL のデータファイルは、次のメジャー版では読めない。そのため、前の版が書いたボリュームでは `postgres` のイメージが起動を拒否する（D-127）。`docker-compose.yml` のあるディレクトリで、古い版のまま次を実行する。
+
+```sh
+docker compose exec -T postgres pg_dump -U komado -d komado -Fc > komado.dump
+docker compose down
+```
+
+`komado.dump` が空でないことを確かめ、新しい版が動くまで残しておく。そのうえで新しい `docker-compose.yml` に替え、ボリュームを作り直し、サーバを起動する前にダンプを戻す。
+
+```sh
+docker volume rm "$(basename "$PWD")_postgres-data"
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U komado -d komado < komado.dump
+docker compose up -d
+```
+
+ボリュームの名前は Compose のプロジェクト名で始まる。プロジェクト名は、`COMPOSE_PROJECT_NAME` か `-p` で変えていなければディレクトリの名前になる。`docker volume ls` で確かめられる。元に戻すときは、同じダンプを前の版に同じ手順で戻す。
 
 ## 一言でいうと
 

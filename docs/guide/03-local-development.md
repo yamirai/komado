@@ -45,7 +45,7 @@ Notes:
   command line, or trust the plugin once in Xcode.
 - **PostgreSQL in server tests.** The contract tests run against PGlite, SQLite, PostgreSQL and
   D1. Without `TEST_DATABASE_URL` the PostgreSQL run uses PGlite behind a socket, so no database
-  server is needed. CI sets `TEST_DATABASE_URL` to a real `postgres:18` service.
+  server is needed. CI sets `TEST_DATABASE_URL` to a real `postgres:19` service.
 - **No `wrangler dev`.** [`server/wrangler.jsonc`](../../server/wrangler.jsonc) exists only so that
   the Workers tests run under `@cloudflare/vitest-plugin`. komado.dev's real configuration lives
   in `komado-ops`.
