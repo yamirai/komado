@@ -4,7 +4,7 @@
 ## Documentation and ledgers
 
 **Markdown ledgers record what exists; git commit messages hold the substance.**
-The ledgers (`docs/backlog.md`, `docs/decisions.md`, `docs/glossary.md`) record what exists, one line per
+The ledgers (`docs/backlog/`, `docs/decisions/`, `docs/glossary.md`) record what exists, one line per
 entry. Commit messages hold the reasons, the deliberation and the implementation plans. Ledger entries and
 commits are linked by IDs such as `T-012` and `D-003`.
 
@@ -17,10 +17,10 @@ commits are linked by IDs such as `T-012` and `D-003`.
 | `docs/spec.md` | For developers: the implementation spec (layout, data formats, API, screens, Claude Code integration). Read before implementing | yes |
 | `docs/spec.ja.md` | Japanese version of docs/spec.md with the same sections. Update it in the same commit as spec.md | yes |
 | `docs/glossary.ja.md` | Japanese translation of docs/glossary.md with the same rows. Update it in the same commit as glossary.md | yes |
-| `docs/decisions.md` | Decisions (`D-NNN`) | yes |
+| `docs/decisions/` | Decisions (`D-NNN`), one file per area; `INDEX.md` holds the rules and lists the areas | yes |
 | `docs/glossary.md` | Terms and their names in code | yes |
-| `docs/backlog.md` | Tasks (`T-NNN`) | no, maintainer-local |
-| `docs/guide/` | For developers and self-hosting operators: step-by-step explanations of how komado works, how to develop it and how to run a server. It explains and does not decide; `docs/spec.md`, `docs/decisions.md` and `docs/glossary.md` stay the sources of truth | yes |
+| `docs/backlog/` | Tasks (`T-NNN`), one file per Epic; `INDEX.md` holds the rules and lists the Epics | no, maintainer-local |
+| `docs/guide/` | For developers and self-hosting operators: step-by-step explanations of how komado works, how to develop it and how to run a server. It explains and does not decide; `docs/spec.md`, `docs/decisions/` and `docs/glossary.md` stay the sources of truth | yes |
 | `docs/guide/ja/` | Japanese version of docs/guide/ with the same files. Update it in the same commit as docs/guide/ | yes |
 | `app/resources/ClaudePlugins/plugins/komado/skills/komado/SKILL.md` | The komado skill: content the app ships to Claude Code in its plugin (spec 8.3), not documentation for this repository | yes |
 
@@ -32,7 +32,7 @@ commits are linked by IDs such as `T-012` and `D-003`.
   `SUMMARY.md`, `NOTES.md`, `PLAN.md` and `TEST_RESULTS.md` are never allowed.
 - Put local reports, screenshots and scratch artifacts in `.output/`, which git ignores.
 - Don't `@import` a ledger, since it would load in full every session.
-  **Read the rules at the top of a ledger before editing it.**
+  **Read the rules at the top of a ledger, or in its `INDEX.md` once split, before editing it.**
 - The backlog is maintainer-local and ignored by git. `Task: T-NNN` trailers refer to it. When it is
   absent, skip the backlog steps below and never invent task IDs.
 - Write repository documentation, ledgers, code comments and commit messages in English. Respond to the
@@ -40,13 +40,14 @@ commits are linked by IDs such as `T-012` and `D-003`.
 
 ### Workflow
 
-- Before implementing, read `docs/decisions.md` and don't contradict an existing decision. If the work
-  requires contradicting one, report it and wait for instructions.
+- Before implementing, read the files in `docs/decisions/` for every area the work touches (listed in
+  its `INDEX.md`) and don't contradict an existing decision. If the work requires contradicting one,
+  report it and wait for instructions.
 - Before writing code for a choice about architecture, dependencies, the data model, a public API or
-  authentication, append one line to `docs/decisions.md` with the status `Proposed`. Change it to
+  authentication, append one line to its area's file in `docs/decisions/` with the status `Proposed`. Change it to
   `Accepted` once approved; until then, write no code that depends on it.
-- When starting a task, mark it doing in `docs/backlog.md`, present an implementation plan, and
-  **wait for approval before writing code**.
+- When starting a task, mark it doing in its Epic's file in `docs/backlog/`, present an implementation
+  plan, and **wait for approval before writing code**.
 - Check `docs/glossary.md` before naming a new concept (see Terms).
 - When asked about past reasons, check `git log --grep` instead of guessing.
 
@@ -60,7 +61,7 @@ commits are linked by IDs such as `T-012` and `D-003`.
 - If an instruction uses a spelling that differs from the glossary or a word from the Avoid column, point
   it out instead of silently replacing it.
 - When renaming, keep the old name in the Former name column and replace it in code and ledgers in the
-  same commit. A rename that reaches a public API or the data model needs a line in `docs/decisions.md`
+  same commit. A rename that reaches a public API or the data model needs a line in `docs/decisions/`
   first.
 - Follow the format rules at the top of the glossary.
 
@@ -87,7 +88,7 @@ Assisted-by: <agent>:<model ID>
   allowed.
 - A change that involves a decision always carries `Decision:`. A change with a related task always
   carries `Task:`. A commit that overturns a decision also carries `Supersedes: D-NNN` for the old one.
-- To settle a decision before any code depends on it, the commit that updates `docs/decisions.md`
+- To settle a decision before any code depends on it, the commit that updates `docs/decisions/`
   carries `Decision:` and gives the reasons in its body.
 - An agent-assisted commit ends with exactly one `Assisted-by:` trailer, for example
   `Assisted-by: Claude:claude-opus-5-5`. Add no `Co-Authored-By:` trailer and no generated-by notice.
@@ -98,7 +99,7 @@ Look up history with:
 ```sh
 git log --grep='Decision: D-003'          # everything about one decision
 git log --grep='Task: T-012' --stat       # what one task changed
-git log --oneline -- docs/decisions.md    # decisions in the order they were added
+git log --oneline -- docs/decisions/ docs/decisions.md   # decisions in the order they were added
 ```
 
 ### Splitting a ledger

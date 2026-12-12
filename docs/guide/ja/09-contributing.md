@@ -10,9 +10,9 @@
 
 | ファイル | 記録するもの | commit からのつなぎ方 |
 | --- | --- | --- |
-| [`docs/decisions.md`](../../decisions.md) | 決定 `D-NNN`：`Proposed` → `Accepted` → `Superseded by D-NNN` | `Decision: D-NNN`、`Supersedes: D-NNN` |
+| [`docs/decisions/`](../../decisions/INDEX.md) | 決定 `D-NNN`（分野ごとに 1 ファイル）：`Proposed` → `Accepted` → `Superseded by D-NNN` | `Decision: D-NNN`、`Supersedes: D-NNN` |
 | [`docs/glossary.md`](../../glossary.ja.md) | すべての用語、定義、コードでの名前、使わない言葉 | — |
-| `docs/backlog.md` | タスク `T-NNN`（メンテナーの手元にあり、git には入れない） | `Task: T-NNN` |
+| `docs/backlog/` | タスク `T-NNN`（Epic ごとに 1 ファイル。メンテナーの手元にあり、git には入れない） | `Task: T-NNN` |
 | [`docs/spec.md`](../../spec.md) | komado がどう振る舞うべきか | — |
 
 なぜそうなっているかを知るには、推測せずに履歴を検索する。
@@ -75,4 +75,4 @@ CI は、変えた領域について同じ確認を実行する（3 章）。す
 
 ## 一言でいうと
 
-`docs/decisions.md` で決め、用語集の言葉で名前を付け、理由は commit に書き、CI と同じ確認を通してから変更を送る。
+`docs/decisions/` で決め、用語集の言葉で名前を付け、理由は commit に書き、CI と同じ確認を通してから変更を送る。

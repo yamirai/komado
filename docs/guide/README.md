@@ -61,7 +61,7 @@ app bundle; they reach the app over a Unix socket and never go out to the networ
 | OIDC | OpenID Connect, the sign-in standard komado relies on instead of passwords |
 | TypeSpec | The language the API is written in (chapter 7) |
 | `komado-ops` | The private repository that deploys komado.dev and builds the signed app; no komado code lives there |
-| spec 4, D-088 | "spec 4" is section 4 of [`docs/spec.md`](../spec.md); `D-088` is a line in [`docs/decisions.md`](../decisions.md) |
+| spec 4, D-088 | "spec 4" is section 4 of [`docs/spec.md`](../spec.md); `D-088` is a line in [`docs/decisions/`](../decisions/INDEX.md) |
 
 Every other term follows [`docs/glossary.md`](../glossary.md).
 
@@ -88,8 +88,8 @@ This guide explains; it does not decide. When it and one of these disagree, the 
 wins, and the guide should be fixed.
 
 - [`docs/spec.md`](../spec.md): the implementation spec, the source of truth for behavior.
-- [`docs/decisions.md`](../decisions.md): every decision (`D-NNN`) in one line each; the reasons are
-  in the commits that carry `Decision: D-NNN`.
+- [`docs/decisions/`](../decisions/INDEX.md): every decision (`D-NNN`) in one line each, in one file per
+  area; the reasons are in the commits that carry `Decision: D-NNN`.
 - [`docs/glossary.md`](../glossary.md): every term and its name in code. The guide uses its
   spellings.
 - [`README.md`](../../README.md): installing the app and the short self-hosting instructions.

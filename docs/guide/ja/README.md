@@ -51,7 +51,7 @@ flowchart LR
 | OIDC | OpenID Connect。komado がパスワードの代わりに使うログインの標準 |
 | TypeSpec | API を書く言語（7 章） |
 | `komado-ops` | komado.dev の配備と署名つきアプリのビルドを行う非公開リポジトリ。komado のコードは置かない |
-| spec 4、D-088 | 「spec 4」は [`docs/spec.ja.md`](../../spec.ja.md) の 4 節、`D-088` は [`docs/decisions.md`](../../decisions.md) の 1 行 |
+| spec 4、D-088 | 「spec 4」は [`docs/spec.ja.md`](../../spec.ja.md) の 4 節、`D-088` は [`docs/decisions/`](../../decisions/INDEX.md) の 1 行 |
 
 これ以外の用語は [`docs/glossary.ja.md`](../../glossary.ja.md) の表記に従う。
 
@@ -76,7 +76,7 @@ flowchart LR
 このガイドは説明するもので、決めるものではない。他の文書と食い違うときは他の文書が正で、ガイドを直す。
 
 - [`docs/spec.ja.md`](../../spec.ja.md)：実装の仕様。振る舞いの正本。
-- [`docs/decisions.md`](../../decisions.md)：すべての決定（`D-NNN`）を 1 行ずつ並べたもの。理由は `Decision: D-NNN` を持つ commit にある。
+- [`docs/decisions/`](../../decisions/INDEX.md)：すべての決定（`D-NNN`）を、分野ごとのファイルに 1 行ずつ並べたもの。理由は `Decision: D-NNN` を持つ commit にある。
 - [`docs/glossary.ja.md`](../../glossary.ja.md)：用語とコードでの名前。ガイドはこの表記を使う。
 - [`README.md`](../../../README.md)：アプリのインストールと、自前のサーバの簡単な手順。
 

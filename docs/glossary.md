@@ -13,8 +13,8 @@
 > - Don't rename categories. Sort rows alphabetically within a category, ignoring case, and insert new rows at their sorted position
 > - Before naming a new concept, check here. Use the existing term if there is one; otherwise add it **before** using it
 > - Don't create two terms for the same thing. When a similar term exists, revise its definition instead of adding a row
-> - Definitions may change and terms may be renamed (unlike decisions.md, this file always shows the current state). However:
->   - Give the reason in the commit message. A rename that reaches a public API or the data model also needs a line in decisions.md and a `Decision:` trailer
+> - Definitions may change and terms may be renamed (unlike docs/decisions/, this file always shows the current state). However:
+>   - Give the reason in the commit message. A rename that reaches a public API or the data model also needs a line in docs/decisions/ and a `Decision:` trailer
 >   - After a rename, keep the old name in Former name and replace it in code and ledgers in the same commit
 > - Don't write background, history or usage examples. Put them in commit messages
 >
@@ -30,7 +30,7 @@
 >
 > | Term | Definition | Code | Avoid | Former name |
 > |---|---|---|---|---|
-> | Epic | A group of tasks that achieves one goal, one section of backlog.md | - | theme, phase | - |
+> | Epic | A group of tasks that achieves one goal, one file in docs/backlog/ | - | theme, phase | - |
 > ```
 >
 > **Split signals** (if any applies, split into `docs/glossary/` with one file per category; the procedure is in AGENTS.md):

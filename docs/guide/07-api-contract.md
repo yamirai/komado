@@ -63,7 +63,7 @@ Suppose you add a field to an endpoint's response.
 
 1. **Decide first if it is a public API change.** A new endpoint, a changed shape or a new error
    code is a choice about the public API: add a `Proposed` line to
-   [`docs/decisions.md`](../decisions.md) and wait for approval before writing code that depends
+   [`docs/decisions/`](../decisions/INDEX.md) and wait for approval before writing code that depends
    on it (chapter 9).
 2. **Edit [`spec/main.tsp`](../../spec/main.tsp).** Keep the change backward compatible within
    `/v1`: add optional fields, do not rename or remove.

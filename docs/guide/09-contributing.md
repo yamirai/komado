@@ -13,9 +13,9 @@ reasoning in commit messages. IDs link the two.
 
 | File | Records | Linked from commits by |
 | --- | --- | --- |
-| [`docs/decisions.md`](../decisions.md) | Decisions `D-NNN`: `Proposed` → `Accepted` → `Superseded by D-NNN` | `Decision: D-NNN`, `Supersedes: D-NNN` |
+| [`docs/decisions/`](../decisions/INDEX.md) | Decisions `D-NNN`, one file per area: `Proposed` → `Accepted` → `Superseded by D-NNN` | `Decision: D-NNN`, `Supersedes: D-NNN` |
 | [`docs/glossary.md`](../glossary.md) | Every term, its definition, its name in code and words to avoid | — |
-| `docs/backlog.md` | Tasks `T-NNN` (kept on the maintainer's machine, not in git) | `Task: T-NNN` |
+| `docs/backlog/` | Tasks `T-NNN`, one file per Epic (kept on the maintainer's machine, not in git) | `Task: T-NNN` |
 | [`docs/spec.md`](../spec.md) | How komado must behave | — |
 
 To learn why something is the way it is, search the history instead of guessing:
@@ -97,5 +97,5 @@ Security problems are reported privately, as described in [`SECURITY.md`](../../
 
 ## In one sentence
 
-Decide in `docs/decisions.md`, name things from the glossary, explain the reasons in the commit,
+Decide in `docs/decisions/`, name things from the glossary, explain the reasons in the commit,
 and let the same checks CI runs pass before you send the change.
