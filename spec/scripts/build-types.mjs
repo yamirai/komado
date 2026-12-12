@@ -9,8 +9,17 @@ import { parse } from "yaml";
 const input = "generated/openapi.yaml";
 const output = "generated/typescript/api.ts";
 
-// Keywords that only constrain values (or document them) and do not change the TypeScript type.
-const valueOnly = new Set([
+// The keywords the contract uses. After "description", they only constrain values (or document
+// them) and do not change the TypeScript type.
+const supported = new Set([
+  "type",
+  "$ref",
+  "enum",
+  "anyOf",
+  "oneOf",
+  "properties",
+  "required",
+  "items",
   "description",
   "format",
   "pattern",
@@ -21,16 +30,6 @@ const valueOnly = new Set([
   "minItems",
   "maxItems",
   "discriminator",
-]);
-const shaping = new Set([
-  "type",
-  "$ref",
-  "enum",
-  "anyOf",
-  "oneOf",
-  "properties",
-  "required",
-  "items",
 ]);
 
 const schemas = parse(readFileSync(input, "utf8")).components.schemas;
@@ -45,8 +44,7 @@ function refName(ref) {
 
 function checkKeywords(schema, where) {
   for (const key of Object.keys(schema)) {
-    if (!valueOnly.has(key) && !shaping.has(key))
-      throw new Error(`${where}: unsupported keyword ${key}`);
+    if (!supported.has(key)) throw new Error(`${where}: unsupported keyword ${key}`);
   }
 }
 
@@ -81,12 +79,16 @@ function objectType(schema, indent, where) {
   const required = new Set(schema.required ?? []);
   const inner = `${indent}  `;
   const lines = Object.entries(schema.properties ?? {}).map(([name, property]) => {
-    const key = /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
     const optional = required.has(name) ? "" : "?";
     const type = typeOf(property, inner, `${where}.${name}`);
-    return `${doc(property, inner)}${inner}${key}${optional}: ${type};\n`;
+    return `${doc(property, inner)}${inner}${propertyKey(name)}${optional}: ${type};\n`;
   });
   return lines.length ? `{\n${lines.join("")}${indent}}` : "Record<string, never>";
+}
+
+/** A property name as written in a type: quoted unless it is an identifier. */
+function propertyKey(name) {
+  return /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
 }
 
 function doc(schema, indent) {
@@ -96,10 +98,10 @@ function doc(schema, indent) {
 
 const body = Object.keys(schemas)
   .sort()
-  .map((name) => {
-    const key = /^[A-Za-z_$][\w$]*$/.test(name) ? name : JSON.stringify(name);
-    return `${doc(schemas[name], "    ")}    ${key}: ${typeOf(schemas[name], "    ", name)};\n`;
-  })
+  .map(
+    (name) =>
+      `${doc(schemas[name], "    ")}    ${propertyKey(name)}: ${typeOf(schemas[name], "    ", name)};\n`,
+  )
   .join("");
 
 mkdirSync("generated/typescript", { recursive: true });
