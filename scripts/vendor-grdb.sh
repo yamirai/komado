@@ -7,9 +7,9 @@
 #   scripts/vendor-grdb.sh --check  fail when app/Vendor/GRDB differs from what a refresh makes
 set -euo pipefail
 
-GRDB_TAG=v7.12.0
+GRDB_TAG=v7.12.1
 # The commit GRDB_TAG pointed to when it was vendored; a moved tag stops the script.
-GRDB_COMMIT=92a554cd0d5e8d67cb18993c6054e73fe42c066c
+GRDB_COMMIT=ba709ef3c4976c5bde0eea7e997d6a7e31ac1c8d
 
 cd "$(git rev-parse --show-toplevel)"
 dest=app/Vendor/GRDB

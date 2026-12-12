@@ -21,7 +21,7 @@ public enum SharedValueObservationExtent: Sendable {
 }
 
 extension ValueObservation {
-    /// Returns a shared value observation that spares database resources by
+    /// Returns a shared value observation that saves database resources by
     /// sharing a single underlying ``ValueObservation`` subscription.
     ///
     /// - note: [**🔥 EXPERIMENTAL**](https://github.com/groue/GRDB.swift/blob/master/README.md#what-are-experimental-features)
@@ -35,7 +35,7 @@ extension ValueObservation {
     ///
     /// let sharedObservation = observation.shared(in: dbQueue)
     ///
-    /// let cancellable = try sharedObservation.start { error in
+    /// let cancellable = sharedObservation.start { error in
     ///     // handle error
     /// } onChange: { (players: [Player]) in
     ///     print("Fresh players: \(players)")
@@ -103,7 +103,7 @@ extension ValueObservation {
     ///     in: dbQueue,
     ///     scheduling: .immediate)
     ///
-    /// let cancellable = try sharedObservation.start { error in
+    /// let cancellable = sharedObservation.start { error in
     ///     // handle error
     /// } onChange: { (players: [Player]) in
     ///     print("Fresh players: \(players)")
@@ -129,7 +129,7 @@ extension ValueObservation {
     }
 }
 
-/// A shared value observation spares database resources by sharing a single
+/// A shared value observation saves database resources by sharing a single
 /// underlying ``ValueObservation`` subscription.
 ///
 /// - note: [**🔥 EXPERIMENTAL**](https://github.com/groue/GRDB.swift/blob/master/README.md#what-are-experimental-features)
@@ -144,7 +144,7 @@ extension ValueObservation {
 ///
 /// let sharedObservation = observation.shared(in: dbQueue)
 ///
-/// let cancellable = try sharedObservation.start { error in
+/// let cancellable = sharedObservation.start { error in
 ///     // handle error
 /// } onChange: { (players: [Player]) in
 ///     print("Fresh players: \(players)")
@@ -238,7 +238,7 @@ public final class SharedValueObservation<Element: Sendable>: @unchecked Sendabl
             stateMutex.withLock { $0.isCancelled = true }
         }
         
-        /// Returns whether a ValueObservation event event should be notified.
+        /// Returns whether a ValueObservation event should be notified.
         private func shouldNotifyValueObservationEvent() -> Bool {
             stateMutex.withLock { state in
                 if state.isCancelled { return false }
@@ -281,7 +281,7 @@ public final class SharedValueObservation<Element: Sendable>: @unchecked Sendabl
     ///     .tracking { db in try Player.fetchAll(db) }
     ///     .shared(in: dbQueue)
     ///
-    /// let cancellable = try sharedObservation.start { error in
+    /// let cancellable = sharedObservation.start { error in
     ///     // handle error
     /// } onChange: { (players: [Player]) in
     ///     print("fresh players: \(players)")
@@ -345,7 +345,7 @@ public final class SharedValueObservation<Element: Sendable>: @unchecked Sendabl
             discardedCancellable?.cancel()
         } else if let lastResult {
             // Notify last result as an initial value. A fresher result may
-            // have been scheduled before, and already notified to the
+            // have been scheduled before, and already delivered to the
             // client: in this case, the last result is not notified.
             scheduler.scheduleInitial {
                 client.notifyInitial(lastResult)

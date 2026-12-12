@@ -16,7 +16,7 @@ import Foundation
 ///
 /// To get `DatabaseValue` instances, you can:
 ///
-/// - Fetch `DatabaseValue` from a ``Database`` instace:
+/// - Fetch `DatabaseValue` from a ``Database`` instance:
 ///
 ///     ```swift
 ///     try dbQueue.read { db in
@@ -121,7 +121,7 @@ public struct DatabaseValue: Hashable {
     
     // MARK: - Extracting Value
     
-    /// A boolean value indicating is the database value is `NULL`.
+    /// A boolean value indicating if the database value is `NULL`.
     public var isNull: Bool {
         switch storage {
         case .null:
@@ -261,7 +261,7 @@ extension DatabaseValue.Storage: Equatable {
 }
 
 extension DatabaseValue: Equatable {
-    /// Returns whether two ``DatabaseValue`` are equal.
+    /// Returns whether two ``DatabaseValue`` instances are equal.
     ///
     /// For example:
     ///
@@ -270,7 +270,7 @@ extension DatabaseValue: Equatable {
     /// 1.databaseValue == 1.databaseValue     // true
     /// ```
     ///
-    /// When comparing integers and doubles, the result is true if and only
+    /// When comparing integers and doubles, the result is true if and only if
     /// values are equal, and if converting one type to the other does
     /// not lose information:
     ///
@@ -278,7 +278,7 @@ extension DatabaseValue: Equatable {
     /// 1.databaseValue == 1.0.databaseValue   // true
     /// ```
     ///
-    /// For a comparison that distinguishes integer and doubles, compare
+    /// For a comparison that distinguishes integers and doubles, compare
     /// storages instead:
     ///
     /// ```swift
@@ -366,7 +366,7 @@ extension DatabaseValue: CustomStringConvertible {
 /// This comparison is not public because it does not handle text collations,
 /// and may be dangerous when put in user hands.
 ///
-/// So far, the only goal of this sorting method so far is aesthetic, and
+/// So far, the only goal of this sorting method is aesthetic, and
 /// easier testing.
 func < (lhs: DatabaseValue, rhs: DatabaseValue) -> Bool {
     switch (lhs.storage, rhs.storage) {
