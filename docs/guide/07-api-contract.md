@@ -27,9 +27,12 @@ flowchart LR
 
 - [`spec/main.tsp`](../../spec/main.tsp) is the only place the API is written (D-002).
 - `pnpm --dir spec build` ([`spec/package.json`](../../spec/package.json)) compiles it to OpenAPI
-  3.1 and JSON Schema, generates TypeScript types with `openapi-typescript`, and builds standalone
+  3.1 and JSON Schema, writes the component schemas as TypeScript types
+  ([`spec/scripts/build-types.mjs`](../../spec/scripts/build-types.mjs), D-128), and builds standalone
   validators with Ajv ([`spec/scripts/build-validators.mjs`](../../spec/scripts/build-validators.mjs)).
-  The validators are compiled ahead of time because Workers forbid generating code at run time.
+  The types are written as text, so the build needs no TypeScript compiler API and the repository
+  uses TypeScript 7 only; a schema keyword the script does not know stops the build. The validators
+  are compiled ahead of time because Workers forbid generating code at run time.
 - Everything in `spec/generated` is committed.
 
 ## How each side uses it

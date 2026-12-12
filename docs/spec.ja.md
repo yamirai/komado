@@ -69,7 +69,7 @@ komado/
 ```
 
 - API は `spec/` に TypeSpec で書き、OpenAPI 3.1 と JSON Schema を出力して commit する。出力が TypeSpec と食い違えば CI で落とす。
-- `spec/` の OpenAPI から Swift（swift-openapi-generator）と TypeScript（openapi-typescript）の型を生成する。アプリとサーバの食い違いは CI で落とす。
+- `spec/` の OpenAPI から Swift（swift-openapi-generator）と TypeScript（`spec/scripts/build-types.mjs`）の型を生成する。アプリとサーバの食い違いは CI で落とす。
 - タグは `app-v0.1.0`、`server-v0.1.0` のように分ける。`komado-ops` はこのタグからビルドする。このリポジトリのワークフローは、サーバの npm パッケージもコンテナイメージも公開しない（D-096）。
 - CI は変更のあったディレクトリだけを動かす。
 - `komado-ops` に komado のコードを置かない。決まったタグのサーバを取り込み、Workers 用の入口を呼ぶだけにする。

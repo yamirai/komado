@@ -12,7 +12,7 @@
     }
   },
   "scripts": {
-    "build": "tsp compile main.tsp && openapi-typescript generated/openapi.yaml -o generated/typescript/api.ts && node scripts/build-validators.mjs",
+    "build": "tsp compile main.tsp && node scripts/build-types.mjs && node scripts/build-validators.mjs",
     "check": "pnpm build && git diff --exit-code HEAD -- generated && test -z \"$(git ls-files --others --exclude-standard -- generated)\""
   },
   "devDependencies": {
@@ -24,7 +24,6 @@
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "esbuild": "^0.28.2",
-    "openapi-typescript": "^7.13.0",
-    "typescript": "5.9.3"
+    "yaml": "^2.9.1"
   }
 }

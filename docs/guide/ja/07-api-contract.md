@@ -25,7 +25,7 @@ flowchart LR
 ```
 
 - API を書く場所は [`spec/main.tsp`](../../../spec/main.tsp) だけである（D-002）。
-- `pnpm --dir spec build`（[`spec/package.json`](../../../spec/package.json)）を実行すると、定義が OpenAPI 3.1 と JSON Schema にコンパイルされる。続けて `openapi-typescript` が TypeScript の型を、Ajv が単体のバリデータを生成する（[`spec/scripts/build-validators.mjs`](../../../spec/scripts/build-validators.mjs)）。Workers は実行時のコード生成を禁じるので、バリデータは事前にコンパイルする。
+- `pnpm --dir spec build`（[`spec/package.json`](../../../spec/package.json)）を実行すると、定義が OpenAPI 3.1 と JSON Schema にコンパイルされる。続けて、コンポーネントのスキーマを TypeScript の型として書き出し（[`spec/scripts/build-types.mjs`](../../../spec/scripts/build-types.mjs)、D-128）、Ajv で単体のバリデータを生成する（[`spec/scripts/build-validators.mjs`](../../../spec/scripts/build-validators.mjs)）。型は文字列として書き出すので、TypeScript のコンパイラの API は要らず、リポジトリは TypeScript 7 だけを使う。スクリプトが知らないスキーマのキーワードがあると、ビルドを止める。Workers は実行時のコード生成を禁じるので、バリデータは事前にコンパイルする。
 - `spec/generated` の中身はすべてコミットする。
 
 ## それぞれの使い方

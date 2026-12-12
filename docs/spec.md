@@ -69,7 +69,7 @@ komado/
 ```
 
 - Write the API in TypeSpec in `spec/`, and commit the emitted OpenAPI 3.1 and JSON Schema. CI fails when the emitted files do not match the TypeSpec.
-- Generate the Swift (swift-openapi-generator) and TypeScript (openapi-typescript) types from the OpenAPI in `spec/`. CI fails on any mismatch between the app and the server.
+- Generate the Swift (swift-openapi-generator) and TypeScript (`spec/scripts/build-types.mjs`) types from the OpenAPI in `spec/`. CI fails on any mismatch between the app and the server.
 - Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. `komado-ops` builds from these tags; no workflow in this repository publishes an npm package or a container image of the server (D-096).
 - CI runs only for the directories that changed.
 - Do not put komado code in `komado-ops`. It only takes the server at a fixed tag and calls the Workers entry point.
