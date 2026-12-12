@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # The self-hosted komado server (D-097). Build from the repository root:
 #   docker build -f server/Dockerfile -t komado-server .
-FROM node:26-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1 AS build
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS build
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 # Node 25 and later ship without corepack, so install the pnpm that package.json names.
@@ -21,7 +21,7 @@ RUN pnpm --filter @komado/server deploy --prod --ignore-scripts /deploy \
     && mkdir /out && cp server/dist/node.mjs server/dist/THIRD_PARTY_LICENSES.txt LICENSE NOTICE /out/ \
     && cp -R /deploy/node_modules /out/node_modules
 
-FROM node:26-bookworm-slim@sha256:5df79989ed685e09f0a98019db4cebfb22fb9df1a53c0161664a011f7ff6b0f1
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f
 ENV NODE_ENV=production \
     PORT=8787 \
     SQLITE_PATH=/data/komado.db \
