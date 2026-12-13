@@ -50,7 +50,7 @@ flowchart LR
 レスポンスに項目を足す場合を考える。
 
 1. **まず公開 API の変更かどうかを決める。** 新しいエンドポイント、形の変更、新しいエラーコードは公開 API の選択である。[`docs/decisions/`](../../decisions/INDEX.md) の該当する分野のファイルに `Proposed` の行を足し、承認を待ってから、それに依存するコードを書く（9 章）。
-2. **[`spec/main.tsp`](../../../spec/main.tsp) を編集する。** `/v1` の中では後方互換を保つ。任意の項目を足し、名前の変更や削除はしない。
+2. **[`spec/main.tsp`](../../../spec/main.tsp) を編集する。** `/v1` の中では、[spec 6.8](../../spec.ja.md#68-v1-の互換性) の決まりに従って互換を保つ。エンドポイント、任意の項目、開いた union の値は足してよい。名前の変更、削除、必須にすること、制限を厳しくすることはしない。
 3. **再生成する。** `pnpm --dir spec build` を実行し、`spec/generated` の差分を確かめる。
 4. **サーバ。** `pnpm --dir server typecheck` が、新しい型が関わる箇所をすべて示す。実装したら、対応する契約テスト `server/test/<area>-contract.ts`（たとえば [`server/test/retention-contract.ts`](../../../server/test/retention-contract.ts)）でテストする。[`test/support/contracts.ts`](../../../server/test/support/contracts.ts) がこれをすべてのデータベースで実行する。
 5. **アプリ。** `cd app && swift test` が `KomadoAPI` を再生成し、コンパイルできなくなった箇所を示す。`KomadoCore` で新しい項目を使い、`MockTransport` を通すテストを書く。

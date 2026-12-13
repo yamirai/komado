@@ -275,7 +275,7 @@ Added to make them work:
 - The app reads the connection list with `GET /connections` when it syncs without a cursor (at launch or on a new Mac), and then follows changes to connections through `/sync` events. `/sync` keeps events only for the retention period, so it cannot rebuild older connections on its own.
 - A `/sync` cursor older than the retention period is refused with 410 `cursor_expired` (D-133), since events after it may have been deleted. The app then drops what it keeps and syncs again without a cursor; it does the same for 422 `invalid_cursor`. A cursor that keeps syncing does not expire.
 - Signed URLs for images and HTML point to the komado server itself (`/v1/assets/{id}/content`) and are valid for 15 minutes. The server checks the format, size and hash of what it receives before storing it. HTML is served as an attachment that does not run.
-- Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
+- Version the API and keep the previous version usable (section 6.8). Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
 - A feature added to v1 after v1.0, such as a new question kind, gets a name in the `features` of `/.well-known/komado` (D-132). A client uses it only with a server that lists it; v1.0 lists none.
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.
 - The enumerated values are open (D-129): a later version of v1 may add a question kind, urgency, link kind, answer route, question state, reply kind, image format, kind of file or kind of `/sync` event. A client reads such a value without failing: it skips events and files of a kind it does not know, shows a link of such a kind as `other`, shows a state it does not know by its name, and does not offer to answer a question of a kind it does not know. A server accepts only the values it knows and rejects others with 422 `invalid_request`.
@@ -319,6 +319,34 @@ Added to make them work:
 - Merge identical questions that arrive within 10 minutes into one.
 - Detect and reject secrets in known formats (API key prefixes, private keys and so on).
 - The concrete values for spotting unwanted sends live in `komado-ops`. The mechanism lives in `komado`.
+
+### 6.8 Compatibility of v1
+
+v1 is fixed from v1.0 (D-134). It covers what other versions of the app, other servers and people read or write:
+
+| Interface | Defined by |
+|---|---|
+| The HTTP API under `/v1`, and `/.well-known/komado` | `spec/main.tsp` |
+| The question card and the answer (section 5) | `spec/main.tsp` |
+| The export file (`format` `komado-export/1`) | D-084 |
+| The repository's `.komado.toml` | Section 8.2 |
+
+The MCP tools, the hooks, the `<komado-message>` wrapper, `~/.komado` and the Claude Code plugin ship with the app and change with it, so they are not covered.
+
+Within v1, these changes are allowed:
+
+- Adding an endpoint, an optional request field or a response field.
+- Adding a value to an open union: a question kind, urgency, link kind, answer route, question state, reply kind, image format, kind of file, kind of `/sync` event or error code (D-129, D-130). A feature that a server on an older v1 would refuse gets a name in `features` (D-132).
+- Adding an optional key to `.komado.toml` or a field to the export file.
+
+These need a new major version (`/v2`, `komado-export/2`):
+
+- Renaming or removing an endpoint, a field, a key or a value.
+- Making an optional field required.
+- Tightening a limit, such as a length, a count or a size.
+- Changing what a field or a value means.
+
+When v2 arrives, servers keep serving v1 for at least 3 months and list both versions in `apiVersions`. The app's update notification (section 7.9) brings users to a version that speaks v2 before v1 goes away.
 
 ---
 

@@ -76,8 +76,9 @@ Suppose you add a field to an endpoint's response.
    code is a choice about the public API: add a `Proposed` line to
    [`docs/decisions/`](../decisions/INDEX.md) and wait for approval before writing code that depends
    on it (chapter 9).
-2. **Edit [`spec/main.tsp`](../../spec/main.tsp).** Keep the change backward compatible within
-   `/v1`: add optional fields, do not rename or remove.
+2. **Edit [`spec/main.tsp`](../../spec/main.tsp).** Keep the change compatible within `/v1`, as
+   [spec 6.8](../spec.md#68-compatibility-of-v1) lists: add endpoints, optional fields and values of
+   open unions; do not rename, remove, require or tighten.
 3. **Regenerate:** `pnpm --dir spec build`, then review the diff in `spec/generated`.
 4. **Server:** `pnpm --dir server typecheck` shows every place the new type matters. Implement it,
    and test it in the matching contract suite, `server/test/<area>-contract.ts` (for example
