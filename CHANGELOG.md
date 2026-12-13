@@ -14,16 +14,16 @@ operators notice. The app and the server are released separately, under the tags
 
 ## Unreleased
 
-### App
+## app-v1.1.0 — 2026-12-14
 
-#### Changed
+### Changed
 
 - The Japanese text in the app reads more naturally and uses the same words for the same things.
 - Saving a new server or a new network setting for HTML files relaunches komado, so it takes effect at once.
 - Opening komado shows its main window; when it starts at login it still stays in the menu bar.
 - The main window says when you are not signed in, and has a button to sign in, instead of showing empty boxes.
 
-#### Fixed
+### Fixed
 
 - Settings… in the menu bar opens the Settings window in front of other apps.
 
