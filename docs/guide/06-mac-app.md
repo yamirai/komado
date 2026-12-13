@@ -19,7 +19,8 @@ Connections, Claude Code, Advanced).
    with defaults and HTML kept off the network, and the first-run window and the Advanced tab of
    the Settings window say why.
 3. Creates `AccountModel`, `ConnectionsModel`, `InboxModel`, `IntegrationModel` and `Updates`.
-4. After launch, starts the socket server and the hourly check of the Claude Code integration.
+4. After launch, opens the main window unless macOS started the app at login (spec 7.1), and starts
+   the socket server and the hourly check of the Claude Code integration.
 
 The app starts in the menu bar only (`LSUIElement`). `DockPresence`
 ([`Komado/DockPresence.swift`](../../app/Komado/DockPresence.swift)) switches it to a regular app,

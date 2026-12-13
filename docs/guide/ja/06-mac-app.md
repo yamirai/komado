@@ -12,7 +12,7 @@
 1. 初回の起動で、ログイン時にアプリを開く設定を登録する。
 2. `~/.komado` を用意し、`config.toml`（後述）を読む。ファイルを読めないときは、既定値と HTML のネットワーク遮断で動き、初回の手順の窓と、設定ウインドウの詳細のタブが理由を示す。
 3. `AccountModel`、`ConnectionsModel`、`InboxModel`、`IntegrationModel`、`Updates` を作る。
-4. 起動後に、ソケットサーバと、Claude Code 連携の 1 時間ごとの確認を始める。
+4. 起動後に、macOS がログイン時に起動したのでなければメインウインドウを開き（spec 7.1）、ソケットサーバと、Claude Code 連携の 1 時間ごとの確認を始める。
 
 アプリはメニューバーだけで起動する（`LSUIElement`）。窓をどれか開いている間は、`DockPresence`（[`Komado/DockPresence.swift`](../../../app/Komado/DockPresence.swift)）が通常のアプリに切り替え、Dock のアイコンとアプリのメニュー（`KomadoCommands`）を出す（D-109）。
 

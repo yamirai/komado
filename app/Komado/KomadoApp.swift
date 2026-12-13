@@ -55,6 +55,7 @@ private struct MenuLabel: View {
     let settings: SettingsNavigator
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
+    @State private var shownRevealRequest = 0
 
     var body: some View {
         HStack(spacing: 2) {
@@ -70,7 +71,12 @@ private struct MenuLabel: View {
             guard invite != nil else { return }
             settings.open(.connections)
         }
-        .onChange(of: inbox.revealRequest) { openWindow.inFront(id: "inbox") }
+        // `initial`, as the request made at launch can come before this label first appears.
+        .onChange(of: inbox.revealRequest, initial: true) { _, request in
+            guard request != shownRevealRequest else { return }
+            shownRevealRequest = request
+            openWindow.inFront(id: "inbox")
+        }
         .onChange(of: account.onboardingRequest) { openWindow.inFront(id: "welcome") }
         // The first sign-in on this Mac ends on the first-run window's optional steps.
         .onChange(of: integration.offerRequest) { openWindow.inFront(id: "welcome") }

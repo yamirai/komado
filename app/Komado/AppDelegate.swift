@@ -48,6 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         dockPresence.start()
+        if !launchedAsLoginItem { inbox.showWindow() }
         Task { await integration.watch() }
         let methods = BridgeMethods(account: account)
         let bridge = BridgeServer(socket: KomadoHome().socket, verifier: CodeSignaturePeerVerifier()) { request in
@@ -62,6 +63,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Claude Code cannot reach the app until it is restarted; the app itself still works.
             NSLog("komado: the socket for Claude Code could not be opened: \(error)")
         }
+    }
+
+    /// Opened by the user, komado shows its main window; started by macOS at login it stays in the
+    /// menu bar (spec 7.1).
+    private var launchedAsLoginItem: Bool {
+        guard let event = NSAppleEventManager.shared().currentAppleEvent, event.eventID == kAEOpenApplication else { return false }
+        return event.paramDescriptor(forKeyword: keyAEPropData)?.enumCodeValue == keyAELaunchedAsLogInItem
     }
 
     /// Clicking the Dock icon brings the main window back.
