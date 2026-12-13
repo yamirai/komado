@@ -11,14 +11,15 @@ import SwiftUI
 @MainActor
 @Observable
 final class AccountModel {
-    enum Step { case terms, signIn, setUp, done, unreachable }
+    /// `checking` lasts from launch until the server or the cache says who is signed in.
+    enum Step { case checking, terms, signIn, setUp, done, unreachable }
 
     let serverURL: URL
     /// Why ~/.komado/config.toml was not used, shown until the file is fixed.
     let configProblem: String?
     /// What one-pager HTML may reach on the network (spec 7.4).
     let htmlNetwork: HTMLNetwork
-    private(set) var step: Step = .terms
+    private(set) var step: Step = .checking
     /// Changes whenever someone has to agree, sign in or choose an ID, so the first-run window opens.
     private(set) var onboardingRequest = 0
     var errorMessage: String?

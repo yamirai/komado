@@ -18,6 +18,8 @@ struct WelcomeView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             switch account.step {
+            case .checking:
+                ProgressView()
             case .terms:
                 Text("Welcome to komado").font(.title2)
                 Text("komado brings the decisions your teammates' Claude Code needs from you to one place, and hands your answers back to their sessions.")

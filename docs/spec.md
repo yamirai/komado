@@ -380,6 +380,7 @@ When v2 arrives, servers keep serving v1 for at least 3 months and list both ver
 - **Decision log**: search by title or thread name. Each row shows the chosen option, who decided and when. Shows the question card as of the decision, the chosen option, the note and who decided.
 - **Threads**: the thread name in a card shows only that thread's questions and decisions in the boxes until the filter is cleared.
 - **Toolbar**: Refresh and Preview. The window title is the box shown.
+- **Not signed in**: until the user has signed in and chosen an ID, the window shows that instead of the boxes, with a button that opens the first-run window; when the server cannot be reached and nothing is cached, it says so with Try again.
 
 ### 7.3 Managing connections
 

@@ -19,7 +19,9 @@ struct MenuPopover: View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
-            if account.step != .done {
+            if account.step == .checking {
+                ProgressView().frame(maxWidth: .infinity).padding(12)
+            } else if account.step != .done {
                 signedOut
             } else if let open = inbox.card(for: openID), open.answerableVersion != nil {
                 MenuQuestion(inbox: inbox, open: open, back: { self.openID = nil }) {

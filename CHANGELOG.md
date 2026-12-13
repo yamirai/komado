@@ -21,6 +21,7 @@ operators notice. The app and the server are released separately, under the tags
 - The Japanese text in the app reads more naturally and uses the same words for the same things.
 - Saving a new server or a new network setting for HTML files relaunches komado, so it takes effect at once.
 - Opening komado shows its main window; when it starts at login it still stays in the menu bar.
+- The main window says when you are not signed in, and has a button to sign in, instead of showing empty boxes.
 
 ## server-v1.0.1 — 2026-12-13
 

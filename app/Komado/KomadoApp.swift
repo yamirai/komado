@@ -23,7 +23,7 @@ struct KomadoApp: App {
         .menuBarExtraStyle(.window)
 
         Window("komado", id: "inbox") {
-            InboxView(model: delegate.inbox)
+            InboxView(model: delegate.inbox, account: delegate.account)
         }
         .defaultSize(width: 1100, height: 700)
         .keyboardShortcut("0")

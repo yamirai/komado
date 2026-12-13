@@ -381,6 +381,16 @@
         }
       }
     },
+    "Choose your ID…": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ID を決める…"
+          }
+        }
+      }
+    },
     "Clarification from %@": {
       "localizations": {
         "ja": {
@@ -1701,6 +1711,16 @@
         }
       }
     },
+    "Sign in to see the questions waiting for you.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインすると、あなた宛ての質問がここに表示されます。"
+          }
+        }
+      }
+    },
     "Sign in with Google": {
       "localizations": {
         "ja": {
@@ -2427,6 +2447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "まだ誰ともつながっていません"
+          }
+        }
+      }
+    },
+    "You are not signed in": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ログインしていません"
           }
         }
       }

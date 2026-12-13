@@ -7,8 +7,52 @@ import SwiftUI
 /// and the explainer or a sample in the preview on the right while one is open.
 struct InboxView: View {
     @Bindable var model: InboxModel
+    let account: AccountModel
+    @Environment(\.openWindow) private var openWindow
 
     var body: some View {
+        if account.step == .done {
+            boxes
+        } else {
+            notReady
+        }
+    }
+
+    /// Until someone is signed in with an ID, the boxes would only look empty, so the window says
+    /// what is missing and opens the first-run window to do it (spec 7.1).
+    @ViewBuilder
+    private var notReady: some View {
+        switch account.step {
+        case .checking:
+            ProgressView()
+        case .unreachable:
+            ContentUnavailableView {
+                Label("The komado server cannot be reached", systemImage: "wifi.exclamationmark")
+            } actions: {
+                Button("Try again") { Task { await account.refreshStep() } }
+            }
+        case .setUp:
+            ContentUnavailableView {
+                Label("Choose your ID", systemImage: "person.crop.circle")
+            } description: {
+                Text("Others see you by this ID and send you questions to it. It cannot be changed later.")
+            } actions: {
+                Button("Choose your ID…") { openWindow.inFront(id: "welcome") }
+                    .buttonStyle(.borderedProminent)
+            }
+        case .terms, .signIn, .done:
+            ContentUnavailableView {
+                Label("You are not signed in", systemImage: "person.crop.circle")
+            } description: {
+                Text("Sign in to see the questions waiting for you.")
+            } actions: {
+                Button("Sign in…") { openWindow.inFront(id: "welcome") }
+                    .buttonStyle(.borderedProminent)
+            }
+        }
+    }
+
+    private var boxes: some View {
         NavigationSplitView {
             sidebar
         } detail: {
