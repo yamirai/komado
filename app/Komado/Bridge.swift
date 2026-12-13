@@ -221,17 +221,16 @@ struct BridgeMethods {
                 message: "Give an optionId from the card for a choice, or a note for an open question."
             )
         }
-        let label = AnswerSubmission.buttonLabel(card: question.card, optionID: answer.optionID)
         do {
             _ = try await account.send(answer).value
         } catch QuestionsService.Failure.refused(let refusal) {
-            throw BridgeError(code: "refused", message: refusal.message)
+            throw BridgeError(code: "refused", message: refusal.messageForClaude)
         } catch QuestionsService.Failure.gone {
             throw BridgeError(code: "not_waiting", message: "\(id) is not waiting for the user's decision.")
         } catch QuestionsService.Failure.failed {
             throw BridgeError(code: "failed", message: "The answer to \(id) could not be sent. Nothing was recorded.")
         }
-        return "Recorded \"\(label)\" on \(id)."
+        return AnswerSubmission.recordedForClaude(card: question.card, optionID: answer.optionID, questionID: id)
     }
 
     /// A clarification request on a question waiting for the user, or a supplement on one of the
@@ -251,7 +250,7 @@ struct BridgeMethods {
                 ? "Asked \(ServerText.handle(question.asker.handle)) for clarification on \(ServerText.id(id))."
                 : "Added a supplement to \(id); it is waiting for an answer again."
         } catch QuestionsService.Failure.refused(let refusal) {
-            throw BridgeError(code: "refused", message: refusal.message)
+            throw BridgeError(code: "refused", message: refusal.messageForClaude)
         }
     }
 
@@ -265,7 +264,7 @@ struct BridgeMethods {
         do {
             try await questions.cancel(question)
         } catch QuestionsService.Failure.refused(let refusal) {
-            throw BridgeError(code: "refused", message: refusal.cancelMessage)
+            throw BridgeError(code: "refused", message: refusal.cancelMessageForClaude)
         }
         account.syncSoon()
         return "Cancelled \(id). Its recipient no longer sees it."

@@ -50,6 +50,22 @@ public struct AnswerSubmission: Equatable, Sendable {
     }
 
     /// The decision button's label: "Decide on A: label", "Done" or "Answer".
+    /// What Claude is told once an answer is recorded. An option is named by its letter, never by its
+    /// label, which the asker wrote and which reaches Claude only inside a komado-message.
+    public static func recordedForClaude(card: Components.Schemas.QuestionCard, optionID: String?, questionID: String) -> String {
+        let id = ServerText.id(questionID)
+        switch card.kind.known {
+        case .choice:
+            guard let index = (card.options ?? []).firstIndex(where: { $0.id == optionID }) else { break }
+            return "Recorded option \(OptionKeys.letter(at: index)) as the decision on \(id)."
+        case .task:
+            return "Recorded \(id) as done."
+        case .open, nil:
+            break
+        }
+        return "Recorded the answer on \(id)."
+    }
+
     public static func buttonLabel(card: Components.Schemas.QuestionCard, optionID: String?) -> String {
         switch card.kind.known {
         case .choice:

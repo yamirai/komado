@@ -37,6 +37,17 @@ public enum AnswerRefusal: Equatable, Sendable {
         }
     }
 
+    /// The refusal as Claude is told it: fixed English, since Claude reads it as komado's own words.
+    public var messageForClaude: String {
+        switch self {
+        case .alreadyDecided(let handle?): "\(handle) has already decided this question."
+        case .alreadyDecided(nil): "This question has already been decided."
+        case .cancelled: "The asker cancelled this question."
+        case .changed: "The question changed while the user was deciding; they need to check it and decide again."
+        case .other: "The server did not accept the answer."
+        }
+    }
+
     /// The same refusal, told to the asker whose cancel did not go through.
     public var cancelMessage: String {
         switch self {
@@ -45,6 +56,17 @@ public enum AnswerRefusal: Equatable, Sendable {
         case .cancelled: String(localized: "This question is already cancelled.")
         case .changed: String(localized: "The question changed. Check it and try again.")
         case .other: String(localized: "The question could not be cancelled.")
+        }
+    }
+
+    /// The refusal of a cancel as Claude is told it, in fixed English.
+    public var cancelMessageForClaude: String {
+        switch self {
+        case .alreadyDecided(let handle?): "\(handle) has already decided, so it can no longer be cancelled."
+        case .alreadyDecided(nil): "It has already been decided, so it can no longer be cancelled."
+        case .cancelled: "This question is already cancelled."
+        case .changed: "The question changed; check it and try again."
+        case .other: "The server did not cancel the question."
         }
     }
 }

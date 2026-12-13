@@ -32,12 +32,13 @@ public enum RecipientCheck {
         case .send:
             return nil
         case .unnamed(let suggestion?):
-            return "No recipient named. The first suggestion is \(suggestion.handle). Tell the engineer"
-                + " \"Asking \(suggestion.handle)\", then send again with to set to \(suggestion.handle)."
+            let handle = ServerText.handle(suggestion.handle)
+            return "No recipient named. The first suggestion is \(handle). Tell the engineer"
+                + " \"Asking \(handle)\", then send again with to set to \(handle)."
         case .unnamed(nil):
             return "No recipient named, and there is nobody to suggest: connect with someone in the komado app first."
         case .unknown(let named, let close):
-            let hint = close.isEmpty ? " Use komado_search to see who to ask." : " Close matches: \(close.map(\.handle).joined(separator: ", "))."
+            let hint = close.isEmpty ? " Use komado_search to see who to ask." : " Close matches: \(close.map { ServerText.handle($0.handle) }.joined(separator: ", "))."
             return "\(named) is not one of your connections.\(hint)"
         }
     }
