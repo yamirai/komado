@@ -32,6 +32,9 @@ Send one question card with `komado_ask`:
 - evidence in numbered order: what you looked at and found
 - the thread (the piece of work) and `urgency`: `blocking` only when the work cannot go on
 
+Before you attach HTML (the `explainer`, or an option's `html` sample), read `html.md` in this
+skill's directory and start from its templates in `templates/`.
+
 Never put secrets in a question: no keys, tokens, passwords or personal data. Attach only
 files from the project.
 

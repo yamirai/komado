@@ -43,3 +43,22 @@ private func json(_ path: String, in folder: URL = plugin) throws -> [String: An
         #expect(text.contains(required), "\(required)")
     }
 }
+
+// The skill's HTML guide and templates ship with it, and the templates stay self-contained (D-137).
+@Test func carriesTheOnePagerHTMLGuideAndTemplates() throws {
+    let skill = plugin.appending(path: "skills/komado")
+    #expect(try String(contentsOf: skill.appending(path: "SKILL.md"), encoding: .utf8).contains("html.md"))
+    let guide = try String(contentsOf: skill.appending(path: "html.md"), encoding: .utf8)
+    for required in ["templates/explainer.html", "templates/sample.html", "examples/explainer.html",
+                     "Say first what you need decided", "Start from the premises", "Show it rather than tell it",
+                     "Keep the words few", "Embed every image in the file as a `data:` URI"] {
+        #expect(guide.contains(required), "\(required)")
+    }
+    for name in ["templates/explainer", "templates/sample", "examples/explainer", "examples/sample-a", "examples/sample-b"] {
+        let page = try String(contentsOf: skill.appending(path: "\(name).html"), encoding: .utf8)
+        #expect(page.contains("color-scheme: light dark"), "\(name)")
+        for outside in ["<script", "<link", "@import", "src=\"http", "url(http"] {
+            #expect(!page.contains(outside), "\(name): \(outside)")
+        }
+    }
+}

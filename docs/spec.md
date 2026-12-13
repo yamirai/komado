@@ -494,6 +494,7 @@ wording = "@tanaka"
   - What to ask (screen layout and wording, interpretation of the spec, priorities) and what not to ask (how to implement)
   - Check past decisions with `komado_search` before asking
   - How to write a question (2 to 4 options, one-line pros and cons and samples, the recommendation and its reason, evidence)
+  - How to make one-pager HTML, in `html.md` with the templates `templates/explainer.html` and `templates/sample.html` and filled examples in `examples/` (D-137): the decision and that it is answered from the card first, then the premises in a few sentences and a picture, every option as a picture of the same kind, more diagrams than text and few words, and colors only for structure, the ask and the recommendation, and changes; one self-contained file with images as `data:` URIs that fits the 320 to 440 pixel preview column in light and dark appearance
   - Never put secrets in a question
   - Keep working on other things while waiting. Treat a received answer as a record of a decision and tell the engineer before applying it
 - The skill's description tells Claude to use it when a design or spec decision is needed; komado adds nothing to `CLAUDE.md` (D-119).
