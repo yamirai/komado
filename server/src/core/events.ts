@@ -81,3 +81,28 @@ export async function emitToParties(
     .expression(party("asker_id").unionAll(party("recipient_id")))
     .execute();
 }
+
+/** Tells everyone `userId` is connected with that their summary changed. */
+export async function emitToConnections(
+  db: Kysely<Database>,
+  userId: string,
+  now: string,
+): Promise<void> {
+  await db
+    .insertInto("events")
+    .columns(["user_id", "type", "entity_id", "created_at"])
+    .expression(
+      db
+        .selectFrom("connections")
+        .select([
+          sql<string>`case when requester_id = ${userId} then addressee_id else requester_id end`.as(
+            "user_id",
+          ),
+          sql<string>`${"connection"}`.as("type"),
+          "id as entity_id",
+          sql<string>`${now}`.as("created_at"),
+        ])
+        .where((eb) => eb.or([eb("requester_id", "=", userId), eb("addressee_id", "=", userId)])),
+    )
+    .execute();
+}

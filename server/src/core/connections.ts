@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-import { type ExpressionBuilder, type Kysely, sql } from "kysely";
+import { type ExpressionBuilder, type Kysely } from "kysely";
 import type { Schemas } from "./contract";
 import { isUniqueViolation } from "./db-errors";
 import { newId } from "./ids";
@@ -25,31 +25,6 @@ export function otherParty(
   userId: string,
 ): string {
   return row.requester_id === userId ? row.addressee_id : row.requester_id;
-}
-
-/** Tells everyone `userId` is connected with that their summary changed. */
-export async function emitToConnections(
-  db: Kysely<Database>,
-  userId: string,
-  now: string,
-): Promise<void> {
-  await db
-    .insertInto("events")
-    .columns(["user_id", "type", "entity_id", "created_at"])
-    .expression(
-      db
-        .selectFrom("connections")
-        .select([
-          sql<string>`case when requester_id = ${userId} then addressee_id else requester_id end`.as(
-            "user_id",
-          ),
-          sql<string>`${"connection"}`.as("type"),
-          "id as entity_id",
-          sql<string>`${now}`.as("created_at"),
-        ])
-        .where(ofUser(userId)),
-    )
-    .execute();
 }
 
 function findPair(db: Kysely<Database>, a: string, b: string) {
