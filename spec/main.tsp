@@ -373,15 +373,135 @@ model Me {
 // ---------------------------------------------------------------------------
 // Errors (D-035)
 
+/**
+ * The machine-readable error codes (D-130), with the HTTP status each comes with. Open (D-129): a
+ * later version of v1 may add a code, and a client handles a code it does not know by the status.
+ */
+union ProblemCode {
+  /** 409: the question has already been decided; `detail` names who decided it */
+  "already_decided",
+
+  /** 409: the decision has already reached the asking session */
+  "already_delivered",
+
+  /** 409: the file of this asset is already uploaded */
+  "already_uploaded",
+
+  /** 404: no such asset, or not one the user may read */
+  "asset_not_found",
+
+  /** 409: the asker has cancelled the question */
+  "cancelled",
+
+  /** 404: no such connection of the user */
+  "connection_not_found",
+
+  /** 403: the account's email domain may not sign in to this server (D-080) */
+  "domain_not_allowed",
+
+  /** 409: the user's ID is set and cannot change */
+  "handle_immutable",
+
+  /** 409: the user must set an ID first */
+  "handle_required",
+
+  /** 409: another user has this ID */
+  "handle_taken",
+
+  /** 500: the server failed */
+  "internal",
+
+  /** 422: the answer does not fit the question's kind or options */
+  "invalid_answer",
+
+  /** 422: the card breaks a rule across its fields (spec 5) */
+  "invalid_card",
+
+  /** 422: the `/sync` cursor is not one the server gave */
+  "invalid_cursor",
+
+  /** 401: the ID token or refresh token is not valid */
+  "invalid_grant",
+
+  /** 400: the request body is not JSON */
+  "invalid_json",
+
+  /** 400: `limit` is not a whole number from 1 to 100 */
+  "invalid_limit",
+
+  /** 400: `q` is longer than 200 characters */
+  "invalid_query",
+
+  /** 422: the request body does not match its schema, including a value this server does not know (D-129) */
+  "invalid_request",
+
+  /** 403: the signed URL is not valid or has expired */
+  "invalid_signature",
+
+  /** 404: the invite is unknown, used, expired or the user's own */
+  "invite_not_found",
+
+  /** 403: only the asker can do this */
+  "not_asker",
+
+  /** 422: the parties of the question are no longer connected */
+  "not_connected",
+
+  /** 409: the question has not been decided yet */
+  "not_decided",
+
+  /** 404: no such endpoint */
+  "not_found",
+
+  /** 403: only the recipient can do this */
+  "not_recipient",
+
+  /** 404: no such question, or not one the user is a party to */
+  "question_not_found",
+
+  /** 429: a send-rate limit was reached; `Retry-After` says when to try again */
+  "rate_limited",
+
+  /** 422: the card's recipient is not connected with the asker */
+  "recipient_not_connected",
+
+  /** 422: the card or file looks like it contains a secret (spec 6.7) */
+  "secret_detected",
+
+  /** 404: the card's thread is not one of the asker's */
+  "thread_not_found",
+
+  /** 413: the uploaded file is larger than declared */
+  "too_large",
+
+  /** 401: no valid access token */
+  "unauthenticated",
+
+  /** 409: the question changed since the version sent; reload it and try again */
+  "version_conflict",
+
+  /** 422: the uploaded file is not of its declared format */
+  "wrong_format",
+
+  /** 422: the uploaded file does not match its declared hash */
+  "wrong_hash",
+
+  /** 422: the upload's Content-Type is not the declared one */
+  "wrong_media_type",
+
+  /** 422: the uploaded file's size is not the declared one */
+  "wrong_size",
+
+  string,
+}
+
 /** RFC 9457 Problem Details with a machine-readable code. */
 model Problem {
   type: string;
   title: string;
   status: int32;
   detail?: string;
-
-  /** Stable machine-readable error code, such as `recipient_not_connected`. */
-  code: string;
+  code: ProblemCode;
 }
 
 @error

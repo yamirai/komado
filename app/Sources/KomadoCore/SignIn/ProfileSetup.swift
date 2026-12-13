@@ -32,7 +32,7 @@ public enum ProfileSetup {
         switch output {
         case .ok(let ok):
             return try ok.body.json
-        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code) == "handle_taken":
+        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code.known) == .handleTaken:
             throw Failure.handleTaken
         case .unauthorized:
             throw KomadoSession.Failure.signedOut

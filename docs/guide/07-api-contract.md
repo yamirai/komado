@@ -54,7 +54,9 @@ build: the server's typecheck or the app's `swift test`.
   versions, newest first; the previous version stays usable when a new one arrives (D-020). The
   app refuses a server that does not list `v1`.
 - **Errors** are `application/problem+json` (RFC 9457) with a `code` the app can switch on, such
-  as `already_decided`, `recipient_not_connected` or `rate_limited`.
+  as `already_decided`, `recipient_not_connected` or `rate_limited`. `ProblemCode` in
+  [`spec/main.tsp`](../../spec/main.tsp) lists them all (D-130), and the server's `ProblemError`
+  takes only a listed code, so a new code fails the server's typecheck until it is added there.
 - **Open values.** Enumerated values, such as a card's `kind` or a question's `state`, and the
   kinds of files and `/sync` events are open (D-129): a later version of v1 may add one. The app
   reads them through `OpenValue` in

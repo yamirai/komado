@@ -26,5 +26,6 @@ extension Components.Schemas.LinkKind: OpenValue {}
 extension Components.Schemas.AnswerRoute: OpenValue {}
 extension Components.Schemas.QuestionState: OpenValue {}
 extension Components.Schemas.ReplyKind: OpenValue {}
+extension Components.Schemas.ProblemCode: OpenValue {}
 extension Components.Schemas.ImageAssetFields.MediaTypePayload: OpenValue {}
 extension Components.Schemas.ImageAssetRef.MediaTypePayload: OpenValue {}

@@ -12,7 +12,7 @@ public enum AnswerRefusal: Equatable, Sendable {
     case other
 
     init(_ problem: Components.Schemas.Problem?) {
-        self.init(code: problem?.code, detail: problem?.detail)
+        self.init(code: problem?.code.rawValue, detail: problem?.detail)
     }
 
     public init(code: String?, detail: String?) {

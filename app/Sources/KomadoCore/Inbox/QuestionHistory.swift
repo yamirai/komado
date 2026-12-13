@@ -135,7 +135,7 @@ public struct QuestionsService: Sendable {
         case .forbidden: throw Failure.recipientRefused
         case .unprocessableContent(let invalid):
             let problem = try? invalid.body.applicationProblemJson
-            if problem?.code == "recipient_not_connected" { throw Failure.recipientRefused }
+            if problem?.code.known == .recipientNotConnected { throw Failure.recipientRefused }
             throw Failure.invalidCard(problem?.detail ?? problem?.title ?? "")
         case .unauthorized: throw KomadoSession.Failure.signedOut
         default: throw Failure.failed

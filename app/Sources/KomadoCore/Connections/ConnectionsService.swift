@@ -48,7 +48,7 @@ public struct ConnectionsService: Sendable {
         switch try await client.v1GetInvite(path: .init(token: invite.token)) {
         case .ok(let ok): return try ok.body.json.inviter
         case .notFound: throw Failure.inviteNotFound
-        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code) == "handle_required":
+        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code.known) == .handleRequired:
             throw Failure.needsID
         default: throw Failure.rejected
         }
@@ -58,7 +58,7 @@ public struct ConnectionsService: Sendable {
         switch try await client.connectionsCreate(body: .json(.init(inviteToken: invite.token))) {
         case .created(let created): return try created.body.json
         case .notFound: throw Failure.inviteNotFound
-        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code) == "handle_required":
+        case .conflict(let conflict) where (try? conflict.body.applicationProblemJson.code.known) == .handleRequired:
             throw Failure.needsID
         default: throw Failure.rejected
         }

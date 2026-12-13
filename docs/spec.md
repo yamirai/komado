@@ -277,7 +277,7 @@ Added to make them work:
 - Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.
 - The enumerated values are open (D-129): a later version of v1 may add a question kind, urgency, link kind, answer route, question state, reply kind, image format, kind of file or kind of `/sync` event. A client reads such a value without failing: it skips events and files of a kind it does not know, shows a link of such a kind as `other`, shows a state it does not know by its name, and does not offer to answer a question of a kind it does not know. A server accepts only the values it knows and rejects others with 422 `invalid_request`.
-- Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code` (for example `recipient_not_connected`).
+- Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code`. `ProblemCode` in `spec/main.tsp` lists every code with its status (D-130). The list is open: a later version of v1 may add a code, and a client handles a code it does not know by the HTTP status.
 
 ### 6.5 Data model
 

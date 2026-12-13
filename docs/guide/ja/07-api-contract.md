@@ -40,7 +40,7 @@ flowchart LR
 ## API が守る決まり
 
 - **バージョン付きのパス。** すべて `/v1` の下にある。`GET /.well-known/komado` は対応するバージョンを新しい順に返し、新しいバージョンが出ても前のバージョンは使い続けられる（D-020）。アプリは `v1` を返さないサーバを拒否する。
-- **エラー**は `application/problem+json`（RFC 9457）で、アプリが分岐に使える `code` を持つ。`already_decided`、`recipient_not_connected`、`rate_limited` などである。
+- **エラー**は `application/problem+json`（RFC 9457）で、アプリが分岐に使える `code` を持つ。`already_decided`、`recipient_not_connected`、`rate_limited` などである。すべてのコードは [`spec/main.tsp`](../../../spec/main.tsp) の `ProblemCode` に並んでいる（D-130）。サーバの `ProblemError` は一覧にあるコードしか受け付けないので、新しいコードは、そこに足すまでサーバの型検査で失敗する。
 - **開いた値。** 列挙された値（カードの `kind` や質問の `state` など）と、ファイルや `/sync` のイベントの種類は開いている（D-129）。v1 の後の版で値が増えることがある。アプリは [`app/Sources/KomadoAPI/OpenValue.swift`](../../../app/Sources/KomadoAPI/OpenValue.swift) の `OpenValue` を通して読む。知らない値では `known` が nil になり、アプリは失敗せずに、読み飛ばすか、そのまま表示する。
 - **質問カードと回答**は spec 5 の形に従う。複数の項目にまたがる決まり（たとえば推奨にできる選択肢は 1 つだけ）は、サーバがコードで検査し、422 の `invalid_card` か `invalid_answer` を返す。
 - **ID** は、型の接頭辞を持つ不透明な文字列である（`qst_`、`usr_` など）。

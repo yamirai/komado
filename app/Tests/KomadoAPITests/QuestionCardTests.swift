@@ -60,3 +60,10 @@ import Testing
     let decoded = try JSONDecoder().decode(Components.Schemas.QuestionState.self, from: Data(#""decided""#.utf8))
     #expect(decoded == .init(.decided))
 }
+
+@Test func readsAnErrorWithACodeAddedInALaterVersion() throws {
+    let json = #"{"type":"about:blank","title":"Slow down","status":429,"code":"too_many_threads"}"#
+    let problem = try JSONDecoder().decode(Components.Schemas.Problem.self, from: Data(json.utf8))
+    #expect(problem.code.known == nil && problem.code.rawValue == "too_many_threads")
+    #expect(problem.status == 429)
+}
