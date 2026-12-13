@@ -273,6 +273,7 @@ Added to make them work:
 | `PUT` / `GET` | `/assets/{id}/content` | Upload or download the content through a signed URL, authorized by the URL's signature rather than an access token | Signed URLs |
 
 - The app reads the connection list with `GET /connections` when it syncs without a cursor (at launch or on a new Mac), and then follows changes to connections through `/sync` events. `/sync` keeps events only for the retention period, so it cannot rebuild older connections on its own.
+- A `/sync` cursor older than the retention period is refused with 410 `cursor_expired` (D-131), since events after it may have been deleted. The app then drops what it keeps and syncs again without a cursor; it does the same for 422 `invalid_cursor`. A cursor that keeps syncing does not expire.
 - Signed URLs for images and HTML point to the komado server itself (`/v1/assets/{id}/content`) and are valid for 15 minutes. The server checks the format, size and hash of what it receives before storing it. HTML is served as an attachment that does not run.
 - Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.

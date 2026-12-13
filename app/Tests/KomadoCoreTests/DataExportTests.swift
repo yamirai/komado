@@ -35,6 +35,7 @@ private actor DecidedStore: LocalStore {
     func remember(_ decision: Decision) {}
     func connections() -> [Connection] { [] }
     func replaceConnections(_ connections: [Connection]) {}
+    func forgetSynced() {}
     func replies(for questionID: String) -> [Components.Schemas.Reply] {
         [.init(id: "rpl_1", questionId: questionID, kind: .init(.clarification), author: person("me"), body: "Which screen?", createdAt: Date(timeIntervalSince1970: 1))]
     }

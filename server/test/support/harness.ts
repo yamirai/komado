@@ -47,9 +47,10 @@ export function useHarness(
     verifyIdToken?: IdTokenVerifier;
     publicOrigin?: string;
     limits?: Partial<Limits>;
+    retentionDays?: number;
   } = {},
 ): Harness {
-  const { verifyIdToken = acceptAll, publicOrigin, limits } = options;
+  const { verifyIdToken = acceptAll, publicOrigin, limits, retentionDays } = options;
   let now = new Date("2026-11-21T00:00:00.000Z");
   let db: Kysely<Database>;
   let app: ReturnType<typeof createApp>;
@@ -66,6 +67,7 @@ export function useHarness(
       storage,
       assetSigningKey: "test-signing-key",
       limits: { ...DEFAULT_LIMITS, ...limits },
+      retentionDays,
       ...(publicOrigin ? { publicOrigin } : {}),
     });
   });

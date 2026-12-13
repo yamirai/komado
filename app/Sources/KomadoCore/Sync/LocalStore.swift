@@ -24,6 +24,8 @@ public protocol LocalStore: Sendable {
     func replaceConnections(_ connections: [Connection]) async
     /// Clarification requests and supplements on a question, oldest first.
     func replies(for questionID: String) async -> [Components.Schemas.Reply]
+    /// Drops everything synced and the cursor, so the next sync starts over without a cursor.
+    func forgetSynced() async throws
 }
 
 /// The store in memory, for before sign-in, for when the encrypted cache (KomadoCache, D-091) cannot be opened, and for tests.
@@ -77,4 +79,11 @@ public actor MemoryLocalStore: LocalStore {
         connectionsByID = Dictionary(connections.map { ($0.id, $0) }, uniquingKeysWith: { _, last in last })
     }
     public func replies(for questionID: String) -> [Components.Schemas.Reply] { repliesByQuestion[questionID] ?? [] }
+    public func forgetSynced() {
+        storedCursor = nil
+        questionsByID = [:]
+        decisionsByQuestion = [:]
+        connectionsByID = [:]
+        repliesByQuestion = [:]
+    }
 }

@@ -45,6 +45,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -122,6 +128,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -216,6 +228,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -292,6 +310,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -405,6 +429,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -467,6 +497,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -540,6 +576,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -627,6 +669,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -688,6 +736,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -760,6 +814,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -853,6 +913,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -918,6 +984,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -975,6 +1047,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -1059,6 +1137,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -1124,6 +1208,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -1185,6 +1275,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -1256,6 +1352,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -1317,6 +1419,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -1398,6 +1506,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -1465,6 +1579,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -1541,6 +1661,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -1622,6 +1748,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -1692,6 +1824,12 @@ paths:
             application/problem+json:
               schema:
                 $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
         '413':
           description: Client error
           content:
@@ -1725,6 +1863,10 @@ paths:
   /v1/sync:
     get:
       operationId: V1_sync
+      description: |-
+        Every change since the cursor. A cursor older than the server's retention period is refused
+        with 410 `cursor_expired`, since events after it may have been deleted; the client then clears
+        what it keeps and syncs again without a cursor (D-131).
       parameters:
         - name: cursor
           in: query
@@ -1782,6 +1924,12 @@ paths:
                 $ref: '#/components/schemas/Problem'
         '409':
           description: The request conflicts with the current state of the server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '410':
+          description: Client error
           content:
             application/problem+json:
               schema:
@@ -2210,6 +2358,7 @@ components:
             - asset_not_found
             - cancelled
             - connection_not_found
+            - cursor_expired
             - domain_not_allowed
             - handle_immutable
             - handle_required

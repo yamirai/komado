@@ -61,6 +61,7 @@ if (import.meta.main) {
     storage,
     assetSigningKey: required(env, "ASSET_SIGNING_KEY"),
     limits: settings.limits,
+    retentionDays: settings.retentionDays,
     port: Number(env.PORT ?? 8787),
     // Required (D-104): without it, invite links and signed URLs would be built from the request's
     // Host, which a client chooses and which behind a proxy is the internal address.

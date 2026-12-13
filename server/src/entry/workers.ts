@@ -22,6 +22,7 @@ export default {
       storage: r2Storage(env.ASSETS),
       assetSigningKey: env.ASSET_SIGNING_KEY,
       limits: settings.limits,
+      retentionDays: settings.retentionDays,
       ...(env.PUBLIC_ORIGIN ? { publicOrigin: env.PUBLIC_ORIGIN } : {}),
     });
     return app.fetch(request, env, ctx);

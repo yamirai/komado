@@ -176,6 +176,15 @@ public final class SQLCipherLocalStore: LocalStore {
         }
     }
 
+    public func forgetSynced() throws {
+        try queue.write { db in
+            for table in ["questions", "decisions", "connections", "replies"] {
+                try db.execute(sql: "DELETE FROM \(table)")
+            }
+            try db.execute(sql: "DELETE FROM meta WHERE key = 'cursor'")
+        }
+    }
+
     public func replies(for questionID: String) -> [Components.Schemas.Reply] {
         read(Components.Schemas.Reply.self, "SELECT json FROM replies WHERE question_id = ? ORDER BY created_at", [questionID])
     }

@@ -27,7 +27,7 @@ async function sync(h: Harness, who: Member, cursor?: string): Promise<Sync> {
 
 /** Incremental sync: each user sees only events about what they may see (spec 6.4, 6.5). */
 export function syncContract(openDb: OpenDb): void {
-  const h = useHarness(openDb);
+  const h = useHarness(openDb, { retentionDays: 90 });
 
   it("keeps the cursor behind recent events so one that shows up late is still delivered", async () => {
     const asker = await member(h, "asker_settle");
@@ -158,5 +158,26 @@ export function syncContract(openDb: OpenDb): void {
     const second = await sync(h, who, first.cursor);
     expect(second.events).toHaveLength(1);
     expect(second.hasMore).toBe(false);
+  });
+
+  it("expires a cursor from before the retention period, but not one that keeps syncing (D-131)", async () => {
+    const day = 24 * 60 * 60 * 1000;
+    const a = await member(h, "expiry_s9");
+    const b = await member(h, "peer_s9");
+    await connectMembers(h, a, b);
+    h.advance(SETTLE_MS);
+    const idle = (await sync(h, b)).cursor;
+    // A client that syncs within the period, even with nothing new, keeps its cursor current.
+    h.advance(60 * day);
+    const later = await sync(h, { ...b, token: await h.signIn("peer_s9") }, idle);
+    h.advance(60 * day);
+    const token = await h.signIn("peer_s9");
+    expect((await sync(h, { ...b, token }, later.cursor)).events).toEqual([]);
+
+    const expired = await h.call("GET", `/v1/sync?cursor=${idle}`, { token });
+    expect(expired.status).toBe(410);
+    expect(await expired.json()).toMatchObject({ code: "cursor_expired" });
+    // A cursor without its time is not one this server gave.
+    expect((await h.call("GET", "/v1/sync?cursor=5", { token })).status).toBe(422);
   });
 }

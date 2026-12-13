@@ -59,7 +59,15 @@ public actor SyncEngine {
             await store.replaceConnections(list.connections)
         }
         while true {
-            let page = try await client.v1Sync(query: .init(cursor: cursor)).ok.body.json
+            let response = try await client.v1Sync(query: .init(cursor: cursor))
+            if cursor != nil, Self.refusesCursor(response) {
+                // Events after the cursor may be deleted, and with them the news of deleted
+                // questions, so what is kept is dropped and read again from the start (D-131).
+                try Task.checkCancellation()
+                try await store.forgetSynced()
+                return try await readPages()
+            }
+            let page = try response.ok.body.json
             // Stopped while the page was on its way: what it holds belongs to whoever was signed in.
             try Task.checkCancellation()
             // Events of a kind added in a later version are skipped; the cursor still passes them (D-129).
@@ -67,6 +75,14 @@ public actor SyncEngine {
             // A page that claims more without moving the cursor would repeat forever.
             guard page.hasMore, page.cursor != cursor else { break }
             cursor = page.cursor
+        }
+    }
+
+    static func refusesCursor(_ response: Operations.V1Sync.Output) -> Bool {
+        switch response {
+        case .gone(let gone): (try? gone.body.applicationProblemJson.code.known) == .cursorExpired
+        case .unprocessableContent(let refused): (try? refused.body.applicationProblemJson.code.known) == .invalidCursor
+        default: false
         }
     }
 

@@ -81,6 +81,25 @@ private final class MemoryKeyItem: CacheKeyItem, @unchecked Sendable {
     #expect(await reopened.connections().map(\.id) == ["con_1"])
 }
 
+@Test func forgetsWhatItSyncedButNotWhoItIsFor() async throws {
+    let file = try cacheFile()
+    let store = try SQLCipherLocalStore(file: file, key: key, server: server, userID: "usr_a")
+    try await store.apply(
+        events(questionEvent("qst_1"), replyEvent("rep_1", question: "qst_1", minute: 1)),
+        cursor: "5.1800000000000"
+    )
+    await store.replaceConnections([try connection("con_1")])
+
+    try await store.forgetSynced()
+
+    let reopened = try SQLCipherLocalStore(file: file, key: key, server: server)
+    #expect(await reopened.cursor() == nil)
+    #expect(await reopened.questions().isEmpty)
+    #expect(await reopened.replies(for: "qst_1").isEmpty)
+    #expect(await reopened.connections().isEmpty)
+    #expect(reopened.userID == "usr_a")
+}
+
 @Test func emptiesItselfForAnotherUserOrServer() async throws {
     let file = try cacheFile()
     let store = try SQLCipherLocalStore(file: file, key: key, server: server, userID: "usr_a")

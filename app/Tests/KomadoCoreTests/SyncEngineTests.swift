@@ -143,6 +143,28 @@ private func replyEvent(_ id: String, minute: Int) -> String {
     #expect(kept.card.kind.rawValue == "poll")
 }
 
+// A cursor older than the server's retention may hide deleted questions, so the app starts over (D-131).
+@Test func startsOverWhenTheServerRefusesTheCursor() async throws {
+    for refusal in [
+        (410, #"{"type":"about:blank","title":"x","status":410,"code":"cursor_expired"}"#),
+        (422, #"{"type":"about:blank","title":"x","status":422,"code":"invalid_cursor"}"#),
+    ] {
+        let store = MemoryLocalStore()
+        try await store.apply([], cursor: "7.1800000000000")
+        await store.remember(question("qst_stale", at: 0))
+        let pages = Locked([refusal, (200, #"{"events":[],"cursor":"9.1800000000000","hasMore":false}"#)])
+        let transport = MockTransport { op, _ in op == listOperation ? (200, noConnections) : pages.withLock { $0.removeFirst() } }
+        let engine = SyncEngine(session: signedInSession(transport), store: store, isForeground: { true })
+
+        try await engine.syncNow()
+
+        #expect(await store.questions().isEmpty)
+        #expect(await store.cursor() == "9.1800000000000")
+        let paths = transport.sent.map { $0.request.path ?? "" }
+        #expect(paths == ["/v1/sync?cursor=7.1800000000000", "/v1/connections", "/v1/sync"])
+    }
+}
+
 @Test func keepsRepliesFromSyncInOrderAndDropsThemWithTheirQuestion() async throws {
     let pages = Locked([
         #"{"events":[\#(question),\#(replyEvent("rep_2", minute: 2)),\#(replyEvent("rep_1", minute: 1))],"cursor":"3","hasMore":false}"#,

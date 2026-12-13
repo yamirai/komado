@@ -396,6 +396,9 @@ union ProblemCode {
   /** 404: no such connection of the user */
   "connection_not_found",
 
+  /** 410: events after the `/sync` cursor may have been deleted; sync again without a cursor (D-131) */
+  "cursor_expired",
+
   /** 403: the account's email domain may not sign in to this server (D-080) */
   "domain_not_allowed",
 
@@ -417,7 +420,7 @@ union ProblemCode {
   /** 422: the card breaks a rule across its fields (spec 5) */
   "invalid_card",
 
-  /** 422: the `/sync` cursor is not one the server gave */
+  /** 422: the `/sync` cursor is not one the server gave; sync again without a cursor */
   "invalid_cursor",
 
   /** 401: the ID token or refresh token is not valid */
@@ -506,7 +509,7 @@ model Problem {
 
 @error
 model ProblemResponse {
-  @statusCode _: 400 | 401 | 403 | 404 | 409 | 413 | 422 | 429 | 500;
+  @statusCode _: 400 | 401 | 403 | 404 | 409 | 410 | 413 | 422 | 429 | 500;
   @header contentType: "application/problem+json";
   @body problem: Problem;
 }
@@ -822,6 +825,11 @@ namespace V1 {
     connection_removed: ConnectionRemoved,
   }
 
+  /**
+   * Every change since the cursor. A cursor older than the server's retention period is refused
+   * with 410 `cursor_expired`, since events after it may have been deleted; the client then clears
+   * what it keeps and syncs again without a cursor (D-131).
+   */
   @route("/sync")
   @get
   op sync(@query cursor?: string): {
