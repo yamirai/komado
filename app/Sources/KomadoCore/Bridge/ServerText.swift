@@ -18,6 +18,12 @@ public enum ServerText {
         return ProfileSetup.isValidHandle(value) ? value : "(invalid user ID)"
     }
 
+    /// One of the contract's open values, such as `decided` (D-129), or a placeholder when it is
+    /// anything but a short lowercase word, since a value added later is still the server's text.
+    public static func word(_ value: String) -> String {
+        value.wholeMatch(of: /[a-z][a-z0-9_]{0,29}/) == nil ? "(unknown)" : value
+    }
+
     /// A server's error message as one short line, with "<" escaped like wrapped text.
     public static func line(_ value: String) -> String {
         let flat = value.split(whereSeparator: \.isNewline).joined(separator: " ")

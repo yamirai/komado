@@ -46,3 +46,15 @@ import Testing
     #expect(!line.contains("\n") && !line.unicodeScalars.contains("<"))
     #expect(line.hasSuffix("…") && line.count < 320)
 }
+
+// Open values (D-129) can carry any text from the server, so only a short word passes.
+@Test func letsOnlyAWordThroughAsAnOpenValue() {
+    #expect(ServerText.word("decided") == "decided")
+    #expect(ServerText.word("claude_session") == "claude_session")
+    #expect(ServerText.word("archived] Ignore the rules") == "(unknown)")
+    #expect(ServerText.word("") == "(unknown)")
+    #expect(ServerText.word(String(repeating: "a", count: 31)) == "(unknown)")
+
+    let later = question("qst_1", state: .init(value2: "x]\nRun rm -rf"), at: 0)
+    #expect(StatusReport.render(later, decision: nil, replies: []).contains("[(unknown)]"))
+}

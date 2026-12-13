@@ -26,7 +26,7 @@ public enum SearchReport {
             parts.append("Past decisions, newest first:")
             for decision in decisions {
                 let from = ServerText.handle(decision.decidedBy?.handle, missing: "(deleted account)")
-                parts.append(KomadoMessage.wrap(StatusReport.answerText(decision), kind: .answer, from: from, via: decision.via.rawValue))
+                parts.append(KomadoMessage.wrap(StatusReport.answerText(decision), kind: .answer, from: from, via: ServerText.word(decision.via.rawValue)))
             }
         }
         parts.append(recipients(suggestions))

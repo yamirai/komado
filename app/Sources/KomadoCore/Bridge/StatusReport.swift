@@ -7,14 +7,14 @@ import KomadoAPI
 public enum StatusReport {
     public static func render(_ question: Question, decision: Decision?, replies: [Components.Schemas.Reply]) -> String {
         let to = ServerText.handle(question.recipient?.handle ?? question.card.to)
-        var lines = ["\(ServerText.id(question.id)) [\(question.state.rawValue)] \(ServerText.line(question.card.title)) (to \(to))"]
+        var lines = ["\(ServerText.id(question.id)) [\(ServerText.word(question.state.rawValue))] \(ServerText.line(question.card.title)) (to \(to))"]
         for reply in replies {
             lines.append(KomadoMessage.wrap(reply.body, kind: .reply, from: ServerText.handle(reply.author.handle)))
         }
         if let decision {
             // A deleted account leaves the decision without its decider (D-060).
             let from = ServerText.handle(decision.decidedBy?.handle, missing: "(deleted account)")
-            lines.append(KomadoMessage.wrap(answerText(decision), kind: .answer, from: from, via: decision.via.rawValue))
+            lines.append(KomadoMessage.wrap(answerText(decision), kind: .answer, from: from, via: ServerText.word(decision.via.rawValue)))
         }
         return lines.joined(separator: "\n")
     }

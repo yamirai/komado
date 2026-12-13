@@ -36,7 +36,7 @@ public enum InboxReport {
         if let links = card.links, !links.isEmpty {
             lines += ["", "Links:"] + links.map { "- \($0.title): \($0.url)" }
         }
-        let header = "\(ServerText.id(question.id)) [\(card.kind.rawValue)] from \(asker(question))"
+        let header = "\(ServerText.id(question.id)) [\(ServerText.word(card.kind.rawValue))] from \(asker(question))"
         return header + "\n" + KomadoMessage.wrap(lines.joined(separator: "\n"), kind: .question, from: asker(question))
     }
 
