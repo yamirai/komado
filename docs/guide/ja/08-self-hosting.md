@@ -26,7 +26,7 @@ flowchart LR
 - `komado`：[`server/Dockerfile`](../../../server/Dockerfile) からビルドする。esbuild でまとめた Node.js のエントリを、権限のない `node` ユーザーで動かし、ポート 8787 で平文の HTTP を待ち受ける。Compose はこれをホストの `127.0.0.1:8787` にだけ公開する。起動時にデータベースのマイグレーションを適用する。
 - `postgres`（`postgres:19-bookworm`）：ヘルスチェックを持ち、`komado` はこれが通るまで待つ。
 
-サーバのイメージは公開しない（D-096、D-097）ので、Compose はソースからビルドする。別の場所でビルドしたイメージを使うときは `KOMADO_IMAGE` を設定する。
+サーバのイメージは公開しない（D-139、D-140）ので、Compose はソースからビルドする。別の場所でビルドしたイメージを使うときは `KOMADO_IMAGE` を設定する。
 
 ## 先に決めること
 

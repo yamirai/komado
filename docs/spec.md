@@ -44,7 +44,7 @@ komado lets an engineer's Claude Code session ask a PdM or a designer for a deci
 
 | Repository | Visibility | Contents |
 |---|---|---|
-| `komado` | Open source (Apache License 2.0, D-095) | App, server, spec |
+| `komado` | Open source (Apache License 2.0, D-138) | App, server, spec |
 | `komado-ops` | Private | komado.dev deployment, signing and publishing official builds, runbooks, secrets |
 
 ```text
@@ -70,7 +70,7 @@ komado/
 
 - Write the API in TypeSpec in `spec/`, and commit the emitted OpenAPI 3.1 and JSON Schema. CI fails when the emitted files do not match the TypeSpec.
 - Generate the Swift (swift-openapi-generator) and TypeScript (`spec/scripts/build-types.mjs`) types from the OpenAPI in `spec/`. CI fails on any mismatch between the app and the server.
-- Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. `komado-ops` builds from these tags; no workflow in this repository publishes an npm package or a container image of the server (D-096).
+- Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. `komado-ops` builds from these tags; no workflow in this repository publishes an npm package or a container image of the server (D-139).
 - CI runs only for the directories that changed.
 - Do not put komado code in `komado-ops`. It only takes the server at a fixed tag and calls the Workers entry point.
 - The Developer ID and Sparkle keys live only in `komado-ops`.
@@ -559,7 +559,7 @@ Vulnerabilities are received through GitHub private vulnerability reporting, fix
 | v0.1 One round trip | App (inbox, menu bar), MCP (`komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`), hooks, minimal komado.dev API, terms of use and privacy policy, Google sign-in, connections, Japanese and English UI. Answers come from the app |
 | v0.2 Repeated use | Recipient suggestions, clarification requests (`komado_reply`), decision log and `komado_search` |
 | v0.3 Finishing the Claude Code integration | Skill, answering from a session, copying a question for Claude, integration settings screen |
-| v0.4 Adoption by organizations | Publishing the container and Docker Compose, `/.well-known/komado`, guidance for ZDR organizations |
+| v0.4 Adoption by organizations | The server's Dockerfile and Docker Compose for building it from the source, `/.well-known/komado`, guidance for ZDR organizations |
 | v1.0 | Freezing the API, exporting data |
 
 ### Future considerations

@@ -82,11 +82,11 @@ One TypeScript code base runs on two platforms:
 
 | Repository | Visibility | Holds |
 | --- | --- | --- |
-| `komado` (this one) | Open source (Apache License 2.0, D-095) | The app, the server, the spec |
+| `komado` (this one) | Open source (Apache License 2.0, D-138) | The app, the server, the spec |
 | `komado-ops` | Private | The komado.dev deployment, signing and notarizing official builds, the download site, runbooks, secrets |
 
 `komado-ops` holds no komado code. It takes this repository at an `app-vX.Y.Z` or
-`server-vX.Y.Z` tag and builds from it (D-095, D-096). Secrets such as the Developer ID
+`server-vX.Y.Z` tag and builds from it (D-138, D-139). Secrets such as the Developer ID
 certificate, the Sparkle signing key and the Google client ID never appear here; the app reads
 them from build settings that are empty by default.
 

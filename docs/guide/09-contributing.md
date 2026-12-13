@@ -80,7 +80,7 @@ CI runs the same checks for the areas you changed (chapter 3). Every source file
 
 ## Treat everything as public
 
-Write the source, examples, commit messages and issues for anyone to read (D-095):
+Write the source, examples, commit messages and issues for anyone to read (D-138):
 
 - Use fictional examples and reserved domains such as `example.com`; never add employer or
   customer material, internal domains, credentials or tokens.

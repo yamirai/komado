@@ -71,10 +71,10 @@ Xcode プロジェクトは [`app/project.yml`](../../../app/project.yml) から
 
 | リポジトリ | 公開範囲 | 持つもの |
 | --- | --- | --- |
-| `komado`（このリポジトリ） | オープンソース（Apache License 2.0、D-095） | アプリ、サーバ、仕様 |
+| `komado`（このリポジトリ） | オープンソース（Apache License 2.0、D-138） | アプリ、サーバ、仕様 |
 | `komado-ops` | 非公開 | komado.dev の配備、公式ビルドの署名と公証、ダウンロードのサイト、運用手順書、秘密情報 |
 
-`komado-ops` に komado のコードはない。このリポジトリの `app-vX.Y.Z` か `server-vX.Y.Z` のタグを取り込み、そこからビルドする（D-095、D-096）。Developer ID の証明書、Sparkle の署名鍵、Google のクライアント ID などの秘密情報は、このリポジトリには入らない。アプリは、既定では空のビルド設定からそれらを読む。
+`komado-ops` に komado のコードはない。このリポジトリの `app-vX.Y.Z` か `server-vX.Y.Z` のタグを取り込み、そこからビルドする（D-138、D-139）。Developer ID の証明書、Sparkle の署名鍵、Google のクライアント ID などの秘密情報は、このリポジトリには入らない。アプリは、既定では空のビルド設定からそれらを読む。
 
 ## 一文で言うと
 

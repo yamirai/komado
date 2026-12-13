@@ -44,7 +44,7 @@ komado は、エンジニアの Claude Code セッションから PdM やデザ�
 
 | リポジトリ | 公開 | 中身 |
 |---|---|---|
-| `komado` | オープンソース（Apache License 2.0、D-095） | アプリ、サーバ、仕様 |
+| `komado` | オープンソース（Apache License 2.0、D-138） | アプリ、サーバ、仕様 |
 | `komado-ops` | 非公開 | komado.dev の配備、公式ビルドの署名と公開、運用手順、秘密情報 |
 
 ```text
@@ -70,7 +70,7 @@ komado/
 
 - API は `spec/` に TypeSpec で書き、OpenAPI 3.1 と JSON Schema を出力して commit する。出力が TypeSpec と食い違えば CI で落とす。
 - `spec/` の OpenAPI から Swift（swift-openapi-generator）と TypeScript（`spec/scripts/build-types.mjs`）の型を生成する。アプリとサーバの食い違いは CI で落とす。
-- タグは `app-v0.1.0`、`server-v0.1.0` のように分ける。`komado-ops` はこのタグからビルドする。このリポジトリのワークフローは、サーバの npm パッケージもコンテナイメージも公開しない（D-096）。
+- タグは `app-v0.1.0`、`server-v0.1.0` のように分ける。`komado-ops` はこのタグからビルドする。このリポジトリのワークフローは、サーバの npm パッケージもコンテナイメージも公開しない（D-139）。
 - CI は変更のあったディレクトリだけを動かす。
 - `komado-ops` に komado のコードを置かない。決まったタグのサーバを取り込み、Workers 用の入口を呼ぶだけにする。
 - Developer ID と Sparkle の鍵は `komado-ops` にだけ置く。
@@ -559,7 +559,7 @@ wording = "@tanaka"
 | v0.1 一周させる | アプリ（メインウインドウ、常駐）、MCP（`komado_ask`、`komado_status`、`komado_cancel`、`komado_inbox`）、hooks、komado.dev の最小の API、利用規約とプライバシーポリシー、Google ログイン、つながり、日英の画面。回答はアプリから |
 | v0.2 繰り返し使う | 宛先の候補、聞き返し（`komado_reply`）、決定ログと `komado_search` |
 | v0.3 Claude Code 連携の仕上げ | スキル、セッションからの回答、Claude に聞くためのコピー、連携設定画面 |
-| v0.4 組織での導入 | コンテナと Docker Compose の公開、`/.well-known/komado`、ZDR 組織向けの案内 |
+| v0.4 組織での導入 | ソースからビルドするサーバの Dockerfile と Docker Compose、`/.well-known/komado`、ZDR 組織向けの案内 |
 | v1.0 | API の固定、データの書き出し |
 
 ### 将来の検討
