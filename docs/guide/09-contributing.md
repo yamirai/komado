@@ -36,7 +36,9 @@ git log --grep='Task: T-131' --stat       # what one task changed
 3. **Check the glossary** before naming anything. Use the existing term; add a new one before you
    use it; never use the words in its Avoid column (for example, write "ID", not "handle", in
    prose).
-4. **Update the spec with the behavior.** A change in behavior updates [`docs/spec.md`](../spec.md)
+4. **Note what users notice.** A change that users or self-hosting operators notice adds a line
+   under `## Unreleased` in [`CHANGELOG.md`](../../CHANGELOG.md), in the same commit (D-141).
+5. **Update the spec with the behavior.** A change in behavior updates [`docs/spec.md`](../spec.md)
    and [`docs/spec.ja.md`](../spec.ja.md) in the same commit, and a new term updates both
    glossaries. This guide and its Japanese version follow the same rule.
 

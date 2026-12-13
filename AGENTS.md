@@ -13,6 +13,7 @@ commits are linked by IDs such as `T-012` and `D-003`.
 | File | Contents | In git |
 | --- | --- | --- |
 | `README.md` | Overview for users | yes |
+| `CHANGELOG.md` | Release notes: the changes users and self-hosting operators notice, under `## Unreleased` until a tag, then in a section per tag (`app-vX.Y.Z`, `server-vX.Y.Z`); the rules are at its top | yes |
 | `AGENTS.md` | Instructions for coding agents (`CLAUDE.md` only imports it with `@AGENTS.md`) | yes |
 | `docs/spec.md` | For developers: the implementation spec (layout, data formats, API, screens, Claude Code integration). Read before implementing | yes |
 | `docs/spec.ja.md` | Japanese version of docs/spec.md with the same sections. Update it in the same commit as spec.md | yes |
