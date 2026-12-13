@@ -24,6 +24,7 @@ commits are linked by IDs such as `T-012` and `D-003`.
 | `docs/guide/` | For developers and self-hosting operators: step-by-step explanations of how komado works, how to develop it and how to run a server. It explains and does not decide; `docs/spec.md`, `docs/decisions/` and `docs/glossary.md` stay the sources of truth | yes |
 | `docs/guide/ja/` | Japanese version of docs/guide/ with the same files. Update it in the same commit as docs/guide/ | yes |
 | `.claude/rules/` | Implementation rules for coding agents (`R-NNN`), one file per concern, loaded by Claude Code for the paths in each file's `paths:` frontmatter. One rule per line: `- **R-NNN** <imperative rule>. Basis: <path or D-NNN>`. Numbers are unique across the directory and never renumbered or reused; take the next one with `rg -o --no-filename '^- \*\*R-\d+' .claude/rules \| sort \| tail -1`. To retire a rule, keep its line and mark it `(Retired)` | yes |
+| `.claude/skills/release/SKILL.md` | The release procedure for maintainers' coding agents, run as `/release`: choosing the part and the version, the checks before a release, the `CHANGELOG.md` section and the tag. It follows D-139, D-141 and D-142 and the rules at the top of `CHANGELOG.md`, and decides nothing itself | yes |
 | `app/resources/ClaudePlugins/plugins/komado/skills/komado/SKILL.md` | The komado skill: content the app ships to Claude Code in its plugin (spec 8.3), not documentation for this repository | yes |
 
 - Keep operational documentation to the files in this table. At the repository root, the only Markdown
