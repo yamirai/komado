@@ -1,7 +1,7 @@
 {
     "$schema": "https://json-schema.org/draft/2020-12/schema",
     "$id": "AssetRef.json",
-    "oneOf": [
+    "anyOf": [
         {
             "$ref": "#/$defs/ImageAssetRef"
         },
@@ -12,7 +12,7 @@
             "$ref": "#/$defs/UnknownAssetRef"
         }
     ],
-    "description": "A reference to an uploaded image or HTML file (D-034).",
+    "description": "A reference to an uploaded image or HTML file (D-034). Not `oneOf`, since an image or HTML\nreference also matches `UnknownAssetRef`; `kind` tells the known ones apart.",
     "$defs": {
         "ImageAssetRef": {
             "type": "object",

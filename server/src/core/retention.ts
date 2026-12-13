@@ -24,7 +24,7 @@ export interface RetentionResult {
 
 const DAY = 24 * 60 * 60;
 
-/** The time before which posts and events are deleted, also the age at which a /sync cursor expires (D-131). */
+/** The time before which posts and events are deleted, also the age at which a /sync cursor expires (D-133). */
 export function retentionCutoff(now: Date, retentionDays: number): string {
   return isoBefore(now, retentionDays * DAY);
 }

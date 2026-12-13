@@ -97,9 +97,11 @@ model UnknownAssetRef {
   kind: string;
 }
 
-/** A reference to an uploaded image or HTML file (D-034). */
+/**
+ * A reference to an uploaded image or HTML file (D-034). Not `oneOf`, since an image or HTML
+ * reference also matches `UnknownAssetRef`; `kind` tells the known ones apart.
+ */
 @jsonSchema
-@oneOf
 union AssetRef {
   ImageAssetRef,
   HtmlAssetRef,
@@ -396,7 +398,7 @@ union ProblemCode {
   /** 404: no such connection of the user */
   "connection_not_found",
 
-  /** 410: events after the `/sync` cursor may have been deleted; sync again without a cursor (D-131) */
+  /** 410: events after the `/sync` cursor may have been deleted; sync again without a cursor (D-133) */
   "cursor_expired",
 
   /** 403: the account's email domain may not sign in to this server (D-080) */
@@ -834,7 +836,7 @@ namespace V1 {
   /**
    * Every change since the cursor. A cursor older than the server's retention period is refused
    * with 410 `cursor_expired`, since events after it may have been deleted; the client then clears
-   * what it keeps and syncs again without a cursor (D-131).
+   * what it keeps and syncs again without a cursor (D-133).
    */
   @route("/sync")
   @get

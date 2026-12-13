@@ -19,7 +19,7 @@ export interface AppDeps {
   /** Signs asset upload and download URLs (D-065). */
   assetSigningKey: string;
   limits: Limits;
-  /** Days events are kept, or undefined to keep them without limit (D-088); a /sync cursor older than this expires (D-131). */
+  /** Days events are kept, or undefined to keep them without limit (D-088); a /sync cursor older than this expires (D-133). */
   retentionDays?: number | undefined;
   /** The origin clients reach this server at, when it runs behind a proxy (PUBLIC_ORIGIN). */
   publicOrigin?: string;

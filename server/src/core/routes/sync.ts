@@ -15,9 +15,10 @@ const PAGE = 100;
 export const SETTLE_MS = 30_000;
 
 /**
- * A cursor is the last sequence number it passed and a time (milliseconds) from which no event
- * after it can be missing, so a cursor from before the retention period is known to be expired
- * (D-131). No cursor starts from the first event.
+ * A cursor is the last sequence number it passed and when it was issued (milliseconds, less the
+ * settling time). The retention run deletes only events older than the retention period, so a
+ * cursor used within that period misses none, and an older one has expired (D-133). No cursor
+ * starts from the first event.
  */
 function readCursor(raw: string | undefined): { after: number; since?: number } {
   if (raw === undefined) return { after: 0 };
@@ -57,11 +58,7 @@ export function syncRoutes(deps: AppDeps) {
     const firstRecent = page.findIndex((row) => row.created_at > settled);
     const passed = firstRecent === -1 ? page : page.slice(0, firstRecent);
     const last = passed.at(-1);
-    // Once every event after the cursor is read, only recent ones can still show up, so nothing
-    // older than the settling time can be missing; otherwise the last event passed bounds it.
-    const complete = rows.length <= PAGE;
-    const from = complete ? settledAt : last ? Date.parse(last.created_at) : (since ?? settledAt);
-    const cursor = `${last ? last.seq : after}.${from}`;
+    const cursor = `${last ? last.seq : after}.${settledAt}`;
     // A page held back is not followed at once: its events are settled by the next poll.
     const hasMore = rows.length > PAGE && firstRecent === -1;
 

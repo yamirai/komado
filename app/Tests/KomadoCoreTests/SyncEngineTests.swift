@@ -143,7 +143,7 @@ private func replyEvent(_ id: String, minute: Int) -> String {
     #expect(kept.card.kind.rawValue == "poll")
 }
 
-// A cursor older than the server's retention may hide deleted questions, so the app starts over (D-131).
+// A cursor older than the server's retention may hide deleted questions, so the app starts over (D-133).
 @Test func startsOverWhenTheServerRefusesTheCursor() async throws {
     for refusal in [
         (410, #"{"type":"about:blank","title":"x","status":410,"code":"cursor_expired"}"#),
@@ -163,6 +163,18 @@ private func replyEvent(_ id: String, minute: Int) -> String {
         let paths = transport.sent.map { $0.request.path ?? "" }
         #expect(paths == ["/v1/sync?cursor=7.1800000000000", "/v1/connections", "/v1/sync"])
     }
+}
+
+@Test func startsOverOnlyOnceInARound() async throws {
+    let expired = (410, #"{"type":"about:blank","title":"x","status":410,"code":"cursor_expired"}"#)
+    let pages = Locked([expired, (200, #"{"events":[],"cursor":"8.1800000000000","hasMore":true}"#), expired])
+    let transport = MockTransport { op, _ in op == listOperation ? (200, noConnections) : pages.withLock { $0.removeFirst() } }
+    let store = MemoryLocalStore()
+    try await store.apply([], cursor: "7.1800000000000")
+    let engine = SyncEngine(session: signedInSession(transport), store: store, isForeground: { true })
+
+    await #expect(throws: SyncEngine.CursorRefused.self) { try await engine.syncNow() }
+    #expect(transport.sent.count == 4)
 }
 
 @Test func keepsRepliesFromSyncInOrderAndDropsThemWithTheirQuestion() async throws {

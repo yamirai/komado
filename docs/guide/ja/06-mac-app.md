@@ -45,7 +45,7 @@ flowchart LR
   views["メインウインドウ、通知、<br/>ソケットのメソッド"] --> store
 ```
 
-- `SyncEngine`（[`SyncEngine.swift`](../../../app/Sources/KomadoCore/Sync/SyncEngine.swift)）は一度に 1 ラウンドだけ動く。カーソルがなければ、まずつながりをサーバの一覧で置き換え、続けて `/v1/sync` のページを最後まで読む。サーバがカーソルを受け付けないとき（410 `cursor_expired` か 422 `invalid_cursor`）は、`forgetSynced()` で手元の内容を捨て、カーソルなしでやり直す（D-131）。失敗したラウンドは次の間隔で再試行し、ログインのエラーでループを止める。
+- `SyncEngine`（[`SyncEngine.swift`](../../../app/Sources/KomadoCore/Sync/SyncEngine.swift)）は一度に 1 ラウンドだけ動く。カーソルがなければ、まずつながりをサーバの一覧で置き換え、続けて `/v1/sync` のページを最後まで読む。サーバがカーソルを受け付けないとき（410 `cursor_expired` か 422 `invalid_cursor`）は、`forgetSynced()` で手元の内容を捨て、カーソルなしでやり直す。やり直すのは 1 ラウンドに 1 回まで（D-133）。失敗したラウンドは次の間隔で再試行し、ログインのエラーでループを止める。
 - `LocalStore`（[`LocalStore.swift`](../../../app/Sources/KomadoCore/Sync/LocalStore.swift)）は、すべてが読む唯一のインターフェースである。出来事のまとまりとカーソルは一緒に書くので、保存されていない出来事の先へカーソルが進むことはない。
 - `SQLCipherLocalStore`（[`KomadoCache/SQLCipherLocalStore.swift`](../../../app/Sources/KomadoCache/SQLCipherLocalStore.swift)）は、SQLCipher で丸ごと暗号化した 1 つの SQLite ファイルで、同梱した GRDB を通して開く（D-091）。32 バイトのランダムな鍵はキーチェーンにある（`dev.komado.app.cache-key`）。キャッシュは 1 つのサーバと 1 人の利用者のものとし、別の人のために開くときは先に空にする。鍵で開けないキャッシュは作り直す。サーバにすべてが残っているためである。
 - **オフラインでの起動。** キャッシュはログイン中の利用者と最後の同期時刻も持つ。起動時に `/me` へ届かないときは、最後の利用者のキャッシュを表示してサーバへの接続を試み続け、最初に成功したラウンドで `/me` を読み直す。

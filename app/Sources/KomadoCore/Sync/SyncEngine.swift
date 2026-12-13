@@ -48,7 +48,10 @@ public actor SyncEngine {
         await onRound(nil)
     }
 
-    private func readPages() async throws {
+    /// The server refused a cursor again right after the app started over; the next round tries again.
+    public struct CursorRefused: Error {}
+
+    private func readPages(startingOver: Bool = false) async throws {
         let client = session.client
         var cursor = await store.cursor()
         if cursor == nil {
@@ -63,10 +66,11 @@ public actor SyncEngine {
             // Stopped while the page was on its way: what it holds belongs to whoever was signed in.
             try Task.checkCancellation()
             if cursor != nil, Self.refusesCursor(response) {
+                guard !startingOver else { throw CursorRefused() }
                 // Events after the cursor may be deleted, and with them the news of deleted
-                // questions, so what is kept is dropped and read again from the start (D-131).
+                // questions, so what is kept is dropped and read again from the start (D-133).
                 try await store.forgetSynced()
-                return try await readPages()
+                return try await readPages(startingOver: true)
             }
             let page = try response.ok.body.json
             // Events of a kind added in a later version are skipped; the cursor still passes them (D-129).

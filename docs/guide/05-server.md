@@ -112,7 +112,7 @@ IDs made in the same millisecond still sort in creation order.
 Every change writes **events**: one row per party, holding only the type (`question`, `decision`,
 `reply`, `connection`, `question_deleted`, `connection_removed`) and the entity's ID
 ([`events.ts`](../../server/src/core/events.ts)). A cursor is `N.T`: the last sequence number it
-passed and a time from which no event after it can be missing. `GET /v1/sync?cursor=N.T`
+passed and the time `T` it was issued, less 30 seconds. `GET /v1/sync?cursor=N.T`
 ([`routes/sync.ts`](../../server/src/core/routes/sync.ts)) then:
 
 1. reads up to 100 of the user's events after sequence number `N`;
@@ -128,10 +128,10 @@ current states.
 
 Events are kept only for the retention period. An app that syncs from the beginning therefore
 reads the connection list first (`GET /v1/connections`, spec 6.4). A cursor whose time `T` is
-older than the retention period gets 410 `cursor_expired` (D-131): events after it, including
+older than the retention period gets 410 `cursor_expired` (D-133): events after it, including
 news of deleted questions, may be gone, so the app drops what it keeps and syncs from the
-beginning. When a page reads every event after the cursor, `T` moves up to 30 seconds ago, so an
-app that keeps syncing never sees its cursor expire.
+beginning. The retention run deletes only events older than the retention period, so a cursor
+used within that period, even in the middle of reading old events page by page, misses none.
 
 ## Changing a question's state safely
 

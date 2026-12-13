@@ -30,7 +30,8 @@ export interface components {
     /** Where an answer was sent from. */
     AnswerRoute: "app" | "claude_session";
     AssetId: string;
-    /** A reference to an uploaded image or HTML file (D-034). */
+    /** A reference to an uploaded image or HTML file (D-034). Not `oneOf`, since an image or HTML
+reference also matches `UnknownAssetRef`; `kind` tells the known ones apart. */
     AssetRef: components["schemas"]["ImageAssetRef"] | components["schemas"]["HtmlAssetRef"];
     AttachedLink: {
       url: string;

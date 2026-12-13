@@ -67,7 +67,7 @@ flowchart LR
   one round at a time. Without a cursor it first replaces the connections with the list from the
   server; then it reads `/v1/sync` pages until there are no more. When the server refuses the
   cursor (410 `cursor_expired` or 422 `invalid_cursor`), it drops what it keeps with
-  `forgetSynced()` and starts over without one (D-131). A failed round is tried again at the next
+  `forgetSynced()` and starts over without one, once per round (D-133). A failed round is tried again at the next
   interval; a sign-in error stops the loop.
 - `LocalStore` ([`LocalStore.swift`](../../app/Sources/KomadoCore/Sync/LocalStore.swift)) is the
   one interface everything reads. Each batch of events and the cursor are written together, so

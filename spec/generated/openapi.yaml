@@ -1866,7 +1866,7 @@ paths:
       description: |-
         Every change since the cursor. A cursor older than the server's retention period is refused
         with 410 `cursor_expired`, since events after it may have been deleted; the client then clears
-        what it keeps and syncs again without a cursor (D-131).
+        what it keeps and syncs again without a cursor (D-133).
       parameters:
         - name: cursor
           in: query
@@ -2037,7 +2037,9 @@ components:
         - $ref: '#/components/schemas/ImageAssetRef'
         - $ref: '#/components/schemas/HtmlAssetRef'
         - $ref: '#/components/schemas/UnknownAssetRef'
-      description: A reference to an uploaded image or HTML file (D-034).
+      description: |-
+        A reference to an uploaded image or HTML file (D-034). Not `oneOf`, since an image or HTML
+        reference also matches `UnknownAssetRef`; `kind` tells the known ones apart.
     AttachedLink:
       type: object
       required:

@@ -160,7 +160,31 @@ export function syncContract(openDb: OpenDb): void {
     expect(second.hasMore).toBe(false);
   });
 
-  it("expires a cursor from before the retention period, but not one that keeps syncing (D-131)", async () => {
+  it("pages through events older than the retention period that the daily run has not deleted yet", async () => {
+    const who = await member(h, "backfill_s10");
+    const rows = Array.from({ length: 101 }, (_, i) => ({
+      user_id: who.userId,
+      type: "question_deleted",
+      entity_id: `qst_old_${i}`,
+      created_at: "2026-11-21T00:00:00.000Z",
+    }));
+    // D1 binds at most 100 values per statement.
+    for (let i = 0; i < rows.length; i += 20) {
+      await h.db
+        .insertInto("events")
+        .values(rows.slice(i, i + 20))
+        .execute();
+    }
+    h.setNow(new Date("2027-03-01T00:00:00.000Z"));
+    const token = await h.signIn("backfill_s10");
+    const first = await sync(h, { ...who, token });
+    expect(first.hasMore).toBe(true);
+    // The cursor was issued now, so the next page is not refused for the old events behind it.
+    const second = await sync(h, { ...who, token }, first.cursor);
+    expect(second.events).toHaveLength(1);
+  });
+
+  it("expires a cursor from before the retention period, but not one that keeps syncing (D-133)", async () => {
     const day = 24 * 60 * 60 * 1000;
     const a = await member(h, "expiry_s9");
     const b = await member(h, "peer_s9");
