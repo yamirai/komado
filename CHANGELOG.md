@@ -23,6 +23,10 @@ operators notice. The app and the server are released separately, under the tags
 - Opening komado shows its main window; when it starts at login it still stays in the menu bar.
 - The main window says when you are not signed in, and has a button to sign in, instead of showing empty boxes.
 
+#### Fixed
+
+- Settings… in the menu bar opens the Settings window in front of other apps.
+
 ## server-v1.0.1 — 2026-12-13
 
 ### Fixed

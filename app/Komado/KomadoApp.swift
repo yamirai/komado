@@ -80,9 +80,14 @@ private struct MenuLabel: View {
         .onChange(of: account.onboardingRequest) { openWindow.inFront(id: "welcome") }
         // The first sign-in on this Mac ends on the first-run window's optional steps.
         .onChange(of: integration.offerRequest) { openWindow.inFront(id: "welcome") }
+        // While komado is in the menu bar only it is not a regular, active app, and SwiftUI then
+        // opens the Settings window behind other apps or not at all. Becoming one first lets it open
+        // in front; DockPresence returns to the menu bar when the window closes.
         .onChange(of: settings.openRequest) {
-            openSettings()
+            NSApplication.shared.setActivationPolicy(.regular)
             NSApplication.shared.activate()
+            // On the next turn, once the activation has taken effect.
+            Task { @MainActor in openSettings() }
         }
     }
 }
