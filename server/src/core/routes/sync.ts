@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: Apache-2.0
 import { Hono } from "hono";
 import { findConnection } from "../connections";
-import type { components } from "@komado/spec/api";
+import type { Schemas } from "../contract";
 import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { ProblemError } from "../problem";
 import { findQuestion, loadDecision } from "../questions";
 import { loadReplies } from "../replies";
 import { retentionCutoff } from "../retention";
 
-type SyncEvent = components["schemas"]["V1.SyncEvent"];
+type SyncEvent = Schemas["V1.SyncEvent"];
 
 const PAGE = 100;
 /** Events younger than this are returned but not yet passed by the cursor (D-081). */

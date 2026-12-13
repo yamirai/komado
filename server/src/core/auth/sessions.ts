@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: Apache-2.0
 import type { Kysely } from "kysely";
+import type { Schemas } from "../contract";
 import { newId } from "../ids";
 import type { Database } from "../schema";
 import { isoAfter } from "../time";
@@ -9,7 +10,7 @@ import { hashToken, newToken } from "./tokens";
 const ACCESS_TOKEN_SECONDS = 60 * 60;
 const REFRESH_TOKEN_SECONDS = 30 * 24 * 60 * 60;
 
-type IssuedTokens = { accessToken: string; refreshToken: string; expiresIn: number };
+type TokenResponse = Schemas["TokenResponse"];
 
 async function newTokenPair(now: Date) {
   const accessToken = newToken();
@@ -29,7 +30,7 @@ export async function startSession(
   db: Kysely<Database>,
   userId: string,
   now: Date,
-): Promise<IssuedTokens> {
+): Promise<TokenResponse> {
   const { tokens, columns } = await newTokenPair(now);
   await db
     .insertInto("sessions")
@@ -43,7 +44,7 @@ export async function refreshSession(
   db: Kysely<Database>,
   refreshToken: string,
   now: Date,
-): Promise<IssuedTokens | undefined> {
+): Promise<TokenResponse | undefined> {
   const { tokens, columns } = await newTokenPair(now);
   // One conditional update both checks and rotates, so a refresh token works only once.
   const result = await db
