@@ -1,103 +1,286 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>B: Toolbar at the top right</title>
-<style>
-/* Three roles of color: gray for structure, blue for the recommendation, amber for what this
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>B: Toolbar at the top right</title>
+    <style>
+      /* Three roles of color: gray for structure, blue for the recommendation, amber for what this
    option changes. Red only for a weak point. */
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --surface: #f5f5f7; --chip: #e8e8ed; --line: #d2d2d7;
-  --accent: #0a64d6; --change: #d99a00; --change-bg: #fff4d6; --bad: #c4321d;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1e1e1e; --fg: #f2f2f7; --muted: #a1a1a6; --surface: #2b2b2d; --chip: #3a3a3c; --line: #48484a;
-    --accent: #5aa2ff; --change: #f2b632; --change-bg: rgba(255, 190, 40, 0.18); --bad: #ff6b57;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
-  font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Helvetica Neue", sans-serif;
-  overflow-wrap: anywhere; }
-h1 { font-size: 18px; line-height: 1.4; margin: 0 0 8px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-h2 { font-size: 15px; margin: 24px 0 10px; }
-p { margin: 0 0 8px; }
-ul, ol { margin: 0; padding-left: 1.2em; }
-small, .note { font-size: 12px; color: var(--muted); }
-img, svg { max-width: 100%; height: auto; display: block; }
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #1d1d1f;
+        --muted: #6e6e73;
+        --surface: #f5f5f7;
+        --chip: #e8e8ed;
+        --line: #d2d2d7;
+        --accent: #0a64d6;
+        --change: #d99a00;
+        --change-bg: #fff4d6;
+        --bad: #c4321d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e1e1e;
+          --fg: #f2f2f7;
+          --muted: #a1a1a6;
+          --surface: #2b2b2d;
+          --chip: #3a3a3c;
+          --line: #48484a;
+          --accent: #5aa2ff;
+          --change: #f2b632;
+          --change-bg: rgba(255, 190, 40, 0.18);
+          --bad: #ff6b57;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          "Hiragino Sans",
+          "Helvetica Neue",
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: 18px;
+        line-height: 1.4;
+        margin: 0 0 8px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 24px 0 10px;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      ul,
+      ol {
+        margin: 0;
+        padding-left: 1.2em;
+      }
+      small,
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      img,
+      svg {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
 
-.id { display: inline-grid; place-items: center; min-width: 24px; height: 24px; border-radius: 6px; flex: none;
-  background: var(--chip); font-size: 13px; font-weight: 700; padding: 0 5px; }
-.badge { font-size: 12px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent);
-  border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+      .id {
+        display: inline-grid;
+        place-items: center;
+        min-width: 24px;
+        height: 24px;
+        border-radius: 6px;
+        flex: none;
+        background: var(--chip);
+        font-size: 13px;
+        font-weight: 700;
+        padding: 0 5px;
+      }
+      .badge {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: 999px;
+        padding: 0 7px;
+        white-space: nowrap;
+      }
 
-/* What this option changes, in one line, with the marker the mock uses. */
-.gist { display: flex; gap: 8px; align-items: baseline; }
-.legend { flex: none; width: 14px; height: 14px; border-radius: 3px; border: 1.5px solid var(--change);
-  background: var(--change-bg); transform: translateY(2px); }
+      /* What this option changes, in one line, with the marker the mock uses. */
+      .gist {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .legend {
+        flex: none;
+        width: 14px;
+        height: 14px;
+        border-radius: 3px;
+        border: 1.5px solid var(--change);
+        background: var(--change-bg);
+        transform: translateY(2px);
+      }
 
-/* The mock: the same size for every option. Mark what this option changes with .changed and point
+      /* The mock: the same size for every option. Mark what this option changes with .changed and point
    at parts with numbered pins that match the list under it. A screenshot goes in as
    <img src="data:image/png;base64,…" alt="…">. */
-.mock { position: relative; min-height: 240px; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--surface); padding: 8px; display: grid; gap: 6px; align-content: start;
-  font-size: 12px; line-height: 1.4; color: var(--muted); }
-.mock > div, .mock .row > div { position: relative; border: 1px dashed var(--line); border-radius: 5px;
-  padding: 8px 6px; text-align: center; background: var(--bg); }
-.mock .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
-.mock > .row { border: 0; padding: 0; background: none; }
-.changed, .mock .changed, .mock .row > .changed, .flow .step.changed { border: 1.5px solid var(--change); background: var(--change-bg); color: var(--fg); font-weight: 600; }
-.pin { position: absolute; top: -8px; right: -6px; display: inline-grid; place-items: center; width: 20px;
-  height: 20px; border-radius: 50%; background: var(--fg); color: var(--bg); font-size: 12px; font-weight: 700; }
-.pins { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 4px; }
-.pins li { display: flex; gap: 8px; align-items: baseline; }
-.pins .pin { position: static; flex: none; }
+      .mock {
+        position: relative;
+        min-height: 240px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: var(--surface);
+        padding: 8px;
+        display: grid;
+        gap: 6px;
+        align-content: start;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .mock > div,
+      .mock .row > div {
+        position: relative;
+        border: 1px dashed var(--line);
+        border-radius: 5px;
+        padding: 8px 6px;
+        text-align: center;
+        background: var(--bg);
+      }
+      .mock .row {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 6px;
+      }
+      .mock > .row {
+        border: 0;
+        padding: 0;
+        background: none;
+      }
+      .changed,
+      .mock .changed,
+      .mock .row > .changed,
+      .flow .step.changed {
+        border: 1.5px solid var(--change);
+        background: var(--change-bg);
+        color: var(--fg);
+        font-weight: 600;
+      }
+      .pin {
+        position: absolute;
+        top: -8px;
+        right: -6px;
+        display: inline-grid;
+        place-items: center;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--fg);
+        color: var(--bg);
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .pins {
+        list-style: none;
+        padding: 0;
+        margin: 10px 0 0;
+        display: grid;
+        gap: 4px;
+      }
+      .pins li {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .pins .pin {
+        position: static;
+        flex: none;
+      }
 
-/* Steps in order; they wrap when the pane is narrow. */
-.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.flow .step { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--surface); font-size: 12px; }
-.flow .arrow { color: var(--muted); }
+      /* Steps in order; they wrap when the pane is narrow. */
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .flow .step {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 8px;
+        background: var(--surface);
+        font-size: 12px;
+      }
+      .flow .arrow {
+        color: var(--muted);
+      }
 
-/* Good points and things to watch, a few words each; only the second is red. */
-.pc { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
-.pc > div { border: 1px solid var(--line); border-radius: 8px; padding: 8px; }
-.pc .title { font-size: 12px; font-weight: 700; margin-bottom: 2px; }
-.pc .bad .title { color: var(--bad); }
-</style>
-</head>
-<body>
+      /* Good points and things to watch, a few words each; only the second is red. */
+      .pc {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+        gap: 8px;
+      }
+      .pc > div {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px;
+      }
+      .pc .title {
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      .pc .bad .title {
+        color: var(--bad);
+      }
+    </style>
+  </head>
+  <body>
+    <h1><span class="id">B</span>Toolbar at the top right<span class="badge">Recommended</span></h1>
+    <p class="gist">
+      <span class="legend"></span><span>The save button sits at the right of the header</span>
+    </p>
 
-<h1><span class="id">B</span>Toolbar at the top right<span class="badge">Recommended</span></h1>
-<p class="gist"><span class="legend"></span><span>The save button sits at the right of the header</span></p>
+    <h2>What it looks like</h2>
+    <div class="mock">
+      <div class="row">
+        <div>Header</div>
+        <div class="changed">Save<span class="pin">1</span></div>
+      </div>
+      <div class="row">
+        <div>Sections</div>
+        <div style="padding: 40px 6px">Settings</div>
+      </div>
+      <div>&nbsp;</div>
+    </div>
+    <ol class="pins">
+      <li><span class="pin">1</span>Enabled once something changed</li>
+    </ol>
 
-<h2>What it looks like</h2>
-<div class="mock">
-  <div class="row"><div>Header</div><div class="changed">Save<span class="pin">1</span></div></div>
-  <div class="row">
-    <div>Sections</div>
-    <div style="padding:40px 6px">Settings</div>
-  </div>
-  <div>&nbsp;</div>
-</div>
-<ol class="pins">
-  <li><span class="pin">1</span>Enabled once something changed</li>
-</ol>
+    <h2>How it works</h2>
+    <div class="flow">
+      <span class="step">Change a setting</span><span class="arrow">→</span>
+      <span class="step changed">Press Save at the top right</span><span class="arrow">→</span>
+      <span class="step">Applied</span>
+    </div>
 
-<h2>How it works</h2>
-<div class="flow">
-  <span class="step">Change a setting</span><span class="arrow">→</span>
-  <span class="step changed">Press Save at the top right</span><span class="arrow">→</span>
-  <span class="step">Applied</span>
-</div>
-
-<h2>Good and watch out</h2>
-<div class="pc">
-  <div><div class="title">Good</div><ul><li>Same as the Mac</li><li>Uses the full height</li></ul></div>
-  <div class="bad"><div class="title">Watch out</div><ul><li>Needs a prompt on close</li></ul></div>
-</div>
-
-</body>
+    <h2>Good and watch out</h2>
+    <div class="pc">
+      <div>
+        <div class="title">Good</div>
+        <ul>
+          <li>Same as the Mac</li>
+          <li>Uses the full height</li>
+        </ul>
+      </div>
+      <div class="bad">
+        <div class="title">Watch out</div>
+        <ul>
+          <li>Needs a prompt on close</li>
+        </ul>
+      </div>
+    </div>
+  </body>
 </html>

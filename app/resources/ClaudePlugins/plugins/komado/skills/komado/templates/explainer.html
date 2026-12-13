@@ -6,202 +6,478 @@
   only as data: URIs.
 -->
 <html lang="[language of the card, e.g. ja or en]">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>[Question title]</title>
-<style>
-/* Three roles of color: gray for structure, blue for what the reader is asked and the
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>[Question title]</title>
+    <style>
+      /* Three roles of color: gray for structure, blue for what the reader is asked and the
    recommendation, amber for what an option changes. Red only for a weak point. */
-:root {
-  color-scheme: light dark;
-  --bg: #ffffff; --fg: #1d1d1f; --muted: #6e6e73; --surface: #f5f5f7; --chip: #e8e8ed; --line: #d2d2d7;
-  --bar: #c7c7cc; --accent: #0a64d6; --accent-bg: #eef4fd; --change: #d99a00; --change-bg: #fff4d6;
-  --bad: #c4321d;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #1e1e1e; --fg: #f2f2f7; --muted: #a1a1a6; --surface: #2b2b2d; --chip: #3a3a3c; --line: #48484a;
-    --bar: #636366; --accent: #5aa2ff; --accent-bg: rgba(90, 162, 255, 0.14); --change: #f2b632;
-    --change-bg: rgba(255, 190, 40, 0.18); --bad: #ff6b57;
-  }
-}
-* { box-sizing: border-box; }
-body { margin: 0; padding: 16px; background: var(--bg); color: var(--fg);
-  font: 14px/1.65 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Helvetica Neue", sans-serif;
-  overflow-wrap: anywhere; }
-h1 { font-size: 18px; line-height: 1.4; margin: 0 0 12px; }
-h2 { font-size: 15px; margin: 28px 0 10px; display: flex; gap: 8px; align-items: center; }
-h2 .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--chip); font-size: 12px; flex: none; }
-p { margin: 0 0 8px; }
-ul { margin: 0; padding-left: 1.2em; }
-small, .note { font-size: 12px; color: var(--muted); }
-img, svg { max-width: 100%; height: auto; display: block; }
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #1d1d1f;
+        --muted: #6e6e73;
+        --surface: #f5f5f7;
+        --chip: #e8e8ed;
+        --line: #d2d2d7;
+        --bar: #c7c7cc;
+        --accent: #0a64d6;
+        --accent-bg: #eef4fd;
+        --change: #d99a00;
+        --change-bg: #fff4d6;
+        --bad: #c4321d;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #1e1e1e;
+          --fg: #f2f2f7;
+          --muted: #a1a1a6;
+          --surface: #2b2b2d;
+          --chip: #3a3a3c;
+          --line: #48484a;
+          --bar: #636366;
+          --accent: #5aa2ff;
+          --accent-bg: rgba(90, 162, 255, 0.14);
+          --change: #f2b632;
+          --change-bg: rgba(255, 190, 40, 0.18);
+          --bad: #ff6b57;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        padding: 16px;
+        background: var(--bg);
+        color: var(--fg);
+        font:
+          14px/1.65 -apple-system,
+          BlinkMacSystemFont,
+          "Hiragino Sans",
+          "Helvetica Neue",
+          sans-serif;
+        overflow-wrap: anywhere;
+      }
+      h1 {
+        font-size: 18px;
+        line-height: 1.4;
+        margin: 0 0 12px;
+      }
+      h2 {
+        font-size: 15px;
+        margin: 28px 0 10px;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      h2 .n {
+        display: inline-grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--chip);
+        font-size: 12px;
+        flex: none;
+      }
+      p {
+        margin: 0 0 8px;
+      }
+      ul {
+        margin: 0;
+        padding-left: 1.2em;
+      }
+      small,
+      .note {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      img,
+      svg {
+        max-width: 100%;
+        height: auto;
+        display: block;
+      }
 
-/* What to decide: the one strong block of the page, always first. */
-.ask { border: 2px solid var(--accent); background: var(--accent-bg); border-radius: 10px; padding: 12px 14px; }
-.ask .label { font-size: 12px; font-weight: 700; color: var(--accent); }
-.ask .q { font-size: 16px; font-weight: 700; line-height: 1.45; margin: 2px 0 6px; }
-.ask .how { font-size: 12px; color: var(--muted); }
+      /* What to decide: the one strong block of the page, always first. */
+      .ask {
+        border: 2px solid var(--accent);
+        background: var(--accent-bg);
+        border-radius: 10px;
+        padding: 12px 14px;
+      }
+      .ask .label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+      }
+      .ask .q {
+        font-size: 16px;
+        font-weight: 700;
+        line-height: 1.45;
+        margin: 2px 0 6px;
+      }
+      .ask .how {
+        font-size: 12px;
+        color: var(--muted);
+      }
 
-/* Premises: a few sentences first, then the picture and the facts. */
-.lead { margin-bottom: 12px; }
-.facts { display: grid; gap: 6px; padding: 0; margin: 10px 0 0; list-style: none; }
-.facts li { display: flex; gap: 8px; align-items: baseline; }
-.facts .tag { flex: none; font-size: 12px; font-weight: 600; padding: 0 6px; border-radius: 4px; background: var(--chip); }
+      /* Premises: a few sentences first, then the picture and the facts. */
+      .lead {
+        margin-bottom: 12px;
+      }
+      .facts {
+        display: grid;
+        gap: 6px;
+        padding: 0;
+        margin: 10px 0 0;
+        list-style: none;
+      }
+      .facts li {
+        display: flex;
+        gap: 8px;
+        align-items: baseline;
+      }
+      .facts .tag {
+        flex: none;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 0 6px;
+        border-radius: 4px;
+        background: var(--chip);
+      }
 
-/* Wireframe of a screen: gray boxes and labels. Mark the part that changes with .changed. */
-.wf { border: 1px solid var(--line); border-radius: 8px; background: var(--surface); padding: 6px;
-  display: grid; gap: 4px; font-size: 12px; line-height: 1.4; color: var(--muted); }
-.wf > div, .wf .row > div { border: 1px dashed var(--line); border-radius: 4px; padding: 6px 4px;
-  text-align: center; background: var(--bg); }
-.wf .row { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
-.wf > .row { border: 0; padding: 0; background: none; }
-.changed, .wf .changed, .wf .row > .changed, .flow .step.changed { border: 1.5px solid var(--change); background: var(--change-bg); color: var(--fg); font-weight: 600; }
+      /* Wireframe of a screen: gray boxes and labels. Mark the part that changes with .changed. */
+      .wf {
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--surface);
+        padding: 6px;
+        display: grid;
+        gap: 4px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--muted);
+      }
+      .wf > div,
+      .wf .row > div {
+        border: 1px dashed var(--line);
+        border-radius: 4px;
+        padding: 6px 4px;
+        text-align: center;
+        background: var(--bg);
+      }
+      .wf .row {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: 1fr;
+        gap: 4px;
+      }
+      .wf > .row {
+        border: 0;
+        padding: 0;
+        background: none;
+      }
+      .changed,
+      .wf .changed,
+      .wf .row > .changed,
+      .flow .step.changed {
+        border: 1.5px solid var(--change);
+        background: var(--change-bg);
+        color: var(--fg);
+        font-weight: 600;
+      }
 
-/* Steps in order; they wrap when the pane is narrow. */
-.flow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.flow .step { border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: var(--surface); font-size: 12px; }
-.flow .arrow { color: var(--muted); }
+      /* Steps in order; they wrap when the pane is narrow. */
+      .flow {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+      .flow .step {
+        border: 1px solid var(--line);
+        border-radius: 6px;
+        padding: 4px 8px;
+        background: var(--surface);
+        font-size: 12px;
+      }
+      .flow .arrow {
+        color: var(--muted);
+      }
 
-/* Before and after, side by side, stacked when narrow. */
-.ba { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; align-items: start; }
-.ba figure { margin: 0; }
-.ba figcaption { font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+      /* Before and after, side by side, stacked when narrow. */
+      .ba {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+        gap: 8px;
+        align-items: start;
+      }
+      .ba figure {
+        margin: 0;
+      }
+      .ba figcaption {
+        font-size: 12px;
+        font-weight: 600;
+        margin-bottom: 4px;
+      }
 
-/* The options, one per row: the picture on the left, the name and one line on the right. */
-.options { display: grid; gap: 8px; }
-.opt { border: 1px solid var(--line); border-radius: 10px; padding: 8px; display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; align-items: center; }
-.opt.rec { border-color: var(--accent); }
-.opt .why { display: block; color: var(--accent); margin-top: 2px; }
-.opt .head { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-weight: 700; margin-bottom: 2px; }
-.id { display: inline-grid; place-items: center; min-width: 22px; height: 22px; border-radius: 6px; flex: none;
-  background: var(--chip); font-size: 12px; font-weight: 700; padding: 0 5px; }
-.badge { font-size: 12px; font-weight: 700; color: var(--accent); border: 1px solid var(--accent);
-  border-radius: 999px; padding: 0 7px; white-space: nowrap; }
+      /* The options, one per row: the picture on the left, the name and one line on the right. */
+      .options {
+        display: grid;
+        gap: 8px;
+      }
+      .opt {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 8px;
+        display: grid;
+        grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+        gap: 10px;
+        align-items: center;
+      }
+      .opt.rec {
+        border-color: var(--accent);
+      }
+      .opt .why {
+        display: block;
+        color: var(--accent);
+        margin-top: 2px;
+      }
+      .opt .head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+        font-weight: 700;
+        margin-bottom: 2px;
+      }
+      .id {
+        display: inline-grid;
+        place-items: center;
+        min-width: 22px;
+        height: 22px;
+        border-radius: 6px;
+        flex: none;
+        background: var(--chip);
+        font-size: 12px;
+        font-weight: 700;
+        padding: 0 5px;
+      }
+      .badge {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--accent);
+        border: 1px solid var(--accent);
+        border-radius: 999px;
+        padding: 0 7px;
+        white-space: nowrap;
+      }
 
-/* Comparison: one table, options as columns and criteria as rows, so the eye can run along a row.
+      /* Comparison: one table, options as columns and criteria as rows, so the eye can run along a row.
    The recommended column is tinted and starred. Set --n to the number of options. A mark (◎ ○ △ ×)
    goes above a few words; a number gets a small bar. When the pane is narrow, each criterion becomes
    a heading row above its cells. Only a weak point is red. */
-.matrix { display: grid; grid-template-columns: minmax(76px, 0.9fr) repeat(var(--n, 3), minmax(0, 1fr));
-  border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 12px; line-height: 1.4; }
-.matrix > div { padding: 6px; border-top: 1px solid var(--line); }
-.matrix .mh { border-top: 0; padding: 8px 4px; display: flex; gap: 4px; justify-content: center; align-items: center; font-weight: 700; }
-.matrix .ml { font-weight: 600; background: var(--surface); display: flex; flex-direction: column; justify-content: center; }
-.matrix .ml small { font-weight: 400; }
-.matrix .mc { text-align: center; }
-.matrix .rec { background: var(--accent-bg); }
-.matrix .rec.mh { color: var(--accent); }
-.m { display: block; font-size: 17px; font-weight: 700; line-height: 1.25; }
-.m.bad { color: var(--bad); }
-.mbar { display: block; height: 6px; margin: 5px 4px 3px; background: var(--surface); border-radius: 3px; overflow: hidden; }
-.mbar > span { display: block; height: 100%; background: var(--bar); border-radius: 3px; }
-.rec .mbar > span { background: var(--accent); }
-.marks { margin-top: 6px; }
-@media (max-width: 400px) {
-  .matrix { grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); }
-  .matrix .corner { display: none; }
-  .matrix .ml { grid-column: 1 / -1; padding: 4px 8px; flex-direction: row; gap: 6px; align-items: baseline; justify-content: flex-start; }
-}
+      .matrix {
+        display: grid;
+        grid-template-columns: minmax(76px, 0.9fr) repeat(var(--n, 3), minmax(0, 1fr));
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        overflow: hidden;
+        font-size: 12px;
+        line-height: 1.4;
+      }
+      .matrix > div {
+        padding: 6px;
+        border-top: 1px solid var(--line);
+      }
+      .matrix .mh {
+        border-top: 0;
+        padding: 8px 4px;
+        display: flex;
+        gap: 4px;
+        justify-content: center;
+        align-items: center;
+        font-weight: 700;
+      }
+      .matrix .ml {
+        font-weight: 600;
+        background: var(--surface);
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+      .matrix .ml small {
+        font-weight: 400;
+      }
+      .matrix .mc {
+        text-align: center;
+      }
+      .matrix .rec {
+        background: var(--accent-bg);
+      }
+      .matrix .rec.mh {
+        color: var(--accent);
+      }
+      .m {
+        display: block;
+        font-size: 17px;
+        font-weight: 700;
+        line-height: 1.25;
+      }
+      .m.bad {
+        color: var(--bad);
+      }
+      .mbar {
+        display: block;
+        height: 6px;
+        margin: 5px 4px 3px;
+        background: var(--surface);
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .mbar > span {
+        display: block;
+        height: 100%;
+        background: var(--bar);
+        border-radius: 3px;
+      }
+      .rec .mbar > span {
+        background: var(--accent);
+      }
+      .marks {
+        margin-top: 6px;
+      }
+      @media (max-width: 400px) {
+        .matrix {
+          grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr));
+        }
+        .matrix .corner {
+          display: none;
+        }
+        .matrix .ml {
+          grid-column: 1 / -1;
+          padding: 4px 8px;
+          flex-direction: row;
+          gap: 6px;
+          align-items: baseline;
+          justify-content: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <h1>[Question title, the same as the card]</h1>
 
-</style>
-</head>
-<body>
+    <!-- What to decide: one question, how to answer, and that the answer is sent from the card. -->
+    <div class="ask">
+      <div class="label">[Please decide]</div>
+      <div class="q">[The one decision, as a question]</div>
+      <div class="how">
+        [How to answer, e.g. "Choose one of A to C"] · [Send it from the card in komado] · [Urgency,
+        if the work waits]
+      </div>
+    </div>
 
-<h1>[Question title, the same as the card]</h1>
+    <!-- 1. Premises: two to four sentences first, then the current state as a picture and the facts. -->
+    <h2><span class="n">1</span>[Where things stand]</h2>
+    <p class="lead">
+      [What is being built and what happened, in two to four plain sentences. End with why this has
+      to be decided now.]
+    </p>
+    <div class="ba">
+      <figure>
+        <figcaption>[Now]</figcaption>
+        <div class="wf">
+          <div>[Header]</div>
+          <div style="padding: 16px 4px">[Content]</div>
+          <div>[Footer]</div>
+        </div>
+      </figure>
+    </div>
+    <ul class="facts">
+      <li><span class="tag">[Now]</span>[A fact about the current state, a few words]</li>
+      <li><span class="tag">[Fixed]</span>[A constraint the answer must respect]</li>
+    </ul>
 
-<!-- What to decide: one question, how to answer, and that the answer is sent from the card. -->
-<div class="ask">
-  <div class="label">[Please decide]</div>
-  <div class="q">[The one decision, as a question]</div>
-  <div class="how">[How to answer, e.g. "Choose one of A to C"] · [Send it from the card in komado] · [Urgency, if the work waits]</div>
-</div>
+    <!-- 2. The options: the same kind of picture for every option, one per row. -->
+    <h2><span class="n">2</span>[The options]</h2>
+    <div class="options">
+      <div class="opt">
+        <div class="wf">
+          <div>[Header]</div>
+          <div style="padding: 12px 4px">[Content]</div>
+          <div class="changed">[What A changes]</div>
+        </div>
+        <div>
+          <div class="head"><span class="id">A</span>[Label from the card]</div>
+          <small>[One line: what A means]</small>
+        </div>
+      </div>
+      <div class="opt rec">
+        <div class="wf">
+          <div class="changed">[What B changes]</div>
+          <div style="padding: 12px 4px">[Content]</div>
+          <div>[Footer]</div>
+        </div>
+        <div>
+          <div class="head">
+            <span class="id">B</span>[Label from the card]<span class="badge">[Recommended]</span>
+          </div>
+          <small>[One line: what B means]</small>
+          <small class="why">★ [Why it is recommended, the card's recommendReason]</small>
+        </div>
+      </div>
+      <div class="opt">
+        <div class="wf">
+          <div>[Header]</div>
+          <div class="row">
+            <div class="changed">[What C changes]</div>
+            <div>[Content]</div>
+          </div>
+          <div>[Footer]</div>
+        </div>
+        <div>
+          <div class="head"><span class="id">C</span>[Label from the card]</div>
+          <small>[One line: what C means]</small>
+        </div>
+      </div>
+    </div>
 
-<!-- 1. Premises: two to four sentences first, then the current state as a picture and the facts. -->
-<h2><span class="n">1</span>[Where things stand]</h2>
-<p class="lead">[What is being built and what happened, in two to four plain sentences. End with why this has to be decided now.]</p>
-<div class="ba">
-  <figure>
-    <figcaption>[Now]</figcaption>
-    <div class="wf">
-      <div>[Header]</div>
-      <div style="padding:16px 4px">[Content]</div>
-      <div>[Footer]</div>
-    </div>
-  </figure>
-</div>
-<ul class="facts">
-  <li><span class="tag">[Now]</span>[A fact about the current state, a few words]</li>
-  <li><span class="tag">[Fixed]</span>[A constraint the answer must respect]</li>
-</ul>
-
-<!-- 2. The options: the same kind of picture for every option, one per row. -->
-<h2><span class="n">2</span>[The options]</h2>
-<div class="options">
-  <div class="opt">
-    <div class="wf">
-      <div>[Header]</div>
-      <div style="padding:12px 4px">[Content]</div>
-      <div class="changed">[What A changes]</div>
-    </div>
-    <div>
-      <div class="head"><span class="id">A</span>[Label from the card]</div>
-      <small>[One line: what A means]</small>
-    </div>
-  </div>
-  <div class="opt rec">
-    <div class="wf">
-      <div class="changed">[What B changes]</div>
-      <div style="padding:12px 4px">[Content]</div>
-      <div>[Footer]</div>
-    </div>
-    <div>
-      <div class="head"><span class="id">B</span>[Label from the card]<span class="badge">[Recommended]</span></div>
-      <small>[One line: what B means]</small>
-      <small class="why">★ [Why it is recommended, the card's recommendReason]</small>
-    </div>
-  </div>
-  <div class="opt">
-    <div class="wf">
-      <div>[Header]</div>
-      <div class="row"><div class="changed">[What C changes]</div><div>[Content]</div></div>
-      <div>[Footer]</div>
-    </div>
-    <div>
-      <div class="head"><span class="id">C</span>[Label from the card]</div>
-      <small>[One line: what C means]</small>
-    </div>
-  </div>
-</div>
-
-<!-- 3. Side by side: options as columns, criteria as rows; set --n to the number of options and
+    <!-- 3. Side by side: options as columns, criteria as rows; set --n to the number of options and
      move .rec and ★ to the recommended column. -->
-<h2><span class="n">3</span>[Compared]</h2>
-<div class="matrix" style="--n:3">
-  <div class="mh corner"></div>
-  <div class="mh"><span class="id">A</span></div>
-  <div class="mh rec"><span class="id">B</span> ★</div>
-  <div class="mh"><span class="id">C</span></div>
-  <div class="ml">[Criterion, e.g. "Easy to find"]</div>
-  <div class="mc"><span class="m">◎</span>[2–4 words]</div>
-  <div class="mc rec"><span class="m">○</span>[2–4 words]</div>
-  <div class="mc"><span class="m bad">△</span>[2–4 words]</div>
-  <div class="ml">[Another criterion]</div>
-  <div class="mc"><span class="m">○</span>[2–4 words]</div>
-  <div class="mc rec"><span class="m">◎</span>[2–4 words]</div>
-  <div class="mc"><span class="m bad">×</span>[2–4 words]</div>
-  <div class="ml">[A criterion with numbers, e.g. "Days to build"] <small>[e.g. "shorter is better"]</small></div>
-  <div class="mc"><span class="mbar"><span style="width:25%"></span></span>[1 d]</div>
-  <div class="mc rec"><span class="mbar"><span style="width:50%"></span></span>[2 d]</div>
-  <div class="mc"><span class="mbar"><span style="width:100%"></span></span>[4 d]</div>
-</div>
-<p class="note marks">[◎ strong · ○ fine · △ weak · × a problem · ★ recommended]</p>
+    <h2><span class="n">3</span>[Compared]</h2>
+    <div class="matrix" style="--n: 3">
+      <div class="mh corner"></div>
+      <div class="mh"><span class="id">A</span></div>
+      <div class="mh rec"><span class="id">B</span> ★</div>
+      <div class="mh"><span class="id">C</span></div>
+      <div class="ml">[Criterion, e.g. "Easy to find"]</div>
+      <div class="mc"><span class="m">◎</span>[2–4 words]</div>
+      <div class="mc rec"><span class="m">○</span>[2–4 words]</div>
+      <div class="mc"><span class="m bad">△</span>[2–4 words]</div>
+      <div class="ml">[Another criterion]</div>
+      <div class="mc"><span class="m">○</span>[2–4 words]</div>
+      <div class="mc rec"><span class="m">◎</span>[2–4 words]</div>
+      <div class="mc"><span class="m bad">×</span>[2–4 words]</div>
+      <div class="ml">
+        [A criterion with numbers, e.g. "Days to build"] <small>[e.g. "shorter is better"]</small>
+      </div>
+      <div class="mc">
+        <span class="mbar"><span style="width: 25%"></span></span>[1 d]
+      </div>
+      <div class="mc rec">
+        <span class="mbar"><span style="width: 50%"></span></span>[2 d]
+      </div>
+      <div class="mc">
+        <span class="mbar"><span style="width: 100%"></span></span>[4 d]
+      </div>
+    </div>
+    <p class="note marks">[◎ strong · ○ fine · △ weak · × a problem · ★ recommended]</p>
 
-<!-- Evidence belongs in the card's evidence. Add a section here only for evidence that is a picture,
+    <!-- Evidence belongs in the card's evidence. Add a section here only for evidence that is a picture,
      such as a screenshot (as a data: URI) or a chart. -->
-
-</body>
+  </body>
 </html>
