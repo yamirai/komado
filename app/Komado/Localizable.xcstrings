@@ -16,7 +16,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ がすでにこの質問を決定しました。"
+            "value": "この質問は %@ がすでに決定しています。"
           }
         }
       }
@@ -91,6 +91,16 @@
         }
       }
     },
+    "Add": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "追加"
+          }
+        }
+      }
+    },
     "Add someone": {
       "localizations": {
         "ja": {
@@ -117,16 +127,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "補足%1$@：%2$@"
-          }
-        }
-      }
-    },
-    "Add…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "追加…"
           }
         }
       }
@@ -166,7 +166,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "回答が Claude Code のセッションを待っています"
+            "value": "Claude Code セッションへの受け渡しを待っている回答があります"
           }
         }
       }
@@ -236,7 +236,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ブロック中"
+            "value": "すべて遮断"
           }
         }
       }
@@ -267,16 +267,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "取り下げる"
-          }
-        }
-      }
-    },
-    "Cancel question…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取り下げる…"
           }
         }
       }
@@ -316,7 +306,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "接続先を変える"
+            "value": "接続先を変更"
           }
         }
       }
@@ -336,7 +326,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "確かめて保存"
+            "value": "保存"
           }
         }
       }
@@ -356,7 +346,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "招待を確かめています…"
+            "value": "招待を確認しています…"
           }
         }
       }
@@ -426,7 +416,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code %@ は komado が対応する版より古いため、更新してください。"
+            "value": "Claude Code %@ は komado が対応するバージョンより古いため、アップデートしてください。"
           }
         }
       }
@@ -436,7 +426,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code を実行できませんでした。ターミナルで次を実行してください：\n%@"
+            "value": "Claude Code を実行できませんでした。ターミナルで次のコマンドを実行してください：\n%@"
           }
         }
       }
@@ -446,7 +436,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code が komado プラグインを入れられませんでした（%1$@）。ターミナルで次を実行してください：\n%2$@"
+            "value": "Claude Code で komado プラグインをインストールできませんでした（%1$@）。ターミナルで次のコマンドを実行してください：\n%2$@"
           }
         }
       }
@@ -456,7 +446,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code の一覧に komado プラグインが入っていません。ターミナルで次を実行してください：\n%@"
+            "value": "Claude Code のインストール済みプラグイン一覧に komado プラグインがありません。ターミナルで次のコマンドを実行してください：\n%@"
           }
         }
       }
@@ -466,7 +456,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code の一覧に komado プラグインが残っています（%@）。"
+            "value": "Claude Code のプラグイン一覧に komado プラグインが残っています（%@）。"
           }
         }
       }
@@ -476,7 +466,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code は komado のツールを使っていますが hooks を実行していないため、回答がセッションに自動で届きません。Claude Code の管理設定が hooks を止めていないか確かめてください。"
+            "value": "Claude Code は komado のツールを使っていますが hooks を実行していないため、回答がセッションに自動で届きません。Claude Code の管理設定で hooks がオフになっていないか確認してください。"
           }
         }
       }
@@ -496,7 +486,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code が見つかりませんでした。ターミナルで次を実行してください：\n%@"
+            "value": "Claude Code が見つかりませんでした。ターミナルで次のコマンドを実行してください：\n%@"
           }
         }
       }
@@ -586,7 +576,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude に聞くためにコピー"
+            "value": "Claude 用にコピー"
           }
         }
       }
@@ -606,17 +596,17 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この質問をコピーして、自分の Claude Code のセッションに貼り付けます"
+            "value": "自分の Claude Code セッションに貼り付けるために、この質問をコピーします"
           }
         }
       }
     },
-    "Create an invite link…": {
+    "Create an invite link": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "招待リンクを作る…"
+            "value": "招待リンクを作成"
           }
         }
       }
@@ -826,7 +816,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分のデータを書き出す…"
+            "value": "データを書き出す…"
           }
         }
       }
@@ -936,7 +926,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "宛先が無効です。相手のアカウントが削除されました。別の人に送り直してください。"
+            "value": "宛先が無効です。相手のアカウントは削除されています。別の人に送り直してください。"
           }
         }
       }
@@ -1106,7 +1096,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "4 時間答えがありません"
+            "value": "4 時間回答がありません"
           }
         }
       }
@@ -1116,7 +1106,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "4 時間答えがありません。宛先を変えますか？"
+            "value": "4 時間回答がありません。宛先を変えますか？"
           }
         }
       }
@@ -1146,7 +1136,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この質問を回せるつながりがありません。"
+            "value": "つながりの中に、この質問を送れる相手がいません。"
           }
         }
       }
@@ -1176,7 +1166,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あなたが決めることはありません"
+            "value": "決めることはありません"
           }
         }
       }
@@ -1206,7 +1196,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ペライチの HTML"
+            "value": "HTML ファイルの表示"
           }
         }
       }
@@ -1216,7 +1206,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "指定したドメインだけ"
+            "value": "指定したドメインのみ"
           }
         }
       }
@@ -1231,12 +1221,12 @@
         }
       }
     },
-    "Open System Settings…": {
+    "Open System Settings": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "システム設定を開く…"
+            "value": "システム設定を開く"
           }
         }
       }
@@ -1356,7 +1346,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "質問は、つながっている人どうしでだけやりとりできます。相手に招待リンクを送ってください。"
+            "value": "質問は、つながっている人どうしだけでやりとりできます。相手に招待リンクを送ってください。"
           }
         }
       }
@@ -1416,7 +1406,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "最新の情報に更新"
+            "value": "更新"
           }
         }
       }
@@ -1426,7 +1416,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "つながりを外す"
+            "value": "つながりを解除"
           }
         }
       }
@@ -1436,7 +1426,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ とのつながりを外しますか？"
+            "value": "%@ とのつながりを解除しますか？"
           }
         }
       }
@@ -1447,16 +1437,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "お気に入りから外す"
-          }
-        }
-      }
-    },
-    "Remove…": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "つながりを外す…"
           }
         }
       }
@@ -1516,7 +1496,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "保存しました。komado を開き直すと反映されます。"
+            "value": "保存しました。komado を再起動すると反映されます。"
           }
         }
       }
@@ -1621,12 +1601,12 @@
         }
       }
     },
-    "Set Up…": {
+    "Set Up": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "設定する…"
+            "value": "設定する"
           }
         }
       }
@@ -1656,7 +1636,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "第三者のライセンスを表示"
+            "value": "表示"
           }
         }
       }
@@ -1846,7 +1826,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "いつ・どう人に聞くかを Claude に教え、質問の送信と確認をできるようにし、回答を質問したセッションに届けます。"
+            "value": "いつ、どのように人に聞くかを Claude に教え、質問の送信と確認ができるようにし、回答を質問したセッションに届けます。"
           }
         }
       }
@@ -1926,7 +1906,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado プラグインが別の場所の komado から入っています。プラグインをオフにしてからオンにしてください。"
+            "value": "komado プラグインが別の場所の komado からインストールされています。プラグインをオフにしてからオンにしてください。"
           }
         }
       }
@@ -1946,7 +1926,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado プラグインをオンにしましたが、入っていません。"
+            "value": "komado プラグインはオンになっていますが、インストールされていません。"
           }
         }
       }
@@ -1956,7 +1936,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado のサーバに接続できません"
+            "value": "komado サーバに接続できません"
           }
         }
       }
@@ -1996,7 +1976,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "プラグインには komado スキル、MCP サーバ、hooks が入っています。Claude Code は %@ から読みます。"
+            "value": "プラグインには komado スキル、MCP サーバ、hooks が含まれています。Claude Code は %@ から読み込みます。"
           }
         }
       }
@@ -2006,7 +1986,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "決めている間に質問が変わりました。確かめてから、もう一度決めてください。"
+            "value": "決めている間に質問が変わりました。確認してから、もう一度決めてください。"
           }
         }
       }
@@ -2016,7 +1996,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "質問が変わりました。確かめてから、もう一度試してください。"
+            "value": "質問が変わりました。確認してから、もう一度試してください。"
           }
         }
       }
@@ -2076,7 +2056,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "サーバのログイン先を読み取れませんでした。"
+            "value": "サーバが使うログインサービスの情報を読み取れませんでした。"
           }
         }
       }
@@ -2106,7 +2086,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このアドレスは komado のサーバではありません。"
+            "value": "このアドレスは komado サーバではありません。"
           }
         }
       }
@@ -2136,7 +2116,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この komado には Claude Code 用のツールがありません。komado を入れ直してください。"
+            "value": "この komado には Claude Code 用のツールがありません。komado を再インストールしてください。"
           }
         }
       }
@@ -2146,7 +2126,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "変更できませんでした。システム設定 > 一般 > ログイン項目 で変更してください。"
+            "value": "変更できませんでした。「システム設定」>「一般」>「ログイン項目」で変更してください。"
           }
         }
       }
@@ -2156,7 +2136,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この招待は使えません。使用済みか、期限切れか、無効にされています。"
+            "value": "この招待は使えません。使用済みか期限切れ、または無効になっています。"
           }
         }
       }
@@ -2166,7 +2146,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この招待は別の komado のサーバ（%@）のものです。"
+            "value": "この招待は別の komado サーバ（%@）のものです。"
           }
         }
       }
@@ -2206,7 +2186,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "この人には回せません。"
+            "value": "この人には質問を送れません。"
           }
         }
       }
@@ -2246,7 +2226,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このサーバは、この版の komado に対応していません。"
+            "value": "このサーバは、このバージョンの komado に対応していません。"
           }
         }
       }
@@ -2266,7 +2246,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "1 時間の検索の回数が上限に達しました。この Mac にある決定だけを表示しています。しばらくしてからもう一度検索してください。"
+            "value": "直近 1 時間の検索回数が上限に達しました。この Mac にある決定のみを表示しています。しばらくしてからもう一度検索してください。"
           }
         }
       }
@@ -2296,7 +2276,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分の招待をすべて無効にする"
+            "value": "招待をすべて無効にする"
           }
         }
       }
@@ -2346,7 +2326,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "komado を更新すると回答できます"
+            "value": "komado をアップデートすると回答できます"
           }
         }
       }
@@ -2416,7 +2396,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "質問者の Claude が作ったページと見本が、外部とどこまで通信できるかを決めます。"
+            "value": "質問者の Claude が作ったページと見本が、外部とどこまで通信できるかを設定します。"
           }
         }
       }
@@ -2426,7 +2406,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "作業中に Claude Code が判断を求めると、ここから質問が送られます。"
+            "value": "作業中に判断が必要になると、Claude Code がここから質問を送ります。"
           }
         }
       }
@@ -2486,7 +2466,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "回答を送れませんでした。接続を確かめて、もう一度決めてください。"
+            "value": "回答を送れませんでした。接続を確認して、もう一度決めてください。"
           }
         }
       }
@@ -2516,7 +2496,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "あなたの招待"
+            "value": "自分の招待"
           }
         }
       }
@@ -2536,7 +2516,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "組織の komado のサーバです。データは接続先ごとに分けて保存します。"
+            "value": "組織の komado サーバです。データは接続先ごとに分けて保存します。"
           }
         }
       }
@@ -2674,7 +2654,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "~/.komado/config.toml を読めませんでした（%1$@）。直すまでは、接続先を %2$@ にし、HTML の外部通信を止めて動きます。"
+            "value": "~/.komado/config.toml を読み込めませんでした（%1$@）。修正するまでは、接続先を %2$@ にし、HTML の外部通信を遮断して動作します。"
           }
         }
       }
@@ -2684,7 +2664,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "~/.komado/config.toml を書き込めませんでした。"
+            "value": "~/.komado/config.toml に書き込めませんでした。"
           }
         }
       }
@@ -2704,7 +2684,7 @@
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "「%1$@」が決定しました。claude --resume %2$@ でセッションに戻ると、回答が渡されます。"
+            "value": "「%1$@」が決定しました。claude --resume %2$@ でセッションを再開すると、回答が渡されます。"
           }
         }
       }

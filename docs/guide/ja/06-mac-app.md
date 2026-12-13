@@ -2,7 +2,7 @@
 
 [ガイドの目次](./README.md) · 前へ：[5. サーバの中身](./05-server.md) · 次へ：[7. API の契約](./07-api-contract.md) · [English](../06-mac-app.md)
 
-この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答の送り方、ソケットが呼び出し元を判定する方法、サーバ由来の文字列が Claude に届くまで、Claude に聞くためのコピー・Claude Code プラグイン・更新の組み合わせ、ウィンドウの文字列とその翻訳の置き場所を見る。パスはすべて [`app/`](../../../app) の下である。
+この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答の送り方、ソケットが呼び出し元を判定する方法、サーバ由来の文字列が Claude に届くまで、Claude 用のコピー・Claude Code プラグイン・更新の組み合わせ、ウィンドウの文字列とその翻訳の置き場所を見る。パスはすべて [`app/`](../../../app) の下である。
 
 ## 起動
 
@@ -86,9 +86,9 @@ flowchart LR
 
 ツールを足すには、`KomadoMCPServer` に足し、`BridgeMethods` にメソッドを足し、両方をテストする（`KomadoMCPTests`、`KomadoCoreTests`）。
 
-## Claude に聞くためのコピー
+## Claude 用のコピー
 
-アプリは自分では Claude のセッションを動かさない（D-117）。「Claude に聞くためにコピー」（`InboxModel.copyForClaude`）は、開いている質問を [`InboxReport.forClaude`](../../../app/Sources/KomadoCore/Bridge/InboxReport.swift) が書く形でクリップボードに置く。中身は、判断を手伝ってほしいことと、komado のツールは利用者に頼まれたときだけ使うことを伝える 1 行と、`komado_inbox` が返すのと同じ `<komado-message>` で包んだ質問である。利用者はこれを自分の Claude Code セッションに貼る。そこからの回答は `komado_answer` を通り、Claude Code の権限の確認を経る。
+アプリは自分では Claude のセッションを動かさない（D-117）。「Claude 用にコピー」（`InboxModel.copyForClaude`）は、開いている質問を [`InboxReport.forClaude`](../../../app/Sources/KomadoCore/Bridge/InboxReport.swift) が書く形でクリップボードに置く。中身は、判断を手伝ってほしいことと、komado のツールは利用者に頼まれたときだけ使うことを伝える 1 行と、`komado_inbox` が返すのと同じ `<komado-message>` で包んだ質問である。利用者はこれを自分の Claude Code セッションに貼る。そこからの回答は `komado_answer` を通り、Claude Code の権限の確認を経る。
 
 ## Claude に届く文字列
 

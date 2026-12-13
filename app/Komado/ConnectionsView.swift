@@ -55,13 +55,13 @@ struct ConnectionsSettings: View {
                     ContentUnavailableView {
                         Label("You are not connected with anyone yet", systemImage: "person.2")
                     } actions: {
-                        Button("Create an invite link…") { adding = .invite }
+                        Button("Create an invite link") { adding = .invite }
                     }
                 }
             }
             HStack(spacing: 4) {
                 Menu {
-                    Button("Create an invite link…") { adding = .invite }
+                    Button("Create an invite link") { adding = .invite }
                     Button("Read an invite…") { adding = .read }
                 } label: {
                     Image(systemName: "plus")
@@ -157,7 +157,7 @@ struct ConnectionsSettings: View {
             Button(isFavorite(connection) ? String(localized: "Remove from favorites") : String(localized: "Add to favorites")) {
                 model.toggleFavorite(connection)
             }
-            Button("Remove…") { removing = connection }
+            Button("Remove") { removing = connection }
         }
     }
 }

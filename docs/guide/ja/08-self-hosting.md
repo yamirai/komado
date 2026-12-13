@@ -47,7 +47,7 @@ Compose では `DATABASE_URL` で PostgreSQL につなぐ。`DATABASE_URL` が�
 
 ### 4. ファイルの保存先
 
-画像とペライチの HTML は、`ASSET_DIR`（イメージでは `/data/assets`）の下にファイルとして置く。そのため、自前のサーバはコンテナ 1 台で動かす（D-122）。
+画像と HTML ファイルは、`ASSET_DIR`（イメージでは `/data/assets`）の下にファイルとして置く。そのため、自前のサーバはコンテナ 1 台で動かす（D-122）。
 
 ### 5. データを残す期間
 

@@ -38,7 +38,7 @@ struct OwnQuestionPanel: View {
                         )
                     }
                 if QuestionHistory.canCancel(question) {
-                    Button("Cancel question…", role: .destructive) { confirmingCancel = true }
+                    Button("Cancel question", role: .destructive) { confirmingCancel = true }
                 }
             }
             // Its own scroll, so a long history never squeezes the card above.

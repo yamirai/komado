@@ -72,13 +72,13 @@ struct WelcomeView: View {
                 done: integration.isInstalled,
                 title: "Connect Claude Code",
                 detail: "Lets Claude ask you and your teammates, and hands answers back to the session that asked.",
-                action: "Set Up…"
+                action: "Set Up"
             ) { settings.open(.claudeCode) }
             step(
                 done: false,
                 title: "Connect with someone",
                 detail: "Questions go only between people who are connected. Send them an invite link.",
-                action: "Add…"
+                action: "Add"
             ) { settings.open(.connections) }
             HStack {
                 Spacer()

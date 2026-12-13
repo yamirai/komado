@@ -14,6 +14,12 @@ operators notice. The app and the server are released separately, under the tags
 
 ## Unreleased
 
+### App
+
+#### Changed
+
+- The Japanese text in the app reads more naturally and uses the same words for the same things.
+
 ## server-v1.0.1 — 2026-12-13
 
 ### Fixed

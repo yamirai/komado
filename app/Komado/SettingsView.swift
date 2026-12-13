@@ -66,7 +66,7 @@ private struct GeneralSettings: View {
             }
             Section {
                 LabeledContent("Notifications") {
-                    Button("Open System Settings…") {
+                    Button("Open System Settings") {
                         NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
                     }
                 }
