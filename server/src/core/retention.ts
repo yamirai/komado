@@ -24,6 +24,11 @@ export interface RetentionResult {
 
 const DAY = 24 * 60 * 60;
 
+/** The time before which posts and events are deleted, also the age at which a /sync cursor expires (D-131). */
+export function retentionCutoff(now: Date, retentionDays: number): string {
+  return isoBefore(now, retentionDays * DAY);
+}
+
 /** Batches per drain in one run; a larger backlog continues the next day within platform limits. */
 const MAX_BATCHES = 20;
 
@@ -59,7 +64,7 @@ export async function runRetention(
   await db.deleteFrom("invites").where("expires_at", "<", iso).execute();
   await db.deleteFrom("request_counts").where("window_start", "<", isoBefore(now, DAY)).execute();
   if (retentionDays !== undefined) {
-    const cutoff = isoBefore(now, retentionDays * DAY);
+    const cutoff = retentionCutoff(now, retentionDays);
     await db
       .deleteFrom("threads")
       .where("updated_at", "<", cutoff)

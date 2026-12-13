@@ -6,36 +6,34 @@ import { type AppDeps, type AppEnv, requireMember } from "../env";
 import { ProblemError } from "../problem";
 import { findQuestion, loadDecision } from "../questions";
 import { loadReplies } from "../replies";
+import { retentionCutoff } from "../retention";
 
 type SyncEvent = components["schemas"]["V1.SyncEvent"];
 
 const PAGE = 100;
 /** Events younger than this are returned but not yet passed by the cursor (D-081). */
 export const SETTLE_MS = 30_000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * A cursor is the last sequence number it passed and a time (milliseconds) from which no event
  * after it can be missing, so a cursor from before the retention period is known to be expired
- * (D-131).
+ * (D-131). No cursor starts from the first event.
  */
-const CURSOR = /^(\d+)\.(\d+)$/;
+function readCursor(raw: string | undefined): { after: number; since?: number } {
+  if (raw === undefined) return { after: 0 };
+  const parsed = /^(\d+)\.(\d+)$/.exec(raw);
+  if (!parsed) throw new ProblemError(422, "invalid_cursor", "The cursor is not valid");
+  return { after: Number(parsed[1]), since: Number(parsed[2]) };
+}
 
 export function syncRoutes(deps: AppDeps) {
   const { db, clock, retentionDays } = deps;
   return new Hono<AppEnv>().use(...requireMember(deps)).get("/", async (c) => {
     const me = c.var.user.id;
-    const raw = c.req.query("cursor");
-    const parsed = raw === undefined ? undefined : CURSOR.exec(raw);
-    if (parsed === null) throw new ProblemError(422, "invalid_cursor", "The cursor is not valid");
-    const after = parsed ? Number(parsed[1]) : 0;
-    const since = parsed ? Number(parsed[2]) : undefined;
-    const now = clock().getTime();
-    if (
-      since !== undefined &&
-      retentionDays !== undefined &&
-      since < now - retentionDays * DAY_MS
-    ) {
+    const { after, since } = readCursor(c.req.query("cursor"));
+    const now = clock();
+    const cutoff = retentionDays === undefined ? undefined : retentionCutoff(now, retentionDays);
+    if (since !== undefined && cutoff !== undefined && since < Date.parse(cutoff)) {
       throw new ProblemError(
         410,
         "cursor_expired",
@@ -54,7 +52,7 @@ export function syncRoutes(deps: AppDeps) {
     const page = rows.slice(0, PAGE);
     // On PostgreSQL a lower sequence number can become visible after a higher one, so the cursor
     // stays behind recent events; they come again next time with any that appeared late.
-    const settledAt = now - SETTLE_MS;
+    const settledAt = now.getTime() - SETTLE_MS;
     const settled = new Date(settledAt).toISOString();
     const firstRecent = page.findIndex((row) => row.created_at > settled);
     const passed = firstRecent === -1 ? page : page.slice(0, firstRecent);
