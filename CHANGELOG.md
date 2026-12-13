@@ -19,6 +19,7 @@ operators notice. The app and the server are released separately, under the tags
 #### Changed
 
 - The Japanese text in the app reads more naturally and uses the same words for the same things.
+- Saving a new server or a new network setting for HTML files relaunches komado, so it takes effect at once.
 
 ## server-v1.0.1 — 2026-12-13
 

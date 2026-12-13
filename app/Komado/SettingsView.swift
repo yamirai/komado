@@ -208,7 +208,7 @@ private struct AdvancedSettings: View {
                         Text(message).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     }
                     Spacer()
-                    Button("Save", action: saveNetwork).disabled(chosen == nil || chosen == saved)
+                    Button("Save and Relaunch", action: saveNetwork).disabled(chosen == nil || chosen == saved)
                 }
             } header: {
                 Text("One-pager HTML")
@@ -260,16 +260,21 @@ private struct AdvancedSettings: View {
         guard let chosen else { return }
         do {
             try KomadoHome().setHTMLNetwork(chosen)
-            saved = chosen
-            message = String(localized: "Saved. It applies when komado is opened again.")
         } catch {
             message = String(localized: "~/.komado/config.toml could not be written.")
+            return
+        }
+        saved = chosen
+        do {
+            try Relaunch.now()
+        } catch {
+            message = String(localized: "Saved. It applies when komado is opened again.")
         }
     }
 }
 
 /// Which server the app talks to, and for komado.dev that it is a sample (spec 7.8). Another
-/// server can be chosen here; komado connects to it when it is opened again (D-082).
+/// server can be chosen here; komado opens again to connect to it (D-082).
 struct ServerSetting: View {
     let server: URL
     @State private var changing = false
@@ -309,7 +314,7 @@ struct ServerSetting: View {
                     .disabled(checking)
                 Spacer()
                 Button("Cancel") { changing = false }.keyboardShortcut(.cancelAction)
-                Button("Check and save") {
+                Button("Save and Relaunch") {
                     guard let url = URL(string: address.trimmingCharacters(in: .whitespaces)) else {
                         message = ServerDiscovery.describe(.notHTTPS)
                         return
@@ -342,10 +347,15 @@ struct ServerSetting: View {
         }
         do {
             try KomadoHome().setServer(url)
-            changing = false
-            message = String(localized: "Saved. Quit and reopen komado to connect to \(url.host() ?? url.absoluteString).")
         } catch {
             message = String(localized: "~/.komado/config.toml could not be written.")
+            return
+        }
+        changing = false
+        do {
+            try Relaunch.now()
+        } catch {
+            message = String(localized: "Saved. Quit and reopen komado to connect to \(url.host() ?? url.absoluteString).")
         }
     }
 }

@@ -321,16 +321,6 @@
         }
       }
     },
-    "Check and save": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保存"
-          }
-        }
-      }
-    },
     "Check for Updates…": {
       "localizations": {
         "ja": {
@@ -1487,6 +1477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存"
+          }
+        }
+      }
+    },
+    "Save and Relaunch": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存して再起動"
           }
         }
       }

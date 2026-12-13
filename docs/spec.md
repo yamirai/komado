@@ -436,7 +436,7 @@ Show what will be run before installing. The app carries the plugin in a marketp
 - Do not put secrets here (they go in the Keychain).
 - Respect files the user has edited. When the default content changes, show the difference instead of overwriting.
 - The connected server is `server` in `config.toml`. If unset, it is `https://app.komado.dev`. HTTPS only.
-- The Advanced tab of the Settings window changes `server` and `[html]` by rewriting only their own lines of `config.toml`; every other line and comment stays (D-120). Both apply when komado is opened again.
+- The Advanced tab of the Settings window changes `server` and `[html]` by rewriting only their own lines of `config.toml`; every other line and comment stays (D-120). Both are read at launch, so saving either relaunches komado.
 
 ### 7.9 Distribution
 

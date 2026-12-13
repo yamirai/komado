@@ -93,8 +93,8 @@ Keep `/data` and the PostgreSQL data on encrypted storage, and back them up.
 ### 3. Point the app at your server
 
 In komado's Settings, on the Advanced tab (or in the first-run window before signing in), choose
-**Change…** next to the server, enter `https://komado.example.com`, and reopen komado. The app
-checks `https://komado.example.com/.well-known/komado` first. The same setting is `server` in
+**Change…** next to the server, enter `https://komado.example.com`, and choose **Save and Relaunch**.
+The app checks `https://komado.example.com/.well-known/komado` first, then opens again. The same setting is `server` in
 `~/.komado/config.toml`.
 
 ## Organizations with zero data retention
