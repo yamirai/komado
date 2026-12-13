@@ -55,7 +55,7 @@ struct OwnQuestionPanel: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .frame(maxHeight: 160)
-            if question.state == .clarifying {
+            if question.state.known == .clarifying {
                 ReplyComposer(
                     model: model,
                     questionID: question.id,
@@ -114,30 +114,32 @@ struct StateBadge: View {
     }
 
     private var label: String {
-        switch state {
+        switch state.known {
         case .open: String(localized: "Waiting")
         case .clarifying: String(localized: "Supplement needed")
         case .decided: String(localized: "Decided")
         case .delivered: String(localized: "Delivered to Claude")
         case .cancelled: String(localized: "Cancelled")
+        // A state added in a later version: shown as the server names it (D-129).
+        case nil: state.rawValue
         }
     }
 
     /// Neutral, warning or success, told apart by the words and, for the two done states, an icon
     /// (design: Badge).
     private var tone: Badge.Tone {
-        switch state {
+        switch state.known {
         case .clarifying: .warning
         case .decided, .delivered: .success
-        case .open, .cancelled: .neutral
+        case .open, .cancelled, nil: .neutral
         }
     }
 
     private var systemImage: String? {
-        switch state {
+        switch state.known {
         case .decided: "checkmark"
         case .delivered: "arrow.right"
-        case .open, .clarifying, .cancelled: nil
+        case .open, .clarifying, .cancelled, nil: nil
         }
     }
 }

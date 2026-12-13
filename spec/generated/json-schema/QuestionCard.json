@@ -4,21 +4,7 @@
     "type": "object",
     "properties": {
         "kind": {
-            "anyOf": [
-                {
-                    "type": "string",
-                    "const": "choice"
-                },
-                {
-                    "type": "string",
-                    "const": "task"
-                },
-                {
-                    "type": "string",
-                    "const": "open"
-                }
-            ],
-            "description": "choice / task request to the answerer / free-form"
+            "$ref": "#/$defs/QuestionKind"
         },
         "thread": {
             "$ref": "#/$defs/ThreadRef"
@@ -91,6 +77,26 @@
     ],
     "description": "The fixed shape of a question, filled in by the asker's Claude.",
     "$defs": {
+        "QuestionKind": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "const": "choice"
+                },
+                {
+                    "type": "string",
+                    "const": "task"
+                },
+                {
+                    "type": "string",
+                    "const": "open"
+                },
+                {
+                    "type": "string"
+                }
+            ],
+            "description": "choice / task request to the answerer / free-form"
+        },
         "ThreadRef": {
             "type": "object",
             "properties": {
@@ -183,28 +189,7 @@
                     "maxLength": 2048
                 },
                 "kind": {
-                    "anyOf": [
-                        {
-                            "type": "string",
-                            "const": "artifact"
-                        },
-                        {
-                            "type": "string",
-                            "const": "github"
-                        },
-                        {
-                            "type": "string",
-                            "const": "figma"
-                        },
-                        {
-                            "type": "string",
-                            "const": "doc"
-                        },
-                        {
-                            "type": "string",
-                            "const": "other"
-                        }
-                    ]
+                    "$ref": "#/$defs/LinkKind"
                 },
                 "title": {
                     "type": "string",
@@ -239,12 +224,43 @@
                 {
                     "type": "string",
                     "const": "whenever"
+                },
+                {
+                    "type": "string"
                 }
             ]
         },
         "ThreadId": {
             "type": "string",
             "pattern": "^thr_[0-9A-HJKMNP-TV-Z]{26}$"
+        },
+        "LinkKind": {
+            "anyOf": [
+                {
+                    "type": "string",
+                    "const": "artifact"
+                },
+                {
+                    "type": "string",
+                    "const": "github"
+                },
+                {
+                    "type": "string",
+                    "const": "figma"
+                },
+                {
+                    "type": "string",
+                    "const": "doc"
+                },
+                {
+                    "type": "string",
+                    "const": "other"
+                },
+                {
+                    "type": "string"
+                }
+            ],
+            "description": "Where a link points; a client shows a kind it does not know as `other`."
         }
     }
 }

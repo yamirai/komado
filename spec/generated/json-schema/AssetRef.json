@@ -7,6 +7,9 @@
         },
         {
             "$ref": "#/$defs/HtmlAssetRef"
+        },
+        {
+            "$ref": "#/$defs/UnknownAssetRef"
         }
     ],
     "description": "A reference to an uploaded image or HTML file (D-034).",
@@ -34,6 +37,9 @@
                         {
                             "type": "string",
                             "const": "image/webp"
+                        },
+                        {
+                            "type": "string"
                         }
                     ]
                 },
@@ -88,6 +94,23 @@
                 "size",
                 "sha256"
             ]
+        },
+        "UnknownAssetRef": {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "$ref": "#/$defs/AssetId"
+                },
+                "kind": {
+                    "type": "string"
+                }
+            },
+            "required": [
+                "id",
+                "kind"
+            ],
+            "description": "A file of a kind added in a later version; a client does not show it (D-129).",
+            "x-komado-unknown": true
         },
         "AssetId": {
             "type": "string",

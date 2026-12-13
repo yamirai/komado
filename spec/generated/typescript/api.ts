@@ -34,7 +34,7 @@ export interface components {
     AssetRef: components["schemas"]["ImageAssetRef"] | components["schemas"]["HtmlAssetRef"];
     AttachedLink: {
       url: string;
-      kind: "artifact" | "github" | "figma" | "doc" | "other";
+      kind: components["schemas"]["LinkKind"];
       title: string;
       note?: string;
     };
@@ -122,6 +122,8 @@ export interface components {
       url: string;
       expiresAt: string;
     };
+    /** Where a link points; a client shows a kind it does not know as `other`. */
+    LinkKind: "artifact" | "github" | "figma" | "doc" | "other";
     Me: {
       userId: components["schemas"]["UserId"];
       /** Absent until the first-time setup. */
@@ -154,8 +156,7 @@ export interface components {
     };
     /** The fixed shape of a question, filled in by the asker's Claude. */
     QuestionCard: {
-      /** choice / task request to the answerer / free-form */
-      kind: "choice" | "task" | "open";
+      kind: components["schemas"]["QuestionKind"];
       thread: components["schemas"]["ThreadRef"];
       title: string;
       /** Up to 3 sentences. */
@@ -179,6 +180,8 @@ export interface components {
       decision?: components["schemas"]["Decision"];
     };
     QuestionId: string;
+    /** choice / task request to the answerer / free-form */
+    QuestionKind: "choice" | "task" | "open";
     QuestionOption: {
       id: string;
       label: string;
@@ -199,13 +202,14 @@ export interface components {
     Reply: {
       id: components["schemas"]["ReplyId"];
       questionId: components["schemas"]["QuestionId"];
-      /** clarification request from the answerer, or supplement from the asker */
-      kind: "clarification" | "supplement";
+      kind: components["schemas"]["ReplyKind"];
       author: components["schemas"]["UserSummary"];
       body: string;
       createdAt: string;
     };
     ReplyId: string;
+    /** clarification request from the answerer, or supplement from the asker */
+    ReplyKind: "clarification" | "supplement";
     ReplyRequest: {
       version: number;
       body: string;

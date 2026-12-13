@@ -20,10 +20,10 @@ public struct AnswerSubmission: Equatable, Sendable {
         card: Components.Schemas.QuestionCard,
         optionID: String?,
         note: String,
-        via: Components.Schemas.AnswerRoute = .app
+        via: Components.Schemas.AnswerRoute = .init(.app)
     ) {
         let note = note.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch card.kind {
+        switch card.kind.known {
         case .choice:
             guard let optionID, card.options?.contains(where: { $0.id == optionID }) == true else { return nil }
             self.optionID = optionID
@@ -35,6 +35,9 @@ public struct AnswerSubmission: Equatable, Sendable {
             guard !note.isEmpty else { return nil }
             self.optionID = nil
             self.done = nil
+        case nil:
+            // A kind added in a later version: this app cannot tell what an answer to it needs.
+            return nil
         }
         self.questionID = questionID
         self.version = version
@@ -48,7 +51,7 @@ public struct AnswerSubmission: Equatable, Sendable {
 
     /// The decision button's label: "Decide on A: label", "Done" or "Answer".
     public static func buttonLabel(card: Components.Schemas.QuestionCard, optionID: String?) -> String {
-        switch card.kind {
+        switch card.kind.known {
         case .choice:
             let options = card.options ?? []
             guard let index = options.firstIndex(where: { $0.id == optionID }) else {
@@ -59,6 +62,8 @@ public struct AnswerSubmission: Equatable, Sendable {
             return String(localized: "Done")
         case .open:
             return String(localized: "Answer")
+        case nil:
+            return String(localized: "Update komado to answer")
         }
     }
 }

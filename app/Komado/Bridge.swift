@@ -88,7 +88,7 @@ struct BridgeMethods {
             var (current, decision, replies) = (question, await account.store.decision(for: question.id), [Components.Schemas.Reply]())
             // The local store keeps no reply text, so a question with a clarification request is read in full.
             var unreadable = ""
-            if question.state == .clarifying {
+            if question.state.known == .clarifying {
                 if let detail = try? await questions.detail(question.id) {
                     (current, decision, replies) = (detail.question, detail.decision, detail.replies)
                 } else {
@@ -202,13 +202,19 @@ struct BridgeMethods {
         else {
             throw BridgeError(code: "not_waiting", message: "\(id) is not waiting for the user's decision.")
         }
+        guard question.card.kind.known != nil else {
+            throw BridgeError(
+                code: "unsupported_question",
+                message: "\(id) is a kind of question this version of komado cannot answer. Ask the user to update komado."
+            )
+        }
         guard let answer = AnswerSubmission(
             questionID: id,
             version: Int(question.version),
             card: question.card,
             optionID: params?["optionId"]?.stringValue,
             note: params?["note"]?.stringValue ?? "",
-            via: .claudeSession
+            via: .init(.claudeSession)
         ) else {
             throw BridgeError(
                 code: "invalid_answer",
@@ -241,7 +247,7 @@ struct BridgeMethods {
         do {
             let sent = try await questions.reply(to: question, body: body)
             account.syncSoon()
-            return sent.kind == .clarification
+            return sent.kind.known == .clarification
                 ? "Asked \(ServerText.handle(question.asker.handle)) for clarification on \(ServerText.id(id))."
                 : "Added a supplement to \(id); it is waiting for an answer again."
         } catch QuestionsService.Failure.refused(let refusal) {

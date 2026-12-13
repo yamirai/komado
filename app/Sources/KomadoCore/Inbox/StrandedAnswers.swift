@@ -17,7 +17,7 @@ public struct StrandedAnswers: Sendable {
     public func candidates(_ questions: [Question], me: String) -> [Question] {
         let done = announced.ids()
         return questions.filter {
-            $0.asker.userId == me && $0.state == .decided && $0.sessionId != nil && !done.contains($0.id)
+            $0.asker.userId == me && $0.state.known == .decided && $0.sessionId != nil && !done.contains($0.id)
         }
     }
 

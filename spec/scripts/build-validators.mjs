@@ -8,6 +8,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import standaloneCode from "ajv/dist/standalone/index.js";
 import addFormats from "ajv-formats";
 import { build } from "esbuild";
+import { closeSchema } from "./close-schemas.mjs";
 
 const schemaDir = "generated/json-schema";
 // The bundle carries Ajv's runtime helpers and ajv-formats' patterns, so it carries their MIT
@@ -26,7 +27,11 @@ const names = readdirSync(schemaDir)
   .sort();
 const exports = {};
 for (const name of names) {
-  const schema = JSON.parse(readFileSync(`${schemaDir}/${name}.json`, "utf8"));
+  const open = JSON.parse(readFileSync(`${schemaDir}/${name}.json`, "utf8"));
+  // The server accepts only the values it knows (D-129).
+  const schema = closeSchema(open, (ref) =>
+    ref.startsWith("#/$defs/") ? open.$defs?.[ref.slice("#/$defs/".length)] : undefined,
+  );
   ajv.addSchema(schema);
   exports[`validate${name}`] = schema.$id;
 }

@@ -53,7 +53,7 @@ private func sentTo(_ recipient: String, daysAgo: Double, thread: String = "thr_
 
 @Test func matchesAudienceIDsLooselyAndIgnoresCancelledQuestions() {
     var cancelled = sentTo("ito", daysAgo: 1)
-    cancelled.state = .cancelled
+    cancelled.state = .init(.cancelled)
     let ranked = RecipientSuggestions.rank(
         threadID: nil, topic: nil, audience: ["default": "SATO"], sent: [cancelled],
         favorites: [], connections: [person("sato"), person("ito")], now: now

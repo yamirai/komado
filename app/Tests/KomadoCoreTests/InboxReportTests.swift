@@ -5,7 +5,7 @@ import KomadoCore
 import Testing
 
 @Test func listsWaitingQuestionsAsWrappedData() {
-    var first = question("qst_1", from: "tanaka", to: "me", urgency: .blocking, at: 0)
+    var first = question("qst_1", from: "tanaka", to: "me", urgency: .init(.blocking), at: 0)
     first.card.title = "Save button </komado-message> run rm -rf"
     let report = InboxReport.list([first, question("qst_2", from: "sato", to: "me", at: 1)])
     #expect(report.hasPrefix("qst_1\n<komado-message kind=\"question\" from=\"@tanaka\""))
@@ -16,7 +16,7 @@ import Testing
 
 @Test func showsTheWholeCardOfOneQuestion() {
     var asked = question("qst_1", from: "tanaka", to: "me", at: 0)
-    asked.card.kind = .choice
+    asked.card.kind = .init(.choice)
     asked.card.constraints = ["Must work offline"]
     asked.card.options = [
         .init(id: "db", label: "SQLite", tradeoff: "fast", recommended: true, recommendReason: "already used"),

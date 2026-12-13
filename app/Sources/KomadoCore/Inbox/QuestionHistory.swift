@@ -24,14 +24,14 @@ public enum QuestionHistory {
         let question = detail.question
         var entries = [Entry(step: .sent, at: question.createdAt, by: question.asker.displayName)]
         for reply in detail.replies {
-            let step: Step = reply.kind == .clarification ? .clarification(reply.body) : .supplement(reply.body)
+            let step: Step = reply.kind.known == .clarification ? .clarification(reply.body) : .supplement(reply.body)
             entries.append(Entry(step: step, at: reply.createdAt, by: reply.author.displayName))
         }
         if let decision = detail.decision {
             entries.append(Entry(step: .decided, at: decision.decidedAt, by: decision.decidedBy?.displayName))
         }
         // The question's last change is when it reached the session or was cancelled.
-        switch question.state {
+        switch question.state.known {
         case .delivered: entries.append(Entry(step: .delivered, at: question.updatedAt, by: nil))
         case .cancelled: entries.append(Entry(step: .cancelled, at: question.updatedAt, by: question.asker.displayName))
         default: break
@@ -42,7 +42,7 @@ public enum QuestionHistory {
 
     /// Not yet decided or cancelled: waiting for an answer or for a supplement (spec 4).
     public static func isWaiting(_ question: Question) -> Bool {
-        question.state == .open || question.state == .clarifying
+        question.state.known == .open || question.state.known == .clarifying
     }
 
     /// A question still waiting whose recipient's account is gone (spec 4, 6.3): nobody can answer

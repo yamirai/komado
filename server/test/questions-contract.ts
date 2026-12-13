@@ -133,6 +133,25 @@ export function questionsContract(openDb: OpenDb): void {
     }
   });
 
+  it("accepts only the values it knows, though the contract leaves them open (D-129)", async () => {
+    const asker = await member(h, "asker_open");
+    const answerer = await member(h, "answerer_open");
+    await connectMembers(h, asker, answerer);
+    const known = choiceCard(answerer.handle);
+    for (const card of [
+      { ...known, kind: "poll" },
+      { ...known, urgency: "someday" },
+      { ...known, links: [{ url: "https://example.com/board", kind: "miro", title: "Board" }] },
+    ]) {
+      const response = await h.call("POST", "/v1/questions", {
+        token: asker.token,
+        body: { card },
+      });
+      expect(response.status).toBe(422);
+      expect(await response.json()).toMatchObject({ code: "invalid_request" });
+    }
+  });
+
   it("accepts only assets the asker uploaded, and ties them to the question", async () => {
     const asker = await member(h, "asker_q5");
     const answerer = await member(h, "answerer_q5");

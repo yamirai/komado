@@ -29,7 +29,7 @@ struct DecisionBar: View {
 
     private var decisionBody: some View {
         VStack(alignment: .leading, spacing: 8) {
-            TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $model.note, axis: .vertical)
+            TextField(open.card.kind.known == .open ? "Your answer" : "Note (optional)", text: $model.note, axis: .vertical)
                 .lineLimit(1...4)
             HStack {
                 if model.canAskForClarification {

@@ -124,6 +124,25 @@ private func replyEvent(_ id: String, minute: Int) -> String {
     #"{"type":"reply","at":"2026-11-21T00:0\#(minute):00Z","reply":{"id":"\#(id)","questionId":"qst_01J0000000000000000000000","kind":"clarification","author":{"userId":"usr_b","handle":"@b_user","displayName":"B"},"body":"\#(id)","createdAt":"2026-11-21T00:0\#(minute):00Z"}}"#
 }
 
+// Kinds of events and values added in a later version of v1 must not stop the sync (D-129).
+@Test func skipsEventsOfAKindItDoesNotKnowAndKeepsNewValues() async throws {
+    let later = question.replacingOccurrences(of: #""state":"open""#, with: #""state":"archived""#)
+        .replacingOccurrences(of: #""kind":"open""#, with: #""kind":"poll""#)
+    let pages = Locked([
+        #"{"events":[{"type":"reaction","at":"2026-11-21T00:00:00Z","emoji":"+1"},\#(later)],"cursor":"2","hasMore":false}"#
+    ])
+    let paged = MockTransport { op, _ in op == listOperation ? (200, noConnections) : (200, pages.withLock { $0.removeFirst() }) }
+    let store = MemoryLocalStore()
+    let engine = SyncEngine(session: signedInSession(paged), store: store, isForeground: { true })
+
+    try await engine.syncNow()
+
+    #expect(await store.cursor() == "2")
+    let kept = try #require(await store.questions().first)
+    #expect(kept.state.known == nil && kept.state.rawValue == "archived")
+    #expect(kept.card.kind.rawValue == "poll")
+}
+
 @Test func keepsRepliesFromSyncInOrderAndDropsThemWithTheirQuestion() async throws {
     let pages = Locked([
         #"{"events":[\#(question),\#(replyEvent("rep_2", minute: 2)),\#(replyEvent("rep_1", minute: 1))],"cursor":"3","hasMore":false}"#,

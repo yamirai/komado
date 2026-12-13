@@ -5,13 +5,13 @@ import KomadoCore
 import Testing
 
 private let choice = Components.Schemas.QuestionCard(
-    kind: .choice,
+    kind: .init(.choice),
     thread: .init(title: "T"),
     title: "Q",
     summary: "s",
     options: [.init(id: "db", label: "SQLite", tradeoff: "t"), .init(id: "files", label: "Files", tradeoff: "t")],
     to: "@x",
-    urgency: .soon
+    urgency: .init(.soon)
 )
 
 @Test func composesTheAnswerForEachKind() throws {
@@ -23,7 +23,7 @@ private let choice = Components.Schemas.QuestionCard(
 
     let task = card(title: "Do it")
     var taskCard = task
-    taskCard.kind = .task
+    taskCard.kind = .init(.task)
     #expect(AnswerSubmission(questionID: "q", version: 1, card: taskCard, optionID: nil, note: "")?.done == true)
 
     #expect(AnswerSubmission(questionID: "q", version: 1, card: card(), optionID: nil, note: " ") == nil)
@@ -34,9 +34,17 @@ private let choice = Components.Schemas.QuestionCard(
     #expect(AnswerSubmission.buttonLabel(card: card(), optionID: nil) == "Answer")
 }
 
+// The app cannot tell what an answer to a kind added in a later version needs (D-129).
+@Test func composesNoAnswerForAKindItDoesNotKnow() {
+    var poll = card()
+    poll.kind = .init(value2: "poll")
+    #expect(AnswerSubmission(questionID: "q", version: 1, card: poll, optionID: "A", note: "Yes") == nil)
+    #expect(AnswerSubmission.buttonLabel(card: poll, optionID: nil) == "Update komado to answer")
+}
+
 private let decision = #"{"id":"dcs_1","questionId":"q","card":{"kind":"open","thread":{"title":"T"},"title":"Q","summary":"s","to":"@x","urgency":"soon"},"via":"app","decidedAt":"2026-11-21T00:00:00Z"}"#
 
-private func answer(via: Components.Schemas.AnswerRoute = .app) -> AnswerSubmission {
+private func answer(via: Components.Schemas.AnswerRoute = .init(.app)) -> AnswerSubmission {
     AnswerSubmission(questionID: "q", version: 2, card: card(), optionID: nil, note: "Go", via: via)!
 }
 
@@ -57,7 +65,7 @@ private func send(_ answer: AnswerSubmission, _ transport: MockTransport) async 
 
 @Test func recordsThatClaudeSentTheAnswer() async throws {
     let transport = MockTransport { _, _ in (200, decision) }
-    _ = try await send(answer(via: .claudeSession), transport)
+    _ = try await send(answer(via: .init(.claudeSession)), transport)
     let sent = try #require(transport.sent.first?.body)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
     #expect(body["via"] as? String == "claude_session")

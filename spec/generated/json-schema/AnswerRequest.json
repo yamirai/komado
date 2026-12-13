@@ -41,6 +41,9 @@
                     "type": "string",
                     "const": "claude_session",
                     "description": "Sent from Claude at the user's request"
+                },
+                {
+                    "type": "string"
                 }
             ],
             "description": "Where an answer was sent from."

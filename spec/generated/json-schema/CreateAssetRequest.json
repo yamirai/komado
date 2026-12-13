@@ -31,6 +31,9 @@
                         {
                             "type": "string",
                             "const": "image/webp"
+                        },
+                        {
+                            "type": "string"
                         }
                     ]
                 },

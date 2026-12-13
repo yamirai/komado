@@ -181,8 +181,8 @@ private final class MemoryKeyItem: CacheKeyItem, @unchecked Sendable {
     let asked = try #require(store.questions().first)
     let decidedBy = try JSONDecoder().decode(Components.Schemas.UserSummary.self, from: Data(person("usr_b").utf8))
 
-    store.remember(Decision(id: "dcs_1", questionId: "qst_1", card: asked.card, via: .app, decidedBy: decidedBy, decidedAt: Date()))
+    store.remember(Decision(id: "dcs_1", questionId: "qst_1", card: asked.card, via: .init(.app), decidedBy: decidedBy, decidedAt: Date()))
 
-    #expect(store.questions().map(\.state) == [.decided])
+    #expect(store.questions().map(\.state) == [.init(.decided)])
     #expect(store.decision(for: "qst_1")?.id == "dcs_1")
 }

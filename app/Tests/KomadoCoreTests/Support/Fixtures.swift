@@ -50,17 +50,17 @@ func person(_ id: String) -> Components.Schemas.UserSummary {
 func card(
     title: String = "Title",
     thread: String = "Thread",
-    urgency: Components.Schemas.Urgency = .soon
+    urgency: Components.Schemas.Urgency = .init(.soon)
 ) -> Components.Schemas.QuestionCard {
-    .init(kind: .open, thread: .init(title: thread), title: title, summary: "s", to: "@x", urgency: urgency)
+    .init(kind: .init(.open), thread: .init(title: thread), title: title, summary: "s", to: "@x", urgency: urgency)
 }
 
 func question(
     _ id: String,
     from asker: String = "usr_a",
     to recipient: String = "usr_me",
-    urgency: Components.Schemas.Urgency = .soon,
-    state: Components.Schemas.QuestionState = .open,
+    urgency: Components.Schemas.Urgency = .init(.soon),
+    state: Components.Schemas.QuestionState = .init(.open),
     version: Int32 = 1,
     at minute: Double
 ) -> Question {

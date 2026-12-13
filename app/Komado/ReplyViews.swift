@@ -28,7 +28,7 @@ struct ReplyList: View {
     }
 
     private func heading(_ reply: Components.Schemas.Reply) -> String {
-        let who = reply.kind == .clarification
+        let who = reply.kind.known == .clarification
             ? String(localized: "Clarification from \(reply.author.displayName)")
             : String(localized: "Supplement from \(reply.author.displayName)")
         return "\(who) · \(reply.createdAt.formatted(date: .omitted, time: .shortened))"

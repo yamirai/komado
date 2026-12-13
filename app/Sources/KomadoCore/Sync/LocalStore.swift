@@ -70,7 +70,7 @@ public actor MemoryLocalStore: LocalStore {
     public func remember(_ question: Question) { questionsByID[question.id] = question }
     public func remember(_ decision: Decision) {
         decisionsByQuestion[decision.questionId] = decision
-        questionsByID[decision.questionId]?.state = .decided
+        questionsByID[decision.questionId]?.state = .init(.decided)
     }
     public func connections() -> [Connection] { Array(connectionsByID.values) }
     public func replaceConnections(_ connections: [Connection]) {

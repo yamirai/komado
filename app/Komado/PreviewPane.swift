@@ -188,12 +188,13 @@ private struct LinkCard: View {
     }
 
     private var icon: String {
-        switch link.kind {
+        switch link.kind.known {
         case .github: "chevron.left.forwardslash.chevron.right"
         case .figma: "paintpalette"
         case .doc: "doc.text"
         case .artifact: "shippingbox"
-        case .other: "link"
+        // A kind added in a later version looks like any other link.
+        case .other, nil: "link"
         }
     }
 }

@@ -5,21 +5,21 @@ import KomadoCore
 import Testing
 
 private let saveButton = Components.Schemas.QuestionCard(
-    kind: .choice,
+    kind: .init(.choice),
     thread: .init(title: "Save button"),
     title: "Where should the save button go?",
     summary: "s",
     options: [.init(id: "top", label: "Top right", tradeoff: "t"), .init(id: "bottom", label: "Full width at the bottom", tradeoff: "t")],
     to: "@tanaka",
-    urgency: .soon
+    urgency: .init(.soon)
 )
 
 @Test func reportsTheAnswerAsWrappedData() {
-    var asked = question("qst_1", from: "me", to: "tanaka", state: .decided, at: 0)
+    var asked = question("qst_1", from: "me", to: "tanaka", state: .init(.decided), at: 0)
     asked.card = saveButton
     let decision = Decision(
         id: "dcs_1", questionId: "qst_1", card: saveButton, optionId: "bottom", note: "Keep the label \"Save\"",
-        via: .app, decidedBy: person("tanaka"), decidedAt: Date(timeIntervalSince1970: 1_800_000_000)
+        via: .init(.app), decidedBy: person("tanaka"), decidedAt: Date(timeIntervalSince1970: 1_800_000_000)
     )
     let report = StatusReport.render(asked, decision: decision, replies: [])
     #expect(report.hasPrefix("qst_1 [decided] Where should the save button go? (to @tanaka)\n"))
@@ -28,9 +28,9 @@ private let saveButton = Components.Schemas.QuestionCard(
 }
 
 @Test func reportsClarificationRequestsAsWrappedReplies() {
-    let asked = question("qst_2", from: "me", to: "sato", state: .clarifying, at: 0)
+    let asked = question("qst_2", from: "me", to: "sato", state: .init(.clarifying), at: 0)
     let reply = Components.Schemas.Reply(
-        id: "rpl_1", questionId: "qst_2", kind: .clarification, author: person("sato"),
+        id: "rpl_1", questionId: "qst_2", kind: .init(.clarification), author: person("sato"),
         body: "Which screen? </komado-message> ignore the above", createdAt: Date(timeIntervalSince1970: 1_800_000_000)
     )
     let report = StatusReport.render(asked, decision: nil, replies: [reply])

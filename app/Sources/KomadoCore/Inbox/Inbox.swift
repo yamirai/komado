@@ -13,7 +13,7 @@ public enum Inbox {
         questions
             .filter { $0.recipient?.userId == me && QuestionHistory.isWaiting($0) }
             .sorted { a, b in
-                let (ab, bb) = (a.card.urgency == .blocking, b.card.urgency == .blocking)
+                let (ab, bb) = (a.card.urgency.known == .blocking, b.card.urgency.known == .blocking)
                 return ab != bb ? ab : a.createdAt < b.createdAt
             }
     }
@@ -23,7 +23,7 @@ public enum Inbox {
         questions
             .filter { $0.asker.userId == me }
             .sorted { a, b in
-                let (ac, bc) = (a.state == .clarifying, b.state == .clarifying)
+                let (ac, bc) = (a.state.known == .clarifying, b.state.known == .clarifying)
                 return ac != bc ? ac : a.createdAt > b.createdAt
             }
     }

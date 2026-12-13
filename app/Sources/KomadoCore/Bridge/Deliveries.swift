@@ -69,7 +69,7 @@ public actor Deliveries {
         var handOff = HandOff()
         var parts: [String] = []
         for question in sessionQuestions where lent[question.id] == nil {
-            switch question.state {
+            switch question.state.known {
             case .decided:
                 guard let answer = await decision(question.id) else { continue }
                 parts.append(StatusReport.render(question, decision: answer, replies: []))
@@ -79,7 +79,7 @@ public actor Deliveries {
                     let detail = try? ok.body.json
                 else { continue }
                 let new = detail.replies.filter {
-                    $0.kind == .clarification && !handedOver.contains($0.id) && lent[$0.id] == nil
+                    $0.kind.known == .clarification && !handedOver.contains($0.id) && lent[$0.id] == nil
                 }
                 guard !new.isEmpty else { continue }
                 parts.append(

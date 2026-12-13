@@ -45,11 +45,17 @@ scalar AssetId extends string;
 scalar Handle extends string;
 
 // ---------------------------------------------------------------------------
+// Open values (D-129). A union with a `string` member, or with a model marked
+// `x-komado-unknown`, is open: a client reads values added in a later version of v1 without
+// failing, and skips or shows what it does not know. The server's validators and types close
+// them, so it accepts and sends only the values it knows.
+
+// ---------------------------------------------------------------------------
 // Data formats (docs/spec.md section 5)
 
 model ImageAssetFields {
   kind: "image";
-  mediaType: "image/png" | "image/jpeg" | "image/webp";
+  mediaType: "image/png" | "image/jpeg" | "image/webp" | string;
 
   /** Bytes, up to 5 MB. */
   @minValue(1)
@@ -83,12 +89,21 @@ model HtmlAssetRef {
   ...HtmlAssetFields;
 }
 
+/** A file of a kind added in a later version; a client does not show it (D-129). */
+@OpenAPI.extension("x-komado-unknown", true)
+@JsonSchema.extension("x-komado-unknown", true)
+model UnknownAssetRef {
+  id: AssetId;
+  kind: string;
+}
+
 /** A reference to an uploaded image or HTML file (D-034). */
 @jsonSchema
 @oneOf
 union AssetRef {
   ImageAssetRef,
   HtmlAssetRef,
+  UnknownAssetRef,
 }
 
 model ThreadRef {
@@ -138,13 +153,31 @@ model Evidence {
 model AttachedLink {
   @maxLength(2048)
   url: url;
-  kind: "artifact" | "github" | "figma" | "doc" | "other";
+  kind: LinkKind;
 
   @maxLength(100)
   title: string;
 
   @maxLength(200)
   note?: string;
+}
+
+/** Where a link points; a client shows a kind it does not know as `other`. */
+union LinkKind {
+  "artifact",
+  "github",
+  "figma",
+  "doc",
+  "other",
+  string,
+}
+
+/** choice / task request to the answerer / free-form */
+union QuestionKind {
+  "choice",
+  "task",
+  "open",
+  string,
 }
 
 /** One line of prior decisions or constraints. */
@@ -154,8 +187,7 @@ scalar CardLine extends string;
 /** The fixed shape of a question, filled in by the asker's Claude. */
 @jsonSchema
 model QuestionCard {
-  /** choice / task request to the answerer / free-form */
-  kind: "choice" | "task" | "open";
+  kind: QuestionKind;
 
   thread: ThreadRef;
 
@@ -196,6 +228,7 @@ union Urgency {
   "blocking",
   "soon",
   "whenever",
+  string,
 }
 
 /** Where an answer was sent from. */
@@ -205,6 +238,8 @@ union AnswerRoute {
 
   /** Sent from Claude at the user's request */
   "claude_session",
+
+  string,
 }
 
 model AnswerFields {
@@ -237,6 +272,7 @@ union QuestionState {
   "decided",
   "delivered",
   "cancelled",
+  string,
 }
 
 model UserSummary {
@@ -266,12 +302,18 @@ model Question {
   updatedAt: utcDateTime;
 }
 
+/** clarification request from the answerer, or supplement from the asker */
+union ReplyKind {
+  "clarification",
+  "supplement",
+  string,
+}
+
 model Reply {
   id: ReplyId;
   questionId: QuestionId;
 
-  /** clarification request from the answerer, or supplement from the asker */
-  kind: "clarification" | "supplement";
+  kind: ReplyKind;
 
   author: UserSummary;
 
@@ -639,6 +681,13 @@ namespace V1 {
     connectionId: ConnectionId;
   }
 
+  /** A change of a kind added in a later version; a client skips it (D-129). */
+  @OpenAPI.extension("x-komado-unknown", true)
+  model UnknownSyncEvent {
+    type: string;
+    at: utcDateTime;
+  }
+
   /**
    * One change visible to the user since the previous cursor. A union with the type as its
    * discriminator, so generated clients decode each kind with its payload.
@@ -656,7 +705,7 @@ namespace V1 {
   @route("/sync")
   @get
   op sync(@query cursor?: string): {
-    events: SyncEvent[];
+    events: (SyncEvent | UnknownSyncEvent)[];
 
     /** Pass back as cursor on the next call. */
     cursor: string;

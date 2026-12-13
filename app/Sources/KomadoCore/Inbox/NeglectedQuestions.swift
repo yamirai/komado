@@ -15,7 +15,7 @@ public struct NeglectedQuestions: Sendable {
     /// Whether this question has waited too long, whether or not it was announced.
     public static func isNeglected(_ question: Question, me: String, now: Date) -> Bool {
         question.asker.userId == me
-            && question.card.urgency == .blocking
+            && question.card.urgency.known == .blocking
             && QuestionHistory.isWaiting(question)
             // One whose recipient is gone is shown as such instead.
             && !QuestionHistory.hasInvalidRecipient(question)

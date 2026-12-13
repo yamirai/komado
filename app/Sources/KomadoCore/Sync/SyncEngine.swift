@@ -62,7 +62,8 @@ public actor SyncEngine {
             let page = try await client.v1Sync(query: .init(cursor: cursor)).ok.body.json
             // Stopped while the page was on its way: what it holds belongs to whoever was signed in.
             try Task.checkCancellation()
-            try await store.apply(page.events, cursor: page.cursor)
+            // Events of a kind added in a later version are skipped; the cursor still passes them (D-129).
+            try await store.apply(page.events.compactMap(\.value1), cursor: page.cursor)
             // A page that claims more without moving the cursor would repeat forever.
             guard page.hasMore, page.cursor != cursor else { break }
             cursor = page.cursor

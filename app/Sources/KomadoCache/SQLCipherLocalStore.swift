@@ -161,7 +161,7 @@ public final class SQLCipherLocalStore: LocalStore {
             try Self.save(decision, db)
             let stored = try Data.fetchOne(db, sql: "SELECT json FROM questions WHERE id = ?", arguments: [decision.questionId])
             guard let stored, var question = try? Self.decoder.decode(Question.self, from: stored) else { return }
-            question.state = .decided
+            question.state = .init(.decided)
             try Self.save(question, db)
         }
     }

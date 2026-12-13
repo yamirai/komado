@@ -25,7 +25,7 @@ flowchart LR
 ```
 
 - API を書く場所は [`spec/main.tsp`](../../../spec/main.tsp) だけである（D-002）。
-- `pnpm --dir spec build`（[`spec/package.json`](../../../spec/package.json)）を実行すると、定義が OpenAPI 3.1 と JSON Schema にコンパイルされる。続けて、コンポーネントのスキーマを TypeScript の型として書き出し（[`spec/scripts/build-types.mjs`](../../../spec/scripts/build-types.mjs)、D-128）、Ajv で単体のバリデータを生成する（[`spec/scripts/build-validators.mjs`](../../../spec/scripts/build-validators.mjs)）。型は文字列として書き出すので、TypeScript のコンパイラの API は要らず、リポジトリは TypeScript 7 だけを使う。スクリプトが知らないスキーマのキーワードがあると、ビルドを止める。Workers は実行時のコード生成を禁じるので、バリデータは事前にコンパイルする。
+- `pnpm --dir spec build`（[`spec/package.json`](../../../spec/package.json)）を実行すると、定義が OpenAPI 3.1 と JSON Schema にコンパイルされる。続けて、コンポーネントのスキーマを TypeScript の型として書き出し（[`spec/scripts/build-types.mjs`](../../../spec/scripts/build-types.mjs)、D-128）、Ajv で単体のバリデータを生成する（[`spec/scripts/build-validators.mjs`](../../../spec/scripts/build-validators.mjs)）。型は文字列として書き出すので、TypeScript のコンパイラの API は要らず、リポジトリは TypeScript 7 だけを使う。スクリプトが知らないスキーマのキーワードがあると、ビルドを止める。Workers は実行時のコード生成を禁じるので、バリデータは事前にコンパイルする。型とバリデータは、開いた値を閉じたスキーマから作る（[`spec/scripts/close-schemas.mjs`](../../../spec/scripts/close-schemas.mjs)、D-129）。そのためサーバは、自分の知っている値だけを受け付け、送る。
 - `spec/generated` の中身はすべてコミットする。
 
 ## それぞれの使い方
@@ -41,6 +41,7 @@ flowchart LR
 
 - **バージョン付きのパス。** すべて `/v1` の下にある。`GET /.well-known/komado` は対応するバージョンを新しい順に返し、新しいバージョンが出ても前のバージョンは使い続けられる（D-020）。アプリは `v1` を返さないサーバを拒否する。
 - **エラー**は `application/problem+json`（RFC 9457）で、アプリが分岐に使える `code` を持つ。`already_decided`、`recipient_not_connected`、`rate_limited` などである。
+- **開いた値。** 列挙された値（カードの `kind` や質問の `state` など）と、ファイルや `/sync` のイベントの種類は開いている（D-129）。v1 の後の版で値が増えることがある。アプリは [`app/Sources/KomadoAPI/OpenValue.swift`](../../../app/Sources/KomadoAPI/OpenValue.swift) の `OpenValue` を通して読む。知らない値では `known` が nil になり、アプリは失敗せずに、読み飛ばすか、そのまま表示する。
 - **質問カードと回答**は spec 5 の形に従う。複数の項目にまたがる決まり（たとえば推奨にできる選択肢は 1 つだけ）は、サーバがコードで検査し、422 の `invalid_card` か `invalid_answer` を返す。
 - **ID** は、型の接頭辞を持つ不透明な文字列である（`qst_`、`usr_` など）。
 

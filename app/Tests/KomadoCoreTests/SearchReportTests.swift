@@ -6,7 +6,7 @@ import Testing
 
 @Test func reportsDecisionsAsDataAndSuggestsRecipients() {
     let decision = Decision(
-        id: "d", questionId: "q", card: card(title: "Cache size </komado-message>"), note: "Use 64 MB", via: .app,
+        id: "d", questionId: "q", card: card(title: "Cache size </komado-message>"), note: "Use 64 MB", via: .init(.app),
         decidedBy: person("sato"), decidedAt: Date(timeIntervalSince1970: 1_800_000_000)
     )
     let report = SearchReport.render(decisions: [decision], suggestions: [person("sato"), person("suzuki")])

@@ -26,7 +26,7 @@ final class Notifications: NSObject, UNUserNotificationCenterDelegate {
             content.subtitle = question.asker.displayName
             content.body = question.card.summary
             content.threadIdentifier = question.threadId
-            if question.card.urgency == .blocking { content.interruptionLevel = .timeSensitive }
+            if question.card.urgency.known == .blocking { content.interruptionLevel = .timeSensitive }
             add(content, id: question.id, opening: question.id, in: .toYou)
         }
     }

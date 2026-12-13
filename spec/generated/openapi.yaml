@@ -1743,7 +1743,9 @@ paths:
                   events:
                     type: array
                     items:
-                      $ref: '#/components/schemas/V1.SyncEvent'
+                      anyOf:
+                        - $ref: '#/components/schemas/V1.SyncEvent'
+                        - $ref: '#/components/schemas/V1.UnknownSyncEvent'
                   cursor:
                     type: string
                     description: Pass back as cursor on the next call.
@@ -1872,10 +1874,12 @@ components:
         via:
           $ref: '#/components/schemas/AnswerRoute'
     AnswerRoute:
-      type: string
-      enum:
-        - app
-        - claude_session
+      anyOf:
+        - type: string
+          enum:
+            - app
+            - claude_session
+        - type: string
       description: Where an answer was sent from.
     AssetId:
       type: string
@@ -1884,6 +1888,7 @@ components:
       anyOf:
         - $ref: '#/components/schemas/ImageAssetRef'
         - $ref: '#/components/schemas/HtmlAssetRef'
+        - $ref: '#/components/schemas/UnknownAssetRef'
       description: A reference to an uploaded image or HTML file (D-034).
     AttachedLink:
       type: object
@@ -1897,13 +1902,7 @@ components:
           format: uri
           maxLength: 2048
         kind:
-          type: string
-          enum:
-            - artifact
-            - github
-            - figma
-            - doc
-            - other
+          $ref: '#/components/schemas/LinkKind'
         title:
           type: string
           maxLength: 100
@@ -2095,11 +2094,13 @@ components:
           enum:
             - image
         mediaType:
-          type: string
-          enum:
-            - image/png
-            - image/jpeg
-            - image/webp
+          anyOf:
+            - type: string
+              enum:
+                - image/png
+                - image/jpeg
+                - image/webp
+            - type: string
         size:
           type: integer
           format: int32
@@ -2125,11 +2126,13 @@ components:
           enum:
             - image
         mediaType:
-          type: string
-          enum:
-            - image/png
-            - image/jpeg
-            - image/webp
+          anyOf:
+            - type: string
+              enum:
+                - image/png
+                - image/jpeg
+                - image/webp
+            - type: string
         size:
           type: integer
           format: int32
@@ -2154,6 +2157,17 @@ components:
         expiresAt:
           type: string
           format: date-time
+    LinkKind:
+      anyOf:
+        - type: string
+          enum:
+            - artifact
+            - github
+            - figma
+            - doc
+            - other
+        - type: string
+      description: Where a link points; a client shows a kind it does not know as `other`.
     Me:
       type: object
       required:
@@ -2236,12 +2250,7 @@ components:
         - urgency
       properties:
         kind:
-          type: string
-          enum:
-            - choice
-            - task
-            - open
-          description: choice / task request to the answerer / free-form
+          $ref: '#/components/schemas/QuestionKind'
         thread:
           $ref: '#/components/schemas/ThreadRef'
         title:
@@ -2307,6 +2316,15 @@ components:
     QuestionId:
       type: string
       pattern: ^qst_[0-9A-HJKMNP-TV-Z]{26}$
+    QuestionKind:
+      anyOf:
+        - type: string
+          enum:
+            - choice
+            - task
+            - open
+        - type: string
+      description: choice / task request to the answerer / free-form
     QuestionOption:
       type: object
       required:
@@ -2336,13 +2354,15 @@ components:
           maxLength: 120
           description: One-line reason for the recommendation (D-027).
     QuestionState:
-      type: string
-      enum:
-        - open
-        - clarifying
-        - decided
-        - delivered
-        - cancelled
+      anyOf:
+        - type: string
+          enum:
+            - open
+            - clarifying
+            - decided
+            - delivered
+            - cancelled
+        - type: string
       description: Question states (docs/spec.md section 4, D-026).
     RefreshTokenGrant:
       type: object
@@ -2367,11 +2387,7 @@ components:
         questionId:
           $ref: '#/components/schemas/QuestionId'
         kind:
-          type: string
-          enum:
-            - clarification
-            - supplement
-          description: clarification request from the answerer, or supplement from the asker
+          $ref: '#/components/schemas/ReplyKind'
         author:
           $ref: '#/components/schemas/UserSummary'
         body:
@@ -2383,6 +2399,14 @@ components:
     ReplyId:
       type: string
       pattern: ^rep_[0-9A-HJKMNP-TV-Z]{26}$
+    ReplyKind:
+      anyOf:
+        - type: string
+          enum:
+            - clarification
+            - supplement
+        - type: string
+      description: clarification request from the answerer, or supplement from the asker
     ReplyRequest:
       type: object
       required:
@@ -2452,6 +2476,18 @@ components:
           type: integer
           format: int32
           description: Seconds until the access token expires.
+    UnknownAssetRef:
+      type: object
+      required:
+        - id
+        - kind
+      properties:
+        id:
+          $ref: '#/components/schemas/AssetId'
+        kind:
+          type: string
+      description: A file of a kind added in a later version; a client does not show it (D-129).
+      x-komado-unknown: true
     UpdateMeRequest:
       type: object
       properties:
@@ -2464,11 +2500,13 @@ components:
           maxLength: 50
       description: Fields to change on the signed-in user.
     Urgency:
-      type: string
-      enum:
-        - blocking
-        - soon
-        - whenever
+      anyOf:
+        - type: string
+          enum:
+            - blocking
+            - soon
+            - whenever
+        - type: string
     UserId:
       type: string
       pattern: ^usr_[0-9A-HJKMNP-TV-Z]{26}$
@@ -2603,6 +2641,19 @@ components:
       description: |-
         One change visible to the user since the previous cursor. A union with the type as its
         discriminator, so generated clients decode each kind with its payload.
+    V1.UnknownSyncEvent:
+      type: object
+      required:
+        - type
+        - at
+      properties:
+        type:
+          type: string
+        at:
+          type: string
+          format: date-time
+      description: A change of a kind added in a later version; a client skips it (D-129).
+      x-komado-unknown: true
     VersionCheck:
       type: object
       required:

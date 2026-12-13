@@ -6,9 +6,9 @@ import Testing
 
 @Test func exportsTheQuestionsTheUserIsAPartyToWithTheirDecisions() async throws {
     let store = MemoryLocalStore()
-    await store.remember(question("q2", from: "me", to: "sato", state: .open, version: 1, at: 20))
-    await store.remember(question("q1", from: "sato", to: "me", state: .open, version: 1, at: 10))
-    await store.remember(question("q3", from: "sato", to: "suzuki", state: .open, version: 1, at: 30))
+    await store.remember(question("q2", from: "me", to: "sato", state: .init(.open), version: 1, at: 20))
+    await store.remember(question("q1", from: "sato", to: "me", state: .init(.open), version: 1, at: 10))
+    await store.remember(question("q3", from: "sato", to: "suzuki", state: .init(.open), version: 1, at: 30))
     let export = await DataExport.make(
         from: store, server: URL(string: "https://komado.example.com")!, me: "me", now: Date(timeIntervalSince1970: 0)
     )
@@ -21,13 +21,13 @@ import Testing
 
 /// A store holding one decided question with a reply.
 private actor DecidedStore: LocalStore {
-    let asked = question("q1", from: "sato", to: "me", state: .decided, version: 2, at: 10)
+    let asked = question("q1", from: "sato", to: "me", state: .init(.decided), version: 2, at: 10)
     func cursor() -> String? { nil }
     func apply(_ events: [Components.Schemas.V1_SyncEvent], cursor: String) {}
     func questions() -> [Question] { [asked] }
     func decision(for questionID: String) -> Decision? {
         questionID == "q1"
-            ? Decision(id: "dcs_1", questionId: "q1", card: asked.card, note: "Go", via: .app, decidedBy: person("me"), decidedAt: Date(timeIntervalSince1970: 1.5))
+            ? Decision(id: "dcs_1", questionId: "q1", card: asked.card, note: "Go", via: .init(.app), decidedBy: person("me"), decidedAt: Date(timeIntervalSince1970: 1.5))
             : nil
     }
     func decisions() -> [Decision] { [decision(for: "q1")].compactMap { $0 } }
@@ -36,7 +36,7 @@ private actor DecidedStore: LocalStore {
     func connections() -> [Connection] { [] }
     func replaceConnections(_ connections: [Connection]) {}
     func replies(for questionID: String) -> [Components.Schemas.Reply] {
-        [.init(id: "rpl_1", questionId: questionID, kind: .clarification, author: person("me"), body: "Which screen?", createdAt: Date(timeIntervalSince1970: 1))]
+        [.init(id: "rpl_1", questionId: questionID, kind: .init(.clarification), author: person("me"), body: "Which screen?", createdAt: Date(timeIntervalSince1970: 1))]
     }
 }
 

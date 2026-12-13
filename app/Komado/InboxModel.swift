@@ -303,7 +303,7 @@ final class InboxModel {
     /// Whether the open card can be decided as it is: an option chosen or an answer written.
     var canDecide: Bool { openCard.flatMap(answer(for:)) != nil }
     /// Only an open question still waiting for this user can be put on hold for a clarification (spec 4).
-    var canAskForClarification: Bool { openCard?.answerableVersion != nil && openCard?.state == .open }
+    var canAskForClarification: Bool { openCard?.answerableVersion != nil && openCard?.state?.known == .open }
 
     /// The box's list as shown: all of it, or only the chosen thread.
     var shownToYou: [Question] { toYou.filter(inThread) }
@@ -318,7 +318,7 @@ final class InboxModel {
     }
 
     /// Sent questions whose recipient asked for clarification, waiting for the user's supplement.
-    var needSupplementCount: Int { fromYou.count { $0.state == .clarifying } }
+    var needSupplementCount: Int { fromYou.count { $0.state.known == .clarifying } }
 
     /// The option whose sample is in the preview, if any.
     var previewingOptionID: String? {

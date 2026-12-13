@@ -263,11 +263,11 @@ struct QuestionRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             HStack {
-                if question.card.urgency == .blocking {
+                if question.card.urgency.known == .blocking {
                     BlockingBadge()
                 }
                 Text(question.card.title).lineLimit(1)
-                if question.card.kind == .task {
+                if question.card.kind.known == .task {
                     Badge(title: String(localized: "Task request"))
                 }
                 if !showsAsker {
@@ -329,10 +329,10 @@ private struct QuestionMeta: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if question.card.urgency == .blocking {
+            if question.card.urgency.known == .blocking {
                 BlockingBadge()
             }
-            if question.card.kind == .task {
+            if question.card.kind.known == .task {
                 Badge(title: String(localized: "Task request"))
             }
             Text(line).foregroundStyle(.secondary).textSelection(.enabled)

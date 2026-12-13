@@ -96,10 +96,11 @@ public struct QuestionSender: Sendable {
         let request: Components.Schemas.CreateAssetRequest
         switch file.kind {
         case .image:
-            guard let mediaType = Components.Schemas.ImageAssetFields.MediaTypePayload(rawValue: file.mediaType) else {
+            guard let mediaType = Components.Schemas.ImageAssetFields.MediaTypePayload.Value1Payload(rawValue: file.mediaType)
+            else {
                 throw Failure(message: "\(path) has an unsupported image format")
             }
-            request = .init(value1: .init(kind: .image, mediaType: mediaType, size: Int32(file.data.count), sha256: file.sha256))
+            request = .init(value1: .init(kind: .image, mediaType: .init(mediaType), size: Int32(file.data.count), sha256: file.sha256))
         case .html:
             request = .init(value2: .init(kind: .html, mediaType: .textHtml, size: Int32(file.data.count), sha256: file.sha256))
         }

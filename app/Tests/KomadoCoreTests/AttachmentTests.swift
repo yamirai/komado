@@ -6,7 +6,7 @@ import KomadoCore
 import Testing
 
 @Test func opensOnlyWebLinksAndShowsTheirHost() throws {
-    func link(_ url: String) -> Components.Schemas.AttachedLink { .init(url: url, kind: .doc, title: "Design doc") }
+    func link(_ url: String) -> Components.Schemas.AttachedLink { .init(url: url, kind: .init(.doc), title: "Design doc") }
     let destination = try #require(LinkDestination(link("https://docs.example.com/design?x=1")))
     #expect(destination.host == "docs.example.com")
     #expect(LinkDestination(link("file:///etc/hosts")) == nil)

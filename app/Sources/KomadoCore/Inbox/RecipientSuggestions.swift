@@ -36,7 +36,7 @@ public enum RecipientSuggestions {
 
         var weight: [String: Double] = [:]
         // A cancelled question is one the user moved away from, so it does not count.
-        for question in sent where question.state != .cancelled {
+        for question in sent where question.state.known != .cancelled {
             guard let recipient = question.recipient?.userId else { continue }
             let age = max(0, now.timeIntervalSince(question.createdAt))
             weight[recipient, default: 0] += pow(0.5, age / halfLife)

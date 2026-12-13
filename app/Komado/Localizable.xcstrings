@@ -2341,6 +2341,16 @@
         }
       }
     },
+    "Update komado to answer": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "komado を更新すると回答できます"
+          }
+        }
+      }
+    },
     "Use @ and 3 to 30 lowercase letters, digits or _.": {
       "localizations": {
         "ja": {

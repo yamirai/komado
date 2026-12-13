@@ -32,7 +32,10 @@ flowchart LR
   validators with Ajv ([`spec/scripts/build-validators.mjs`](../../spec/scripts/build-validators.mjs)).
   The types are written as text, so the build needs no TypeScript compiler API and the repository
   uses TypeScript 7 only; a schema keyword the script does not know stops the build. The validators
-  are compiled ahead of time because Workers forbid generating code at run time.
+  are compiled ahead of time because Workers forbid generating code at run time. Both are built
+  from the schemas with their open values closed
+  ([`spec/scripts/close-schemas.mjs`](../../spec/scripts/close-schemas.mjs), D-129), so the server
+  accepts and sends only the values it knows.
 - Everything in `spec/generated` is committed.
 
 ## How each side uses it
@@ -52,6 +55,11 @@ build: the server's typecheck or the app's `swift test`.
   app refuses a server that does not list `v1`.
 - **Errors** are `application/problem+json` (RFC 9457) with a `code` the app can switch on, such
   as `already_decided`, `recipient_not_connected` or `rate_limited`.
+- **Open values.** Enumerated values, such as a card's `kind` or a question's `state`, and the
+  kinds of files and `/sync` events are open (D-129): a later version of v1 may add one. The app
+  reads them through `OpenValue` in
+  [`app/Sources/KomadoAPI/OpenValue.swift`](../../app/Sources/KomadoAPI/OpenValue.swift), whose
+  `known` is nil for a value it does not know, and skips or shows such values instead of failing.
 - **Cards and answers** follow the shapes in spec 5. Some rules span several fields (for example,
   only one option may be recommended); the server checks those in code and answers 422
   `invalid_card` or `invalid_answer`.

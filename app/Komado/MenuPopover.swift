@@ -201,7 +201,7 @@ private struct MenuQuestion: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            TextField(open.card.kind == .open ? "Your answer" : "Note (optional)", text: $note, axis: .vertical)
+            TextField(open.card.kind.known == .open ? "Your answer" : "Note (optional)", text: $note, axis: .vertical)
                 .lineLimit(1...3)
             HStack {
                 Spacer()

@@ -7,9 +7,9 @@ import Testing
 @Test func putsBlockingFirstThenTheLongestWaiting() {
     let questions = [
         question("q1", at: 10),
-        question("q2", urgency: .blocking, at: 20),
+        question("q2", urgency: .init(.blocking), at: 20),
         question("q3", at: 5),
-        question("q4", state: .decided, at: 1),
+        question("q4", state: .init(.decided), at: 1),
         question("q5", to: "usr_other", at: 0),
     ]
     #expect(Inbox.toYou(questions, me: "usr_me").map(\.id) == ["q2", "q3", "q1"])
@@ -18,7 +18,7 @@ import Testing
 @Test func putsClarificationRequestsFirstInFromYou() {
     let questions = [
         question("q1", from: "usr_me", to: "usr_b", at: 10),
-        question("q2", from: "usr_me", to: "usr_b", state: .clarifying, at: 1),
+        question("q2", from: "usr_me", to: "usr_b", state: .init(.clarifying), at: 1),
         question("q3", from: "usr_me", to: "usr_b", at: 20),
         question("q4", at: 30),
     ]
@@ -31,7 +31,7 @@ import Testing
             id: id,
             questionId: "q_\(id)",
             card: card(title: title, thread: thread),
-            via: .app,
+            via: .init(.app),
             decidedAt: Date(timeIntervalSince1970: 1_800_000_000 + minute * 60)
         )
     }
@@ -49,7 +49,7 @@ import Testing
 
 @Test func mergesLocalAndServerDecisionsOnce() {
     func decision(_ id: String, minute: Double) -> Decision {
-        Decision(id: id, questionId: "q_\(id)", card: card(title: id), via: .app, decidedAt: Date(timeIntervalSince1970: 1_800_000_000 + minute * 60))
+        Decision(id: id, questionId: "q_\(id)", card: card(title: id), via: .init(.app), decidedAt: Date(timeIntervalSince1970: 1_800_000_000 + minute * 60))
     }
     let merged = Inbox.merged([decision("d2", minute: 2)], [decision("d2", minute: 2), decision("d1", minute: 1), decision("d3", minute: 3)])
     #expect(merged.map(\.id) == ["d3", "d2", "d1"])

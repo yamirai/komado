@@ -2,9 +2,11 @@
 // Writes the component schemas of generated/openapi.yaml as TypeScript types in
 // generated/typescript/api.ts (D-128). The types are built as text, so no TypeScript compiler API is
 // needed. Only the JSON Schema keywords the contract uses are supported; any other keyword stops
-// the build rather than producing a type that is wider or narrower than the schema.
+// the build rather than producing a type that is wider or narrower than the schema. The server
+// sends only the values it knows, so the types are built from the closed schemas (D-129).
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { parse } from "yaml";
+import { closeSchema, unknownMarker } from "./close-schemas.mjs";
 
 const input = "generated/openapi.yaml";
 const output = "generated/typescript/api.ts";
@@ -32,10 +34,15 @@ const supported = new Set([
   "discriminator",
 ]);
 
-const schemas = parse(readFileSync(input, "utf8")).components.schemas;
+const prefix = "#/components/schemas/";
+const open = parse(readFileSync(input, "utf8")).components.schemas;
+const schemas = Object.fromEntries(
+  Object.entries(closeSchema(open, (ref) => open[ref.slice(prefix.length)])).filter(
+    ([, schema]) => schema[unknownMarker] !== true,
+  ),
+);
 
 function refName(ref) {
-  const prefix = "#/components/schemas/";
   if (!ref.startsWith(prefix) || !(ref.slice(prefix.length) in schemas)) {
     throw new Error(`unsupported $ref ${ref}`);
   }

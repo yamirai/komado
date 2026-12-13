@@ -14,13 +14,13 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 
 @Test func listsWhatHappenedInOrder() {
     let detail = Components.Schemas.QuestionDetail(
-        question: myQuestion(state: .delivered),
+        question: myQuestion(state: .init(.delivered)),
         thread: .init(id: "thr_1", title: "Thread"),
         replies: [
-            .init(id: "rpl_2", questionId: "q", kind: .supplement, author: person("me"), body: "More context", createdAt: at(3)),
-            .init(id: "rpl_1", questionId: "q", kind: .clarification, author: person("sato"), body: "Which DB?", createdAt: at(2)),
+            .init(id: "rpl_2", questionId: "q", kind: .init(.supplement), author: person("me"), body: "More context", createdAt: at(3)),
+            .init(id: "rpl_1", questionId: "q", kind: .init(.clarification), author: person("sato"), body: "Which DB?", createdAt: at(2)),
         ],
-        decision: .init(id: "dcs_1", questionId: "q", card: card(), via: .app, decidedBy: person("sato"), decidedAt: at(5))
+        decision: .init(id: "dcs_1", questionId: "q", card: card(), via: .init(.app), decidedBy: person("sato"), decidedAt: at(5))
     )
     let steps = QuestionHistory.entries(of: detail).map(\.step)
     #expect(steps == [.sent, .clarification("Which DB?"), .supplement("More context"), .decided, .delivered])
@@ -28,16 +28,16 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 }
 
 @Test func cancelsOnlyUndecidedQuestionsWithTheirVersion() async throws {
-    #expect(QuestionHistory.canCancel(myQuestion(state: .open)))
-    #expect(QuestionHistory.canCancel(myQuestion(state: .clarifying)))
-    #expect(!QuestionHistory.canCancel(myQuestion(state: .decided)))
+    #expect(QuestionHistory.canCancel(myQuestion(state: .init(.open))))
+    #expect(QuestionHistory.canCancel(myQuestion(state: .init(.clarifying))))
+    #expect(!QuestionHistory.canCancel(myQuestion(state: .init(.decided))))
 
     let transport = MockTransport { _, _ in
         (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_decided","detail":"@sato has already decided"}"#)
     }
     let service = QuestionsService(client: signedInSession(transport).client)
     await #expect(throws: QuestionsService.Failure.refused(.alreadyDecided(by: "@sato"))) {
-        try await service.cancel(myQuestion(state: .open))
+        try await service.cancel(myQuestion(state: .init(.open)))
     }
     let sent = try #require(transport.sent.first?.body)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
@@ -45,13 +45,13 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 }
 
 @Test func keepsTheOrderOfEntriesAtTheSameTime() {
-    var question = myQuestion(state: .decided)
+    var question = myQuestion(state: .init(.decided))
     question.updatedAt = at(0)
     let detail = Components.Schemas.QuestionDetail(
         question: question,
         thread: .init(id: "thr_1", title: "Thread"),
         replies: [],
-        decision: .init(id: "dcs_1", questionId: "q", card: card(), via: .app, decidedAt: at(0))
+        decision: .init(id: "dcs_1", questionId: "q", card: card(), via: .init(.app), decidedAt: at(0))
     )
     #expect(QuestionHistory.entries(of: detail).map(\.step) == [.sent, .decided])
 }
@@ -61,8 +61,8 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
         (201, #"{"id":"rep_1","questionId":"q","kind":"clarification","author":{"userId":"sato","handle":"@sato","displayName":"Sato"},"body":"Which screen?","createdAt":"2026-11-21T00:00:00Z"}"#)
     }
     let service = QuestionsService(client: signedInSession(transport).client)
-    let reply = try await service.reply(to: myQuestion(state: .open), body: "  Which screen?  ")
-    #expect(reply.kind == .clarification)
+    let reply = try await service.reply(to: myQuestion(state: .init(.open)), body: "  Which screen?  ")
+    #expect(reply.kind.known == .clarification)
     let sent = try #require(transport.sent.first?.body)
     let body = try #require(JSONSerialization.jsonObject(with: sent) as? [String: Any])
     #expect(body["version"] as? Int == 4)
@@ -72,16 +72,16 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
         (409, #"{"type":"about:blank","title":"x","status":409,"code":"already_decided","detail":"@sato has already decided"}"#)
     }
     await #expect(throws: QuestionsService.Failure.refused(.alreadyDecided(by: "@sato"))) {
-        _ = try await QuestionsService(client: signedInSession(refused).client).reply(to: myQuestion(state: .open), body: "x")
+        _ = try await QuestionsService(client: signedInSession(refused).client).reply(to: myQuestion(state: .init(.open)), body: "x")
     }
 }
 
 @Test func resendsTheCardInItsThreadWithTheEarlierDecision() {
-    var original = question("q", from: "me", to: "sato", state: .decided, version: 2, at: 0)
-    original.card.kind = .choice
+    var original = question("q", from: "me", to: "sato", state: .init(.decided), version: 2, at: 0)
+    original.card.kind = .init(.choice)
     original.card.title = "Save button"
     original.card.options = [.init(id: "top", label: "Top", tradeoff: "t"), .init(id: "bottom", label: "Bottom", tradeoff: "t")]
-    let decision = Decision(id: "d", questionId: "q", card: original.card, optionId: "bottom", note: "Keep it", via: .app, decidedAt: Date())
+    let decision = Decision(id: "d", questionId: "q", card: original.card, optionId: "bottom", note: "Keep it", via: .init(.app), decidedAt: Date())
     let card = Resend.card(from: original, decision: decision, to: "@suzuki")
     #expect(card.to == "@suzuki")
     #expect(card.thread.id == "thr_1")
@@ -90,7 +90,7 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 }
 
 @Test func resendCancelsAWaitingOriginalAndSaysSoIfSendingFails() async throws {
-    let waiting = question("q", from: "me", to: "sato", state: .open, version: 2, at: 0)
+    let waiting = question("q", from: "me", to: "sato", state: .init(.open), version: 2, at: 0)
     let calls = Locked<[String]>([])
     let transport = MockTransport { operation, _ in
         calls.withLock { $0.append(operation) }
@@ -116,10 +116,10 @@ private func myQuestion(state: Components.Schemas.QuestionState) -> Question {
 }
 
 @Test func flagsAWaitingQuestionWhoseRecipientIsGone() {
-    var orphaned = myQuestion(state: .open)
+    var orphaned = myQuestion(state: .init(.open))
     orphaned.recipient = nil
     #expect(QuestionHistory.hasInvalidRecipient(orphaned))
-    orphaned.state = .decided
+    orphaned.state = .init(.decided)
     #expect(!QuestionHistory.hasInvalidRecipient(orphaned))
-    #expect(!QuestionHistory.hasInvalidRecipient(myQuestion(state: .open)))
+    #expect(!QuestionHistory.hasInvalidRecipient(myQuestion(state: .init(.open))))
 }
