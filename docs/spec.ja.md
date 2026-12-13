@@ -329,6 +329,7 @@ v1 は v1.0 から固定する（D-134）。対象は、別の版のアプリ、
 | `/v1` の下の HTTP API と `/.well-known/komado` | `spec/main.tsp` |
 | 質問カードと回答（5 章） | `spec/main.tsp` |
 | 書き出しのファイル（`format` が `komado-export/1`） | D-084 |
+| 招待リンク（`komado://invite?token=…&server=…`） | D-061 |
 | リポジトリの `.komado.toml` | 8.2 節 |
 
 MCP のツール、hook、`<komado-message>` の枠、`~/.komado`、Claude Code のプラグインはアプリと一緒に配り、アプリと一緒に変わるので、対象にしない。

@@ -329,6 +329,7 @@ v1 is fixed from v1.0 (D-134). It covers what other versions of the app, other s
 | The HTTP API under `/v1`, and `/.well-known/komado` | `spec/main.tsp` |
 | The question card and the answer (section 5) | `spec/main.tsp` |
 | The export file (`format` `komado-export/1`) | D-084 |
+| The invite link (`komado://invite?token=…&server=…`) | D-061 |
 | The repository's `.komado.toml` | Section 8.2 |
 
 The MCP tools, the hooks, the `<komado-message>` wrapper, `~/.komado` and the Claude Code plugin ship with the app and change with it, so they are not covered.

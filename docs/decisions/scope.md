@@ -15,7 +15,7 @@
 - **D-041** (2026-11-21, Accepted) Lint and format TypeScript with oxlint and oxfmt; Biome is not used
 - **D-042** (2026-11-21, Accepted) Manage JavaScript packages with pnpm; npm and Vite+ are not used
 - **D-050** (2026-11-21, Accepted) Run CI on GitHub Actions, with macOS runners for the app
-- **D-055** (2026-11-21, Proposed) `spec/main.tsp` defines the detailed request and response shapes, including the `/sync` event types and the field length limits
+- **D-055** (2026-11-21, Accepted) `spec/main.tsp` defines the detailed request and response shapes, including the `/sync` event types and the field length limits
 - **D-056** (2026-11-21, Superseded by D-128) Generate the TypeScript types in the spec package (`spec/generated/typescript`) with openapi-typescript on TypeScript 5.9, which still has the JavaScript compiler API that TypeScript 7 lacks, and import them in the server as `@komado/spec/api`; keep the Swift shared libraries in `app/Package.swift` under `app/Sources/<name>`
 - **D-059** (2026-11-21, Proposed) Precompile the Ajv validators from the JSON Schema at spec build time (`spec/generated/validators`), because Workers forbid generating code at runtime
 - **D-078** (2026-11-21, Proposed) "Resend to another recipient" sends the same card as a new question in the same thread to the chosen connection; an original not yet decided is cancelled first so only one person is asked at a time, and a decided original's decision is added to the new card's `priorDecisions` as one line, as spec 4 resends to change a decision
