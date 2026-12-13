@@ -70,7 +70,7 @@ komado/
 
 - Write the API in TypeSpec in `spec/`, and commit the emitted OpenAPI 3.1 and JSON Schema. CI fails when the emitted files do not match the TypeSpec.
 - Generate the Swift (swift-openapi-generator) and TypeScript (`spec/scripts/build-types.mjs`) types from the OpenAPI in `spec/`. CI fails on any mismatch between the app and the server.
-- Tag the app and the server separately, as in `app-v0.1.0` and `server-v0.1.0`. `komado-ops` builds from these tags; no workflow in this repository publishes an npm package or a container image of the server (D-139).
+- Tag the app and the server separately, as in `app-v1.0.0` and `server-v1.0.0`. Each follows semantic versioning from 1.0.0: a fix raises the patch number, a feature added within v1 the minor number, and only `/v2` the major number (D-142). `komado-ops` builds from these tags; no workflow in this repository publishes an npm package or a container image of the server (D-139).
 - CI runs only for the directories that changed.
 - Do not put komado code in `komado-ops`. It only takes the server at a fixed tag and calls the Workers entry point.
 - The Developer ID and Sparkle keys live only in `komado-ops`.

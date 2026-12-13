@@ -8,15 +8,26 @@ operators notice. The app and the server are released separately, under the tags
 > **Rules** (read before editing)
 > - Add a line under `## Unreleased`, in `### App` or `### Server`, in the commit that makes a change users or self-hosting operators notice; changes inside the code alone get no line
 > - Group the lines of a part under `#### Added`, `#### Changed`, `#### Fixed`, `#### Removed` or `#### Security`, and write each as one short sentence about what changed for the reader, not about the code
-> - When a release is tagged, move that part's lines into a new section `## app-vX.Y.Z — YYYY-MM-DD` or `## server-vX.Y.Z — YYYY-MM-DD` right under `## Unreleased`, newest first. Never rewrite a released section
+> - When a release is tagged, move that part's lines into a new section `## app-vX.Y.Z — YYYY-MM-DD` or `## server-vX.Y.Z — YYYY-MM-DD` right under `## Unreleased`, newest first, with their groups as `### Added` and so on. Never rewrite a released section
 
 ---
 
 ## Unreleased
 
-### App
+## server-v1.0.0 — 2026-12-13
 
-#### Added
+### Added
+
+- The komado API under `/v1`, with the compatibility rules of `docs/spec.md` 6.8, and the supported versions and features at `/.well-known/komado`.
+- One server for Cloudflare Workers with D1 and R2, and for Node.js with SQLite or PostgreSQL and files on disk.
+- A Dockerfile and a Docker Compose file to build and run a self-hosted server with PostgreSQL.
+- Sign-in through OIDC, limited to your organization's domains with `SIGN_IN_DOMAINS`.
+- Send-rate limits that a server can change, and secrets refused in questions, answers and replies.
+- An optional retention period (`RETENTION_DAYS`) after which old questions, their files and sync events are deleted.
+
+## app-v1.0.0 — 2026-12-13
+
+### Added
 
 - A menu bar app for macOS 14 or later, in English and Japanese, with a popover of the questions waiting for you and a main window with three boxes: For you, Sent and Decision log.
 - Deciding a question from the app: options side by side, the asker's explainer and HTML samples in a preview, a note, and clarification requests.
@@ -27,14 +38,3 @@ operators notice. The app and the server are released separately, under the tags
 - Signing in with Google on komado.dev, or with your organization's OIDC provider on a self-hosted server.
 - Exporting your questions and decisions as one JSON file (`komado-export/1`).
 - Automatic updates in official builds.
-
-### Server
-
-#### Added
-
-- The komado API under `/v1`, with the compatibility rules of `docs/spec.md` 6.8, and the supported versions and features at `/.well-known/komado`.
-- One server for Cloudflare Workers with D1 and R2, and for Node.js with SQLite or PostgreSQL and files on disk.
-- A Dockerfile and a Docker Compose file to build and run a self-hosted server with PostgreSQL.
-- Sign-in through OIDC, limited to your organization's domains with `SIGN_IN_DOMAINS`.
-- Send-rate limits that a server can change, and secrets refused in questions, answers and replies.
-- An optional retention period (`RETENTION_DAYS`) after which old questions, their files and sync events are deleted.
