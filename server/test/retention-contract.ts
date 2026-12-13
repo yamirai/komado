@@ -4,7 +4,7 @@ import { readStored } from "../src/core/assets/lifecycle";
 import { runRetention } from "../src/core/retention";
 import { choiceCard } from "./questions-contract";
 import { json, type OpenDb, useHarness } from "./support/harness";
-import { ask, connectMembers, member, uploadHtml } from "./support/members";
+import { answer, ask, connectMembers, member, uploadHtml } from "./support/members";
 
 const start = new Date("2026-11-21T00:00:00.000Z");
 const days = (n: number) => new Date(start.getTime() + n * 24 * 60 * 60 * 1000);
@@ -84,6 +84,51 @@ export function retentionContract(openDb: OpenDb): void {
       .execute();
     expect(asset).toEqual([]);
     expect(await readStored(h.storage, abandoned.id)).toBeUndefined();
+  });
+
+  it("keeps the latest event of each question, decision and reply that remains (D-136)", async () => {
+    h.setNow(start);
+    const asker = await member(h, "keeper_a");
+    const answerer = await member(h, "keeper_b");
+    await connectMembers(h, asker, answerer);
+    const kept = await ask(h, asker, choiceCard(answerer.handle, { title: "kept" }));
+    const gone = await ask(h, asker, choiceCard(answerer.handle, { title: "gone" }));
+    const reply = (who: typeof asker, version: number, body: string) =>
+      h.call("POST", `/v1/questions/${kept.id}/replies`, {
+        token: who.token,
+        body: { version, body },
+      });
+    expect((await reply(answerer, 1, "Which screen?")).status).toBe(201);
+    expect((await reply(asker, 2, "The settings screen")).status).toBe(201);
+    expect((await answer(h, answerer, kept.id, 3)).status).toBe(200);
+    // Delivered long after the decision: only the question's own event is recent.
+    h.setNow(days(85));
+    const delivered = await h.call("POST", `/v1/questions/${kept.id}/delivered`, {
+      token: await h.signIn("keeper_a"),
+    });
+    expect(delivered.status).toBe(200);
+
+    await runRetention({ db: h.db, storage: h.storage, retentionDays: 90 }, days(91));
+
+    h.setNow(days(91));
+    const token = await h.signIn("keeper_b");
+    const sync = await json<{ events: { type: string }[] }>(
+      await h.call("GET", "/v1/sync", { token }),
+    );
+    expect(sync.events.map((e) => e.type).sort()).toEqual(
+      ["decision", "question", "question_deleted", "reply", "reply"].sort(),
+    );
+    // Older events of the kept question, and every event about the deleted one but the news.
+    const left = await h.db
+      .selectFrom("events")
+      .select(["type", "entity_id"])
+      .where("user_id", "=", answerer.userId)
+      .where("entity_id", "in", [kept.id, gone.id])
+      .execute();
+    expect(
+      left.map((e) => `${e.type}:${e.entity_id === kept.id ? "kept" : "gone"}`).sort(),
+    ).toEqual(["decision:kept", "question:kept", "question_deleted:gone"].sort());
+    h.setNow(start);
   });
 
   it("still lists a connection after the retention run deleted its events", async () => {

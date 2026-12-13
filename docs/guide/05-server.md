@@ -126,8 +126,10 @@ lower sequence number after a later one is visible; holding the cursor back keep
 from being skipped. The app may see the same event twice, which is harmless because it stores
 current states.
 
-Events are kept only for the retention period. An app that syncs from the beginning therefore
-reads the connection list first (`GET /v1/connections`, spec 6.4). A cursor whose time `T` is
+Events are kept only for the retention period, except the latest one of each question, decision
+and reply that still exists (D-136), so a sync from the beginning still brings every question the
+user can see. Connection events go by age, so an app that syncs from the beginning reads the
+connection list first (`GET /v1/connections`, spec 6.4). A cursor whose time `T` is
 older than the retention period gets 410 `cursor_expired` (D-133): events after it, including
 news of deleted questions, may be gone, so the app drops what it keeps and syncs from the
 beginning. The retention run deletes only events older than the retention period, so a cursor

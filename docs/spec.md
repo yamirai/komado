@@ -308,7 +308,7 @@ Added to make them work:
 - Posts (questions, answers, images, HTML) are deleted at most 90 days after their last update. They may be deleted earlier.
 - No backups are taken.
 - Access logs are kept for 30 days. The server keeps no access log of its own; the platform's log retention (Workers logs, container output) is set to at most 30 days in komado-ops.
-- Deletion runs once a day. It also removes expired sessions and invites, uploads not attached to a question within 24 hours, request counts older than a day, and events older than the retention period.
+- Deletion runs once a day. It also removes expired sessions and invites, uploads not attached to a question within 24 hours, request counts older than a day, and events older than the retention period. Of those events, the latest one of each question, decision and reply that still exists is kept for each user who sees it, so a sync without a cursor rebuilds them (D-136).
 - A self-hosted server sets its retention period with `RETENTION_DAYS`. Without it, the server keeps posts and events without limit and the daily run removes only expired sessions and invites and unattached uploads. komado.dev sets 90 days.
 - Data deleted on the server is also deleted from the app's cache at the next sync.
 

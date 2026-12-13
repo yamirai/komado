@@ -247,4 +247,14 @@ export const migrations: Record<string, Migration> = {
         .execute();
     },
   },
+  "0008_event_entities": {
+    async up(db: Kysely<any>) {
+      // The retention run looks for a newer event of the same entity for the same user (D-136).
+      await db.schema
+        .createIndex("events_entity")
+        .on("events")
+        .columns(["entity_id", "type", "user_id"])
+        .execute();
+    },
+  },
 };
