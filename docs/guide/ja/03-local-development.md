@@ -9,7 +9,7 @@
 | ツール | バージョン | 用途 |
 | --- | --- | --- |
 | Node.js | 26（[`package.json`](../../../package.json) の `engines`） | サーバと spec |
-| pnpm | 12.8.1（`package.json` の `packageManager`） | JavaScript のパッケージ（`server`、`spec`） |
+| pnpm | 12.29.0（`package.json` の `packageManager`） | JavaScript のパッケージ（`server`、`spec`） |
 | Xcode 26（Swift 6.2 以降。アプリのパッケージが要求する） | 配備対象は macOS 14 | アプリ |
 | XcodeGen | 最近のものなら何でもよい | `app/Komado.xcodeproj` の生成 |
 

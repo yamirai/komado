@@ -10,7 +10,7 @@ how far you can get without a real sign-in provider.
 | Tool | Version | Used for |
 | --- | --- | --- |
 | Node.js | 26 (`engines` in [`package.json`](../../package.json)) | The server and the spec |
-| pnpm | 12.8.1 (`packageManager` in `package.json`) | The JavaScript workspace (`server`, `spec`) |
+| pnpm | 12.29.0 (`packageManager` in `package.json`) | The JavaScript workspace (`server`, `spec`) |
 | Xcode 26 (Swift 6.2 or later, which the app's packages require) | macOS 14 is the deployment target | The app |
 | XcodeGen | any recent | Generating `app/Komado.xcodeproj` |
 
