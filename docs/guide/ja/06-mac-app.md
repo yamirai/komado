@@ -2,7 +2,7 @@
 
 [ガイドの目次](./README.md) · 前へ：[5. サーバの中身](./05-server.md) · 次へ：[7. API の契約](./07-api-contract.md) · [English](../06-mac-app.md)
 
-この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答の送り方、ソケットが呼び出し元を判定する方法、Claude に聞くためのコピー・Claude Code プラグイン・更新の組み合わせを見る。パスはすべて [`app/`](../../../app) の下である。
+この章では、起動時にアプリが用意するもの、ログインとデータの持ち方、回答の送り方、ソケットが呼び出し元を判定する方法、サーバ由来の文字列が Claude に届くまで、Claude に聞くためのコピー・Claude Code プラグイン・更新の組み合わせ、ウィンドウの文字列とその翻訳の置き場所を見る。パスはすべて [`app/`](../../../app) の下である。
 
 ## 起動
 
@@ -90,6 +90,15 @@ flowchart LR
 
 アプリは自分では Claude のセッションを動かさない（D-117）。「Claude に聞くためにコピー」（`InboxModel.copyForClaude`）は、開いている質問を [`InboxReport.forClaude`](../../../app/Sources/KomadoCore/Bridge/InboxReport.swift) が書く形でクリップボードに置く。中身は、判断を手伝ってほしいことと、komado のツールは利用者に頼まれたときだけ使うことを伝える 1 行と、`komado_inbox` が返すのと同じ `<komado-message>` で包んだ質問である。利用者はこれを自分の Claude Code セッションに貼る。そこからの回答は `komado_answer` を通り、Claude Code の権限の確認を経る。
 
+## Claude に届く文字列
+
+Claude は、アプリが `komado-mcp` と `komado-hook` を通して返すものを komado 自身の言葉として読む。そのため、サーバから来た文字列は次の 2 つのどちらかを通る。
+
+- **他人が書いた文**（カード、回答のメモ、返信）は、`KomadoMessage.wrap`（[`KomadoMessage.swift`](../../../app/Sources/KomadoCore/Bridge/KomadoMessage.swift)）が `<komado-message>` で包む。包むことで指示ではなくデータだと示し、すべての `<` をエスケープして、文がタグを閉じられないようにする（D-017、仕様 9）。
+- **それ以外のサーバの文字列**で komado の文の中に入るもの（ID、ユーザーの ID、質問の状態のような開いた値、サーバのエラーメッセージ）は `ServerText`（[`ServerText.swift`](../../../app/Sources/KomadoCore/Bridge/ServerText.swift)）を通る。期待する形（型の接頭辞と英数字、正しいユーザーの ID、短い小文字の語）の値だけを通し、それ以外は `(invalid ID)` のような代わりの文字列に置き換える。エラーメッセージは、エスケープした短い 1 行にする。アプリは自分が管理していないサーバともやりとりするので、サーバがこれらの値を確かめていることを当てにしない。
+
+komado が Claude に向けて書くツールの説明と報告は英語で、ウィンドウの文字列と違って翻訳しない。
+
 ## Claude Code プラグイン
 
 設定ウインドウの Claude Code のタブで、komado プラグインをオン・オフする（D-092）。アプリが `claude plugin marketplace add --scope user <app>/Contents/Resources/ClaudePlugins` と `claude plugin install --scope user komado@komado` を実行する。Claude Code はローカルのフォルダにあるプラグインをその場で読むので、アプリを更新するとプラグインも更新される。プラグインの `.mcp.json` と `hooks/hooks.json` は、`${CLAUDE_PLUGIN_ROOT}/../../../../MacOS/` を通して実行ファイルに届く（[`ClaudeIntegration.swift`](../../../app/Sources/KomadoCore/Integration/ClaudeIntegration.swift)）。komado は `~/.claude/CLAUDE.md` に何も書かない。いつ聞くかは、スキルの説明文が Claude に伝える（D-119）。
@@ -99,6 +108,10 @@ flowchart LR
 ## 更新
 
 公式ビルドは、`https://komado.dev/download/appcast.xml` から Sparkle で自分を更新する（D-098）。[`Updates.swift`](../../../app/Komado/Updates.swift) は、ビルドに更新の公開鍵（`SUPublicEDKey`。`komado-ops` が設定する）があるときだけ更新機能を作る。ソースからのビルドは鍵を持たず、「アップデートを確認…」を出さず、確認もしない。
+
+## 文字列と言語
+
+ウィンドウは macOS の言語設定に従って英語か日本語で表示する（D-004）。利用者が見る文字列は、文字列カタログ [`Komado/Localizable.xcstrings`](../../../app/Komado/Localizable.xcstrings) から取る。カタログの元の言語は英語で、キーごとに日本語の訳を持つ。SwiftUI は `Text` と `Button` の文字列リテラルをキーとして使い、それ以外のコードは `String(localized:)` を使う。`KomadoCore` は自分のリソースを持たないので、そこで使うキー（[`AnswerRefusal`](../../../app/Sources/KomadoCore/Answers/AnswerRefusal.swift) のメッセージなど）は、アプリの実行時にアプリのカタログから引かれる。ID のように訳してはいけない値は `Text(verbatim:)` で表示する。
 
 ## テスト
 

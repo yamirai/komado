@@ -62,7 +62,7 @@ sequenceDiagram
 
 ## データベースの中身
 
-テーブルはすべて [`migrations/index.ts`](../../../server/migrations/index.ts) のマイグレーションで作る。Workers はマイグレーションのファイルを読めないので、コードで書いてある。列の型は D1、SQLite、PostgreSQL で共通に使えるものに揃えている。テキストの ID、ISO 形式のテキストのタイムスタンプ、0/1 の整数、テキストとしての JSON である。
+テーブルはすべて [`migrations/index.ts`](../../../server/migrations/index.ts) のマイグレーションで作る。Workers はマイグレーションのファイルを読めないので、コードで書いてある。列の型は D1、SQLite、PostgreSQL で共通に使えるものに揃えている。テキストの ID、ISO 形式のテキストのタイムスタンプ、0/1 の整数、テキストとしての JSON である。スキーマの変更は、`0008_event_entities` のような新しい項目として、このファイルの末尾に `up` の手順だけで足す。コミット済みの項目は、すでにサーバが適用しているので書き換えない。すべての Kysely のクエリの型になる [`schema.ts`](../../../server/src/core/schema.ts) の行の型も、同じコミットで変える。
 
 | テーブル | 持つもの |
 | --- | --- |

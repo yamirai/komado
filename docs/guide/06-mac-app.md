@@ -3,8 +3,9 @@
 [Guide index](./README.md) · Previous: [5. Inside the server](./05-server.md) · Next: [7. The API contract](./07-api-contract.md)
 
 This chapter answers: what the app sets up at launch, how it signs in and keeps data, how an
-answer is sent, how the socket decides who may call it, and how copying a question for Claude,
-the Claude Code plugin and updates fit in. All paths are under [`app/`](../../app).
+answer is sent, how the socket decides who may call it, how text from the server reaches Claude,
+how copying a question for Claude, the Claude Code plugin and updates fit in, and where the
+window's text and its translations live. All paths are under [`app/`](../../app).
 
 ## Launch
 
@@ -142,6 +143,27 @@ question exactly as `komado_inbox` returns it, wrapped in `<komado-message>`. Th
 into a Claude Code session of their own; an answer from there goes through `komado_answer` and
 Claude Code's permission prompt.
 
+## Text that reaches Claude
+
+Claude reads what the app returns through `komado-mcp` and `komado-hook` as komado's own words, so
+text that came from the server takes one of two paths:
+
+- **Text another person wrote** (a card, an answer's note, a reply) is wrapped in
+  `<komado-message>` by `KomadoMessage.wrap`
+  ([`KomadoMessage.swift`](../../app/Sources/KomadoCore/Bridge/KomadoMessage.swift)), which marks
+  it as data rather than instructions and escapes every `<`, so the text cannot close the tag
+  (D-017, spec 9).
+- **Any other server string** inside komado's sentences (an ID, a user's ID, an open value such as
+  a question's state, a server's error message) goes through `ServerText`
+  ([`ServerText.swift`](../../app/Sources/KomadoCore/Bridge/ServerText.swift)). It passes a value
+  only in its expected form (a type prefix with letters and digits, a valid user ID, a short
+  lowercase word) and puts a placeholder such as `(invalid ID)` in its place otherwise; an error
+  message becomes one short escaped line. The app also talks to servers it does not control, so
+  it does not count on the server having checked these values.
+
+The tool descriptions and reports komado writes for Claude are in English and are not localized,
+unlike the text in the app's windows.
+
 ## The Claude Code plugin
 
 The Claude Code tab of the settings window turns the komado plugin on and off (D-092). The app
@@ -163,6 +185,18 @@ Official builds update themselves with Sparkle from `https://komado.dev/download
 (D-098). [`Updates.swift`](../../app/Komado/Updates.swift) creates the updater only when the build
 carries the public update key (`SUPublicEDKey`, set by `komado-ops`); a build from source has
 none, shows no "Check for Updates…" and never checks.
+
+## Strings and languages
+
+The windows are in English or Japanese, following the macOS language setting (D-004). The text
+the user sees comes from the string catalog
+[`Komado/Localizable.xcstrings`](../../app/Komado/Localizable.xcstrings), whose source language is
+English and which holds a Japanese translation for each key. SwiftUI takes literal keys in `Text`
+and `Button`; other code uses `String(localized:)`. `KomadoCore` has no resources of its own, so
+the keys it uses, such as the messages of
+[`AnswerRefusal`](../../app/Sources/KomadoCore/Answers/AnswerRefusal.swift), are found in the app's
+catalog when the app runs. Values that must not be translated, such as IDs, are shown with
+`Text(verbatim:)`.
 
 ## Tests
 

@@ -87,7 +87,11 @@ sequenceDiagram
 All tables are created by the migrations in
 [`migrations/index.ts`](../../server/migrations/index.ts), written as code because Workers cannot
 read migration files. Column types are kept portable across D1, SQLite and PostgreSQL: text IDs,
-ISO text timestamps, 0/1 integers and JSON as text.
+ISO text timestamps, 0/1 integers and JSON as text. A schema change is a new entry at the end of
+that file, such as `0008_event_entities`, with only an `up` step; entries already committed are
+never edited, since servers have applied them. The row types in
+[`schema.ts`](../../server/src/core/schema.ts), which type every Kysely query, change in the same
+commit.
 
 | Table | Holds |
 | --- | --- |
