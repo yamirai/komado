@@ -2862,6 +2862,7 @@ components:
       type: object
       required:
         - apiVersions
+        - features
         - oidc
       properties:
         apiVersions:
@@ -2869,6 +2870,13 @@ components:
           items:
             type: string
           description: Supported API versions, newest first; the previous one stays usable (D-020).
+        features:
+          type: array
+          items:
+            type: string
+          description: |-
+            Features added to v1 after v1.0 that this server supports, such as a question kind (D-132).
+            A client uses an added feature only with a server that lists it; v1.0 lists none.
         oidc:
           type: object
           properties:

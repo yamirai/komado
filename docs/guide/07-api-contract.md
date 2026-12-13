@@ -52,7 +52,8 @@ build: the server's typecheck or the app's `swift test`.
 
 - **Versioned paths.** Everything is under `/v1`. `GET /.well-known/komado` lists the supported
   versions, newest first; the previous version stays usable when a new one arrives (D-020). The
-  app refuses a server that does not list `v1`.
+  app refuses a server that does not list `v1`. A feature added after v1.0 gets a name in
+  `features`, and the app uses it only with a server that lists it (D-132).
 - **Errors** are `application/problem+json` (RFC 9457) with a `code` the app can switch on, such
   as `already_decided`, `recipient_not_connected` or `rate_limited`. `ProblemCode` in
   [`spec/main.tsp`](../../spec/main.tsp) lists them all (D-130), and the server's `ProblemError`

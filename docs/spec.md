@@ -257,7 +257,7 @@ The core endpoints:
 | `DELETE` | `/invites` | Revoke every unused invite token of the user (D-107) |
 | `POST` | `/connections` | Connect with an invite token |
 | `DELETE` | `/connections/{id}` | Remove a connection |
-| `GET` | `/.well-known/komado` | API version and sign-in settings (OIDC issuer, client ID) |
+| `GET` | `/.well-known/komado` | API versions, features added after v1.0 (D-132) and sign-in settings (OIDC issuer, client ID) |
 
 Added to make them work:
 
@@ -276,6 +276,7 @@ Added to make them work:
 - A `/sync` cursor older than the retention period is refused with 410 `cursor_expired` (D-131), since events after it may have been deleted. The app then drops what it keeps and syncs again without a cursor; it does the same for 422 `invalid_cursor`. A cursor that keeps syncing does not expire.
 - Signed URLs for images and HTML point to the komado server itself (`/v1/assets/{id}/content`) and are valid for 15 minutes. The server checks the format, size and hash of what it receives before storing it. HTML is served as an attachment that does not run.
 - Version the API and keep the previous version usable. Paths start with the major version, as in `/v1` (except `/.well-known/komado`).
+- A feature added to v1 after v1.0, such as a new question kind, gets a name in the `features` of `/.well-known/komado` (D-132). A client uses it only with a server that lists it; v1.0 lists none.
 - `spec/main.tsp` is the source for the detailed shapes of requests and responses.
 - The enumerated values are open (D-129): a later version of v1 may add a question kind, urgency, link kind, answer route, question state, reply kind, image format, kind of file or kind of `/sync` event. A client reads such a value without failing: it skips events and files of a kind it does not know, shows a link of such a kind as `other`, shows a state it does not know by its name, and does not offer to answer a question of a kind it does not know. A server accepts only the values it knows and rejects others with 422 `invalid_request`.
 - Errors are returned as RFC 9457 Problem Details (`application/problem+json`) with an added machine-readable `code`. `ProblemCode` in `spec/main.tsp` lists every code with its status (D-130). The list is open: a later version of v1 may add a code, and a client handles a code it does not know by the HTTP status.

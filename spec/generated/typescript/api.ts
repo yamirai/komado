@@ -293,6 +293,9 @@ discriminator, so generated clients decode each kind with its payload. */
     WellKnown: {
       /** Supported API versions, newest first; the previous one stays usable (D-020). */
       apiVersions: string[];
+      /** Features added to v1 after v1.0 that this server supports, such as a question kind (D-132).
+A client uses an added feature only with a server that lists it; v1.0 lists none. */
+      features: string[];
       oidc: {
         issuer: string;
         clientId: string;

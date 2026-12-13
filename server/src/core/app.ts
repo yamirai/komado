@@ -15,6 +15,8 @@ import { decisionRoutes } from "./routes/decisions";
 
 /** API versions this server serves, newest first; the previous one stays usable (D-020, D-054). */
 export const API_VERSIONS = ["v1"];
+/** Features added to v1 after v1.0 that this server supports (D-132). */
+export const FEATURES: string[] = [];
 
 /** The largest JSON request body (D-099); a question card is far smaller. File contents have their own limits. */
 export const MAX_JSON_BODY_BYTES = 1024 * 1024;
@@ -45,7 +47,9 @@ export function createApp(
   );
 
   // Unversioned, so an app of any version can learn which versions and sign-in this server uses.
-  app.get("/.well-known/komado", (c) => c.json({ apiVersions: API_VERSIONS, oidc: deps.oidc }));
+  app.get("/.well-known/komado", (c) =>
+    c.json({ apiVersions: API_VERSIONS, features: FEATURES, oidc: deps.oidc }),
+  );
 
   app.route("/v1/auth", authRoutes(deps));
   app.route("/v1/me", meRoutes(deps));

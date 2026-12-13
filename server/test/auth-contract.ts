@@ -22,11 +22,13 @@ export function authContract(openDb: OpenDb): void {
   // GET /v1/me stands in for any route that needs a signed-in user.
   const whoami = (accessToken: string) => h.call("GET", "/v1/me", { token: accessToken });
 
-  it("publishes its API versions and sign-in provider without signing in", async () => {
+  it("publishes its API versions, added features and sign-in provider without signing in", async () => {
     const response = await h.call("GET", "/.well-known/komado");
     expect(response.status).toBe(200);
     expect(await json(response)).toEqual({
       apiVersions: API_VERSIONS,
+      // v1.0 has no features added after it (D-132).
+      features: [],
       oidc: { issuer: "https://issuer.example.com", clientId: "komado-test" },
     });
   });
