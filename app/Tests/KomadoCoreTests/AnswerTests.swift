@@ -90,11 +90,11 @@ private func send(_ answer: AnswerSubmission, _ transport: MockTransport) async 
 }
 
 @Test func explainsWhyAnAnswerWasRefused() {
-    let first = AnswerRefusal(code: "already_decided", detail: "@sato has already decided")
+    let first = AnswerRefusal(code: .alreadyDecided, detail: "@sato has already decided")
     #expect(first == .alreadyDecided(by: "@sato"))
     #expect(first.message == "@sato has already decided this question.")
-    #expect(AnswerRefusal(code: "already_decided", detail: "Already decided") == .alreadyDecided(by: nil))
-    #expect(AnswerRefusal(code: "version_conflict", detail: nil) == .changed)
-    #expect(AnswerRefusal(code: "cancelled", detail: nil) == .cancelled)
+    #expect(AnswerRefusal(code: .alreadyDecided, detail: "Already decided") == .alreadyDecided(by: nil))
+    #expect(AnswerRefusal(code: .versionConflict, detail: nil) == .changed)
+    #expect(AnswerRefusal(code: .cancelled, detail: nil) == .cancelled)
     #expect(AnswerRefusal(code: nil, detail: nil) == .other)
 }

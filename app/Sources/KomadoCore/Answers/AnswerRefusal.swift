@@ -12,17 +12,17 @@ public enum AnswerRefusal: Equatable, Sendable {
     case other
 
     init(_ problem: Components.Schemas.Problem?) {
-        self.init(code: problem?.code.rawValue, detail: problem?.detail)
+        self.init(code: problem?.code.known, detail: problem?.detail)
     }
 
-    public init(code: String?, detail: String?) {
+    public init(code: Components.Schemas.ProblemCode.Known?, detail: String?) {
         switch code {
-        case "already_decided":
+        case .alreadyDecided:
             // The server's detail is "@handle has already decided".
             let handle = detail?.split(separator: " ").first.map(String.init).flatMap { ProfileSetup.isValidHandle($0) ? $0 : nil }
             self = .alreadyDecided(by: handle)
-        case "cancelled": self = .cancelled
-        case "version_conflict": self = .changed
+        case .cancelled: self = .cancelled
+        case .versionConflict: self = .changed
         default: self = .other
         }
     }
