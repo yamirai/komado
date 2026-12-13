@@ -14,9 +14,9 @@ operators notice. The app and the server are released separately, under the tags
 
 ## Unreleased
 
-### Server
+## server-v1.0.1 — 2026-12-13
 
-#### Fixed
+### Fixed
 
 - Migrations now run against a Cloudflare D1 database, which holds internal tables whose columns cannot be read.
 
