@@ -14,6 +14,12 @@ operators notice. The app and the server are released separately, under the tags
 
 ## Unreleased
 
+### App
+
+#### Changed
+
+- The first-run window links the privacy policy and asks for consent to provide personal data to Cloudflare, Inc. in the United States when komado.dev is used, so people who agreed before are asked once more.
+
 ## app-v1.1.0 — 2026-12-14
 
 ### Changed

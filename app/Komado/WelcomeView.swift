@@ -24,7 +24,11 @@ struct WelcomeView: View {
                 Text("Welcome to komado").font(.title2)
                 Text("komado brings the decisions your teammates' Claude Code needs from you to one place, and hands your answers back to their sessions.")
                     .fixedSize(horizontal: false, vertical: true)
-                Link("Read the terms of use", destination: URL(string: "https://komado.dev/terms")!)
+                // The privacy policy of komado.dev (section 5) promises to ask for consent to the
+                // provision to Cloudflare, Inc. in the United States the first time the user uses the
+                // service (D-143). The Japanese translation carries the links to the Japanese pages.
+                Text("By choosing “Agree and continue”, you agree to the [terms of use](https://komado.dev/terms/) and the [privacy policy](https://komado.dev/privacy/), and to providing your personal data to Cloudflare, Inc. in the United States when you use komado.dev, the default server.")
+                    .fixedSize(horizontal: false, vertical: true)
                 Button("Agree and continue") { Task { await account.acceptTerms() } }
                     .keyboardShortcut(.defaultAction)
             case .signIn:

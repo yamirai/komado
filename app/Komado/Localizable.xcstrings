@@ -251,6 +251,16 @@
         }
       }
     },
+    "By choosing “Agree and continue”, you agree to the [terms of use](https://komado.dev/terms/) and the [privacy policy](https://komado.dev/privacy/), and to providing your personal data to Cloudflare, Inc. in the United States when you use komado.dev, the default server.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「同意して続ける」を選ぶと、[利用規約](https://komado.dev/ja/terms/)と[プライバシーポリシー](https://komado.dev/ja/privacy/)、既定のサーバの komado.dev を使うときの米国の Cloudflare, Inc. への個人データの提供に同意したことになります。"
+          }
+        }
+      }
+    },
     "Cancel": {
       "localizations": {
         "ja": {
@@ -1377,16 +1387,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "招待を読み取る…"
-          }
-        }
-      }
-    },
-    "Read the terms of use": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "利用規約を読む"
           }
         }
       }

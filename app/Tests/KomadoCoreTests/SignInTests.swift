@@ -133,7 +133,7 @@ private let configuration = OIDCAuthorization.Configuration.google(
     consent.accept(at: date)
     #expect(consent.isAccepted)
     #expect(consent.acceptedAt == date)
-    defaults.set("2025-01-01", forKey: "termsAcceptedVersion")
+    defaults.set("2026-11-21", forKey: "termsAcceptedVersion")
     #expect(!consent.isAccepted)
 }
 
