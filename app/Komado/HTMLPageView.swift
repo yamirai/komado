@@ -17,7 +17,7 @@ struct HTMLPageView: View {
             // Neutral and quiet, told by its icon and words (design: showing what Claude made).
             HStack {
                 Image(systemName: "exclamationmark.shield")
-                Text("This page was made by the asker's Claude.")
+                Text("This page was made by the asker's agent.")
                 Spacer()
                 Text(networkLabel)
             }

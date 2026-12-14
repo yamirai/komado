@@ -4,7 +4,7 @@
 
 This chapter answers: what the app sets up at launch, how it signs in and keeps data, how an
 answer is sent, how the socket decides who may call it, how text from the server reaches Claude,
-how copying a question for Claude, the Claude Code plugin and updates fit in, and where the
+how copying a question for the agent, the Claude Code plugin and updates fit in, and where the
 window's text and its translations live. All paths are under [`app/`](../../app).
 
 ## Launch
@@ -134,14 +134,14 @@ the asker's actions only from the session that asked the question
 To add a tool: add it to `KomadoMCPServer`, add a method to `BridgeMethods`, and test both
 (`KomadoMCPTests`, `KomadoCoreTests`).
 
-## Copying a question for Claude
+## Copying a question for the agent
 
-The app runs no Claude session of its own (D-117). "Copy for Claude" (`InboxModel.copyForClaude`)
+The app runs no agent session of its own (D-117). "Copy for your agent" (`InboxModel.copyForClaude`)
 puts the open question on the clipboard as
 [`InboxReport.forClaude`](../../app/Sources/KomadoCore/Bridge/InboxReport.swift) writes it: one
-line asking Claude to help decide and to use the komado tools only when the user asks, then the
+line asking the agent to help decide and to use the komado tools only when the user asks, then the
 question exactly as `komado_inbox` returns it, wrapped in `<komado-message>`. The user pastes it
-into a Claude Code session of their own; an answer from there goes through `komado_answer` and
+into a session of their own agent; an answer from there goes through `komado_answer` and
 Claude Code's permission prompt.
 
 ## Text that reaches Claude

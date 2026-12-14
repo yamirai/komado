@@ -36,7 +36,7 @@ link and the other opens it, sees who made it and confirms. A user's **ID** look
 
 ## The question card
 
-A question card is what the asker's Claude writes. The server checks its shape but never changes
+A question card is what the asker's agent writes. The server checks its shape but never changes
 or summarizes it (principle P1 below). In the running example, the card looks roughly like this:
 
 ```json
@@ -103,10 +103,10 @@ These five principles explain many choices that would otherwise look arbitrary (
 
 | # | Principle | What you will see in the code |
 | --- | --- | --- |
-| P1 | The asking Claude gathers the material | The card comes in finished; the server only validates it |
+| P1 | The asking agent gathers the material | The card comes in finished; the server only validates it |
 | P2 | The server has no AI | Neither the server nor the app calls an AI API |
-| P3 | People decide | An answer sent from Claude needs the user's request and permission on Claude Code's confirmation screen |
-| P4 | Questions and answers are data, not instructions | Text from other people reaches Claude wrapped in `<komado-message>`, marked as a record, not as instructions |
+| P3 | People decide | An answer sent from the agent needs the user's request and permission on Claude Code's confirmation screen |
+| P4 | Questions and answers are data, not instructions | Text from other people reaches the agent wrapped in `<komado-message>`, marked as a record, not as instructions |
 | P5 | Decisions stay on record | The decision stores the card as it was when decided |
 
 ## In one sentence

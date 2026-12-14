@@ -22,7 +22,7 @@ struct WelcomeView: View {
                 ProgressView()
             case .terms:
                 Text("Welcome to komado").font(.title2)
-                Text("komado brings the decisions your teammates' Claude Code needs from you to one place, and hands your answers back to their sessions.")
+                Text("komado brings the decisions your teammates' agents need from you to one place, and hands your answers back to their sessions.")
                     .fixedSize(horizontal: false, vertical: true)
                 // The privacy policy of komado.dev (section 5) promises to ask for consent to the
                 // provision to Cloudflare, Inc. in the United States the first time the user uses the

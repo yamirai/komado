@@ -115,9 +115,9 @@ struct CopyForClaudeButton: View {
             inbox.copyForClaude(question)
             copied = true
         } label: {
-            Label(copied ? String(localized: "Copied") : String(localized: "Copy for Claude"), systemImage: copied ? "checkmark" : "doc.on.doc")
+            Label(copied ? String(localized: "Copied") : String(localized: "Copy for your agent"), systemImage: copied ? "checkmark" : "doc.on.doc")
         }
-        .help("Copy this question to paste into your own Claude Code session")
+        .help("Copy this question to paste into your own agent's session")
         .task(id: copied) {
             guard copied else { return }
             try? await Task.sleep(for: .seconds(2))

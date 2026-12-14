@@ -193,7 +193,7 @@ struct InboxView: View {
                 ContentUnavailableView(
                     "No questions sent",
                     systemImage: "paperplane",
-                    description: Text("When Claude Code needs a decision while you work, it asks from here.")
+                    description: Text("When your agent needs a decision while you work, it asks from here.")
                 )
             } else {
                 List(model.shownFromYou, id: \.id, selection: $model.selection) { QuestionRow(question: $0, showsAsker: false) }

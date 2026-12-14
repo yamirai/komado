@@ -213,7 +213,7 @@ private struct AdvancedSettings: View {
             } header: {
                 Text("One-pager HTML")
             } footer: {
-                Text("What the pages and samples that askers' Claude makes may reach on the network.")
+                Text("What the pages and samples that askers' agents make may reach on the network.")
             }
             Section("Files") {
                 LabeledContent("Settings file") {

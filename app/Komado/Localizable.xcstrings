@@ -161,12 +161,12 @@
         }
       }
     },
-    "An answer is waiting for its Claude Code session": {
+    "An answer is waiting for the session that asked": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude Code セッションへの受け渡しを待っている回答があります"
+            "value": "質問したセッションへの受け渡しを待っている回答があります"
           }
         }
       }
@@ -581,12 +581,22 @@
         }
       }
     },
-    "Copy for Claude": {
+    "Copy for Your Agent": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude 用にコピー"
+            "value": "エージェント用にコピー"
+          }
+        }
+      }
+    },
+    "Copy for your agent": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エージェント用にコピー"
           }
         }
       }
@@ -601,12 +611,12 @@
         }
       }
     },
-    "Copy this question to paste into your own Claude Code session": {
+    "Copy this question to paste into your own agent's session": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "自分の Claude Code セッションに貼り付けるために、この質問をコピーします"
+            "value": "自分のエージェントのセッションに貼り付けるために、この質問をコピーします"
           }
         }
       }
@@ -751,12 +761,12 @@
         }
       }
     },
-    "Delivered to Claude": {
+    "Delivered to the agent": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude に届いた"
+            "value": "エージェントに届いた"
           }
         }
       }
@@ -2191,12 +2201,12 @@
         }
       }
     },
-    "This page was made by the asker's Claude.": {
+    "This page was made by the asker's agent.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "このページは質問者の Claude が作りました。"
+            "value": "このページは質問者のエージェントが作りました。"
           }
         }
       }
@@ -2411,22 +2421,12 @@
         }
       }
     },
-    "What the pages and samples that askers' Claude makes may reach on the network.": {
+    "What the pages and samples that askers' agents make may reach on the network.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "質問者の Claude が作ったページと見本が、外部とどこまで通信できるかを設定します。"
-          }
-        }
-      }
-    },
-    "When Claude Code needs a decision while you work, it asks from here.": {
-      "localizations": {
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "作業中に判断が必要になると、Claude Code がここから質問を送ります。"
+            "value": "質問者のエージェントが作ったページと見本が、外部とどこまで通信できるかを設定します。"
           }
         }
       }
@@ -2437,6 +2437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "質問が届くと、メニューバーの窓に点が付きます。"
+          }
+        }
+      }
+    },
+    "When your agent needs a decision while you work, it asks from here.": {
+      "localizations": {
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "作業中に判断が必要になると、エージェントがここから質問を送ります。"
           }
         }
       }
@@ -2581,12 +2591,12 @@
         }
       }
     },
-    "komado brings the decisions your teammates' Claude Code needs from you to one place, and hands your answers back to their sessions.": {
+    "komado brings the decisions your teammates' agents need from you to one place, and hands your answers back to their sessions.": {
       "localizations": {
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "チームの Claude Code があなたに求める判断を 1 か所に集め、あなたの回答をそのセッションに届けます。"
+            "value": "チームのエージェントがあなたに求める判断を 1 か所に集め、あなたの回答をそのセッションに届けます。"
           }
         }
       }

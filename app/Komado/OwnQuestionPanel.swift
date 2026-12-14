@@ -100,7 +100,7 @@ struct OwnQuestionPanel: View {
         case .clarification(let body): return String(localized: "Asked for clarification\(who): \(body)")
         case .supplement(let body): return String(localized: "Added\(who): \(body)")
         case .decided: return String(localized: "Decided\(who)")
-        case .delivered: return String(localized: "Delivered to Claude")
+        case .delivered: return String(localized: "Delivered to the agent")
         case .cancelled: return String(localized: "Cancelled\(who)")
         }
     }
@@ -118,7 +118,7 @@ struct StateBadge: View {
         case .open: String(localized: "Waiting")
         case .clarifying: String(localized: "Supplement needed")
         case .decided: String(localized: "Decided")
-        case .delivered: String(localized: "Delivered to Claude")
+        case .delivered: String(localized: "Delivered to the agent")
         case .cancelled: String(localized: "Cancelled")
         // A state added in a later version: shown as the server names it (D-129).
         case nil: state.rawValue

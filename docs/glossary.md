@@ -42,8 +42,9 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
+| Agent | The AI coding agent a user works with, such as Claude Code, which asks for decisions through komado and receives the answers. | - | AI, assistant, bot | - |
 | Answerer | The person who reads a question and makes the decision, mainly a PdM or a designer. | `answerer` | - | - |
-| Asker | The side that asks for a decision, mainly an engineer and their Claude Code session. | `asker` | - | - |
+| Asker | The side that asks for a decision, mainly an engineer and their agent's session. | `asker` | - | - |
 | Operator | The party that runs komado.dev, which is yamirai (a trade name). | - | - | - |
 | Party | A person who may read a question and its decision: its asker or its recipient. | - | - | - |
 | Recipient | The one person a question is sent to, who must be a connected user. | `to` | - | - |
@@ -65,7 +66,7 @@
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
 | Answer | What the answerer sends, such as the chosen option and a note. | `Answer` | - | - |
-| Answer route | Where an answer was sent from: `app`, or `claude_session` for Claude at the user's request. | `via` | - | - |
+| Answer route | Where an answer was sent from: `app`, or `claude_session` for the agent at the user's request. | `via` | - | - |
 | Attached link | A URL such as an Artifact, a GitHub page or a Figma file, which komado never fetches. | `links` | - | - |
 | Cancel | The asker withdrawing a question. | `cancel` | - | - |
 | Clarification request | A question the answerer sends back to the asker when the material is not enough to decide. | `reply` | - | - |
@@ -73,13 +74,13 @@
 | Evidence | Supporting material listed under the question in the main window, such as examples from other apps. | `evidence` | - | - |
 | Kind | The type of a question: `choice`, `task` or `open`. | `kind` | - | - |
 | Note | A remark or condition added to an answer. | `note` | - | - |
-| One-pager HTML | A single-file HTML page made by the asker's Claude and opened in a disposable WebView inside the app. | `html` / `explainer` | - | - |
+| One-pager HTML | A single-file HTML page made by the asker's agent and opened in a disposable WebView inside the app. | `html` / `explainer` | - | - |
 | Options | The 2 to 4 candidates of a choice question. | `options` | - | - |
 | Prior decisions | Decisions already made in the same thread. | `priorDecisions` | - | - |
 | Progress | The position of a question within its thread, such as "Placement (2/3)". | `thread.step` | - | - |
 | Question | One exchange that asks for a decision. | `question` | - | - |
-| Question card | The fixed shape of a question, filled in by the asker's Claude and rendered by the app. | `QuestionCard` | - | - |
-| Recommended | The option the asker's Claude recommends, with a one-line reason. | `recommended` | - | - |
+| Question card | The fixed shape of a question, filled in by the asker's agent and rendered by the app. | `QuestionCard` | - | - |
+| Recommended | The option the asker's agent recommends, with a one-line reason. | `recommended` | - | - |
 | Resend | The asker sending a new question with a changed recipient or content, which is also how a decision is changed. | - | - | - |
 | Sample | An image or HTML file for checking options visually. | `image` / `html` | - | - |
 | Supplement | The explanation the asker adds in response to a clarification request. | `reply` | - | - |
@@ -96,7 +97,7 @@
 | Cancelled | The asker has withdrawn the question. | `cancelled` | - | - |
 | Clarifying | The answerer has asked for clarification and is waiting for the asker's supplement, shown in Sent as "Supplement needed". | `clarifying` | Clarification requested | - |
 | Decided | An answer has been recorded, and the question never goes back to an earlier state. | `decided` | - | - |
-| Delivered to Claude | The decision has been passed to the asking session. | `delivered` | Delivered to the session | Delivered |
+| Delivered to the agent | The decision has been passed to the asking session. | `delivered` | Delivered to the session | Delivered to Claude, Delivered |
 | Handed off | An answer or clarification request has been passed to the asking session. | - | - | - |
 | Invalid recipient | A label, not a state, shown when the recipient's account is deleted. | - | - | - |
 
@@ -111,7 +112,7 @@
 
 | Term | Definition | Code | Avoid | Former name |
 |---|---|---|---|---|
-| Copy for Claude | Copying a question waiting for the user, wrapped as data, to paste into the user's own Claude Code session. | `InboxReport.forClaude` | - | - |
+| Copy for your agent | Copying a question waiting for the user, wrapped as data, to paste into a session of the user's own agent. | `InboxReport.forClaude` | - | Copy for Claude |
 | Decision bar | The strip fixed at the bottom of the center pane for deciding and asking for clarification. | - | - | - |
 | Decision log box | The box of past decisions, searchable by title or thread name, labeled Decision log on screen. | - | Decisions box | Decisions box |
 | For you | The box of unanswered questions addressed to the user. | - | To you | To you |

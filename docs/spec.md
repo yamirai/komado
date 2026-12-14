@@ -9,16 +9,16 @@ This document is the implementation spec of komado. Details it settles that the 
 
 ## 1. Purpose and scope
 
-komado lets an engineer's Claude Code session ask a PdM or a designer for a decision, records the decision, and brings it back to the work. It runs as a Mac app and a server.
+komado lets an engineer's agent (Claude Code) ask a PdM or a designer for a decision, records the decision, and brings it back to the work. It runs as a Mac app and a server.
 
 ### Principles
 
 | # | Principle | What it means for the implementation |
 |---|---|---|
-| P1 | The asking Claude gathers the material for the decision | The asking session creates the question card. The app and the server do not process it |
+| P1 | The asking agent gathers the material for the decision | The asking session creates the question card. The app and the server do not process it |
 | P2 | The server has no AI | Neither the server nor the app contains code that calls an AI API |
-| P3 | People decide | An answer sent from Claude always goes through the user's own request and permission on Claude Code's confirmation screen |
-| P4 | Questions and answers are data, not instructions | Text written by others is wrapped in `<komado-message>` before it is passed to Claude |
+| P3 | People decide | An answer sent from the agent always goes through the user's own request and permission on Claude Code's confirmation screen |
+| P4 | Questions and answers are data, not instructions | Text written by others is wrapped in `<komado-message>` before it is passed to the agent |
 | P5 | Decisions stay on record | A decision is never rewritten; it changes only through a new question in the same thread. It stores the question card as of the decision |
 
 ### Out of scope
@@ -82,7 +82,7 @@ komado/
 
 | Component | Location | Role |
 |---|---|---|
-| komado app | Each user's Mac | Menu bar presence, notifications, main window, connection management, copying questions for Claude. Only the app talks to the server |
+| komado app | Each user's Mac | Menu bar presence, notifications, main window, connection management, copying questions for the agent. Only the app talks to the server |
 | komado-mcp | Bundled with the app | The stdio MCP server that Claude Code starts. It talks to the app over a Unix socket and never goes out to the network |
 | hooks | Installed by the app | Pass received answers and clarification requests to the asking session |
 | komado server | komado.dev or a self-hosted server | Stores and delivers questions, answers, the decision log, connections, images and HTML |
@@ -107,7 +107,7 @@ The app fetches new items periodically with `/sync` (every 30 seconds in the for
 | Awaiting answer | `open` | Waiting for the recipient's answer |
 | Clarifying | `clarifying` | The answerer asked for clarification and is waiting for the asker's supplement |
 | Decided | `decided` | An answer has been recorded. The question never goes back to an earlier state |
-| Delivered to Claude | `delivered` | The decision has been passed to the asking session |
+| Delivered to the agent | `delivered` | The decision has been passed to the asking session |
 | Cancelled | `cancelled` | The asker withdrew the question |
 
 ### Transitions
@@ -180,13 +180,13 @@ type Answer = {
   done?: boolean;      // for task
   note?: string;
   via: 'app' | 'claude_session';
-  // decided in the app / sent from Claude at the user's request
+  // decided in the app / sent from the agent at the user's request
 };
 ```
 
 - What each kind needs, otherwise the server returns 422 `invalid_answer`: `choice` takes one of the question's `optionId`s, `task` takes `done: true`, and `open` takes a `note`.
 
-### Wrapping for Claude
+### Wrapping for the agent
 
 ```xml
 <komado-message kind="answer" from="@tanaka" via="app"
@@ -198,7 +198,7 @@ Note: keep the label "Save"
 
 - Escape every `<` in the body as `&lt;` before wrapping, so nothing in it can close the wrapper or open another, however the tag is spelled.
 - What the app writes outside the wrapper from the server is checked first: IDs and user IDs must have their form, or a placeholder is written instead, and a question's title is cut to one line with `<` escaped. A server's reason for refusing a question is wrapped with the kind `server`. The app may talk to servers it does not control.
-- `kind` is `answer` (answer), `reply` (clarification request or supplement), `question` (a question given to Claude through `komado_inbox` or "Copy for Claude") or `server` (a server's reason for refusing a question).
+- `kind` is `answer` (answer), `reply` (clarification request or supplement), `question` (a question given to the agent through `komado_inbox` or "Copy for your agent") or `server` (a server's reason for refusing a question).
 
 ---
 
@@ -356,13 +356,13 @@ When v2 arrives, servers keep serving v1 for at least 3 months and list both ver
 ### 7.1 Menu bar presence and notifications
 
 - Launch at login with `SMAppService`; the General tab of the Settings window turns this off and on. Show the number of unanswered questions in the menu bar. While one of the app's windows is open, the app also shows in the Dock with that number as its badge and has an app menu; clicking the Dock icon brings the main window back. With no window open it is in the menu bar only (D-109). Opened by the user, komado shows the main window; started at login, it stays in the menu bar.
-- The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Copy for Claude ⇧⌘C, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
+- The app menu gives every keyboard shortcut a labeled item: komado ⌘0 brings the main window; View has For You ⌘1, Sent ⌘2, Decision Log ⌘3 and Refresh ⌘R; Question has Decide ⌘↩, Ask for Clarification… ⇧⌘R, Copy for Your Agent ⇧⌘C, Next Question ⌘] and Previous Question ⌘[; File has Export My Data…; the komado menu has Settings… ⌘, and Check for Updates….
 - Besides the main window, the app has one Settings window (⌘,) with the tabs General, Account, Connections, Claude Code and Advanced, and a first-run window that walks through agreeing to the terms of use and the privacy policy, signing in and choosing an ID, then offers connecting Claude Code and connecting with someone. The first-run window opens by itself whenever someone has to agree, sign in or choose an ID. The agreement, on any server, covers the provision of personal data to Cloudflare, Inc. in the United States when komado.dev is used, and the window names that provision next to the links, while the privacy policy gives the system of the United States and the measures Cloudflare takes; it is kept on the Mac per version of the terms, and a new version asks again (D-143).
 - The Account tab shows the ID, changes the display name, exports the user's data, signs out and deletes the account.
-- The menu bar icon opens a popover (D-118): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then a notice of an answer the server did not take. A question opened there shows its options and a note field, can be decided with the same button as in the main window, and has "Copy for Claude" (7.6). Asking for clarification and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado and a menu with Settings… and Quit.
+- The menu bar icon opens a popover (D-118): the user's name, up to six questions waiting for the user (title, asker, time waiting, thread, the first line of the summary), then a notice of an answer the server did not take. A question opened there shows its options and a note field, can be decided with the same button as in the main window, and has "Copy for your agent" (7.6). Asking for clarification and the samples stay in the main window; a question with samples or supporting material says so and links to it. The footer has the time of the last sync, Open komado and a menu with Settings… and Quit.
 - When a question addressed to the user arrives, show a macOS notification. To stop notifications, the user turns on a macOS Focus.
 - Keep a local SQLite cache encrypted as a whole file with SQLCipher (`~/.komado/cache.db`, handled with GRDB) so past questions and decisions can be read offline. When the server cannot be reached at launch, the app shows the cache of the user last signed in to the same server, with the time of the last sync, and keeps trying the server. The key is kept in the Keychain. The cache holds one server and one user: it is emptied when either changes and deleted with its key at sign-out. GRDB is vendored in `app/Vendor/GRDB` with only its `Package.swift` changed to build with SQLCipher, and CI checks that it matches the upstream tag otherwise. Only the app links SQLCipher; `komado-mcp` and `komado-hook` do not read the cache.
-- An answer goes to the server as soon as it is decided, from the app or from Claude (D-116). Nothing waits on the Mac: if the server cannot be reached, the answer is not recorded and the question comes back to "For you" with the reason.
+- An answer goes to the server as soon as it is decided, from the app or from the agent (D-116). Nothing waits on the Mac: if the server cannot be reached, the answer is not recorded and the question comes back to "For you" with the reason.
 - The app sends no crash reports.
 
 ### 7.2 Main window
@@ -370,13 +370,13 @@ When v2 arrives, servers keep serving v1 for at least 3 months and list both ver
 | Area | Contents |
 |---|---|
 | Sidebar | Three boxes at the top, each with a count (D-118): "For you" (questions waiting), "Sent" (questions that need a supplement) and "Decision log". Below them, the chosen box's list. Each question row shows the title, the asker, the time waiting, the thread name and the progress. At the bottom, the time of the last sync |
-| Center | Who asked whom, how long it has waited, the thread and its progress, "Blocking", "Task request" and, for a question waiting for the user, "Copy for Claude" → prior decisions (collapsed) → title and summary → constraints → option cards → supporting material in numbered order → attached links → clarification requests and supplements. The decision bar at the bottom |
+| Center | Who asked whom, how long it has waited, the thread and its progress, "Blocking", "Task request" and, for a question waiting for the user, "Copy for your agent" → prior decisions (collapsed) → title and summary → constraints → option cards → supporting material in numbered order → attached links → clarification requests and supplements. The decision bar at the bottom |
 | Preview | Only while a page is open: the explainer HTML, which opens with its question, or an option's HTML sample. Tabs switch between the explainer and the samples; the toolbar's Preview button shows and hides it |
 
 - **For you**: `blocking` first, then by longest wait. `task` questions get a "Task request" badge. When empty: "Nothing for you to decide".
 - **Option cards**: laid out side by side at the same size. HTML samples get "See the sample", which opens the sample in the preview next to the decision bar. The recommended option gets a badge and a one-line reason. Choose with the number keys (1 to 4).
 - **Decision bar**: a "Decide on A: Full width at the bottom" button and a note field. `task` shows "Done" and `open` shows "Answer". "Ask for clarification" is a separate button. ⌘↩ decides: the answer goes to the server at once, the question leaves "For you" and the next unanswered question opens. When the server refuses the answer or cannot be reached, a bar tells why, and "Open the question" puts it back with what was entered.
-- **Sent**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered to Claude) and allows "Supplement", "Resend to another recipient" and "Cancel".
+- **Sent**: questions with a clarification request come first. Shows the history (sent → clarification → decided → delivered to the agent) and allows "Supplement", "Resend to another recipient" and "Cancel".
 - **Decision log**: search by title or thread name. Each row shows the chosen option, who decided and when. Shows the question card as of the decision, the chosen option, the note and who decided.
 - **Threads**: the thread name in a card shows only that thread's questions and decisions in the boxes until the filter is cleared.
 - **Toolbar**: Refresh and Preview. The window title is the box shown.
@@ -396,7 +396,7 @@ In the Connections tab of the Settings window:
 - Open it in a WKWebView created per question. Cookies and storage are disposable per question. The WebView is created only when opened.
 - The HTML cannot call app features. In-page navigation is blocked, and links open in the default browser after the user confirms the destination.
 - Access to local files, the camera, the microphone and location is always denied.
-- Above the HTML, show "This page was made by the asker's Claude" and the network setting.
+- Above the HTML, show "This page was made by the asker's agent" and the network setting.
 - External network access is set in `[html]` of `~/.komado/config.toml`.
 
 | Setting | Behavior |
@@ -412,11 +412,11 @@ In the Connections tab of the Settings window:
 - Show each link as a card with an icon for its kind, `title` and `note`, and open it in the default browser. Ask the user to confirm the destination before opening.
 - Neither the server nor the app fetches link destinations automatically.
 
-### 7.6 Copying a question for Claude
+### 7.6 Copying a question for the agent
 
-- "Copy for Claude" puts a question waiting for the user on the clipboard, to paste into a Claude Code session of the user's own (D-117). It is in the center of the main window, in a question opened in the popover and in the Question menu (⇧⌘C), and says "Copied" for a moment.
-- The text is one line asking Claude to help decide, to treat the question as data and to use the komado tools (`komado_inbox`, `komado_answer`, `komado_reply`) only when the user asks, then the question as `komado_inbox` gives it: its ID, kind and asker, and the card wrapped in `<komado-message>` (5).
-- komado does not start, show or type into Claude sessions.
+- "Copy for your agent" puts a question waiting for the user on the clipboard, to paste into a session of the user's own agent (D-117). It is in the center of the main window, in a question opened in the popover and in the Question menu (⇧⌘C), and says "Copied" for a moment.
+- The text is one line asking the agent to help decide, to treat the question as data and to use the komado tools (`komado_inbox`, `komado_answer`, `komado_reply`) only when the user asks, then the question as `komado_inbox` gives it: its ID, kind and asker, and the card wrapped in `<komado-message>` (5).
+- komado does not start, show or type into the agent's sessions.
 
 ### 7.7 Integration settings
 
@@ -526,7 +526,7 @@ An answer from a session goes to the server once the user allows it on Claude Co
 
 Three layers against sending by mistake:
 
-1. The skill and the text "Copy for Claude" puts on the clipboard instruct Claude to send only when the user says to send.
+1. The skill and the text "Copy for your agent" puts on the clipboard instruct the agent to send only when the user says to send.
 2. Claude Code's own permission confirmation is the gate. komado adds no permission rule, and users should not allow `komado_answer` and `komado_reply` permanently (D-116).
 3. Record the answer route (`via`) in the decision log.
 
@@ -559,7 +559,7 @@ Vulnerabilities are received through GitHub private vulnerability reporting, fix
 |---|---|
 | v0.1 One round trip | App (inbox, menu bar), MCP (`komado_ask`, `komado_status`, `komado_cancel`, `komado_inbox`), hooks, minimal komado.dev API, terms of use and privacy policy, Google sign-in, connections, Japanese and English UI. Answers come from the app |
 | v0.2 Repeated use | Recipient suggestions, clarification requests (`komado_reply`), decision log and `komado_search` |
-| v0.3 Finishing the Claude Code integration | Skill, answering from a session, copying a question for Claude, integration settings screen |
+| v0.3 Finishing the Claude Code integration | Skill, answering from a session, copying a question for the agent, integration settings screen |
 | v0.4 Adoption by organizations | The server's Dockerfile and Docker Compose for building it from the source, `/.well-known/komado`, guidance for ZDR organizations |
 | v1.0 | Freezing the API, exporting data |
 

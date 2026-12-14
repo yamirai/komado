@@ -15,7 +15,7 @@ public enum AskerSession {
 
     public static let otherSession = BridgeError(
         code: "other_session",
-        message: "komado acts on a question the user asked only from the Claude Code session that asked it, and this session is a different one or has no session ID. The user can do this in the komado app."
+        message: "komado acts on a question the user asked only from the session that asked it, and this session is a different one or has no session ID. The user can do this in the komado app."
     )
 
     /// Throws when this session may not take the action on the question: `BridgeError.notYours`

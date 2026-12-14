@@ -34,7 +34,7 @@ public struct StrandedAnswers: Sendable {
     /// The notification for one stranded answer: what was decided and how to resume its session.
     public static func message(for question: Question) -> (title: String, body: String) {
         (
-            String(localized: "An answer is waiting for its Claude Code session"),
+            String(localized: "An answer is waiting for the session that asked"),
             String(localized: "“\(question.card.title)” was decided. Resume the session with claude --resume \(question.sessionId ?? "") to hand it over.")
         )
     }

@@ -1,6 +1,6 @@
 # komado developer guide
 
-komado lets an engineer's Claude Code session hand a decision to the person who owns it, such as a
+komado lets an engineer's coding agent (Claude Code) hand a decision to the person who owns it, such as a
 PdM or a designer, and brings the decision back into the session. This guide explains, in order,
 how komado is put together, how one question travels through it, how to work on the code, and how
 to run your own server.
@@ -53,11 +53,12 @@ app bundle; they reach the app over a Unix socket and never go out to the networ
 
 | Word | Meaning here |
 | --- | --- |
+| Agent | The AI coding agent a user works with, which asks through komado and receives the answers. komado works with Claude Code |
 | MCP | Model Context Protocol: how Claude Code calls tools in another program. `komado-mcp` offers seven `komado_*` tools (chapter 6) |
 | Hooks | Commands Claude Code runs at fixed points. komado uses `Stop` (Claude is about to finish its turn) and `UserPromptSubmit` (the user sends a prompt) |
 | Skill | Instructions Claude Code loads when they are relevant; the komado skill says when and how to ask a person |
 | Plugin | A bundle of a skill, MCP servers and hooks that Claude Code installs in one step. The app carries the komado plugin |
-| Copy for Claude | Copying a question sent to you, wrapped as data, to paste into your own Claude Code session for help deciding |
+| Copy for your agent | Copying a question sent to you, wrapped as data, to paste into a session of your own agent for help deciding |
 | OIDC | OpenID Connect, the sign-in standard komado relies on instead of passwords |
 | TypeSpec | The language the API is written in (chapter 7) |
 | `komado-ops` | The private repository that deploys komado.dev and builds the signed app; no komado code lives there |

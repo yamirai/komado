@@ -1,10 +1,10 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 # komado
 
-komado lets an engineer's Claude Code session ask a PdM or a designer for a decision, records the
+komado lets an engineer's coding agent (Claude Code) ask a PdM or a designer for a decision, records the
 decision, and brings it back to the work. It is a Mac menu bar app and a server.
 
-- The asking Claude prepares a question card; the person decides in the komado app.
+- The asking agent prepares a question card; the person decides in the komado app.
 - Answers come back to the session that asked, wrapped as a record of a decision.
 - Neither the app nor the server calls an AI API.
 
