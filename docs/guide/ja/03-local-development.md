@@ -87,7 +87,7 @@ claude plugin marketplace add --scope user "$PWD/app/resources/ClaudePlugins"
 | `lint` | `spec/` か `server/` が変わったとき | `pnpm lint`、`pnpm format:check` |
 | `server` | `server/`、生成した TypeScript の型、`spec/package.json` のいずれかが変わったとき | 型チェックとテスト（PostgreSQL サービス付き） |
 | `app` | `app/` か `spec/generated/openapi.yaml` が変わったとき | `vendor-grdb.sh --check`、`swift test`、XcodeGen、`xcodebuild`（macOS 26 のランナー） |
-| `ci-ok` | 常に | 必須の唯一のチェック。スキップされたジョブは成功とみなす |
+| `ci-ok` | 常に | 必須の唯一のチェック。変更のあった領域のジョブは成功していなければならず、変更がなくてスキップされたジョブは成功とみなす。各ジョブから渡された結果をログに出す |
 
 ワークフロー、アクション、`ci-changes.sh` を変えると全ジョブが動く。ルートの JavaScript ファイル（`package.json`、`pnpm-lock.yaml`、lint と format の設定）を変えると `spec` と `server` が動く。
 

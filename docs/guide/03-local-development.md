@@ -111,7 +111,7 @@ changed, and only those jobs run:
 | `lint` | `spec/` or `server/` changed | `pnpm lint`, `pnpm format:check` |
 | `server` | `server/`, the generated TypeScript types or `spec/package.json` changed | typecheck and tests, with a PostgreSQL service |
 | `app` | `app/` or `spec/generated/openapi.yaml` changed | `vendor-grdb.sh --check`, `swift test`, XcodeGen, `xcodebuild` (macOS 26 runner) |
-| `ci-ok` | always | The single required check; skipped jobs count as passed |
+| `ci-ok` | always | The single required check: a job whose area changed must succeed, and a job skipped because its area did not change counts as passed. It prints the result each job handed over |
 
 Changes to the workflow, the actions or `ci-changes.sh` run every job. Changes to the root
 JavaScript files (`package.json`, `pnpm-lock.yaml` and the lint and format settings) run `spec`

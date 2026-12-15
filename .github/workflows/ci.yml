@@ -114,12 +114,40 @@ jobs:
           xcodebuild -project Komado.xcodeproj -scheme Komado -destination 'platform=macOS'
           -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO build
 
-  # The single required check: passes when every job that ran passed (skipped areas count as passed).
+  # The single required check: a job whose area changed must have succeeded, and any other job must
+  # have succeeded or been skipped. A job that never got a runner is cancelled in the run but does
+  # not reach `needs` as cancelled, so looking only for failures would pass without it.
   ci-ok:
     if: always()
     needs: [changes, spdx, lint, spec, server, app]
     runs-on: ubuntu-latest
     steps:
+      # Keeps the result every job handed over in the log, to trace a check that passed or failed wrongly.
       - env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        run: test "$FAILED" = false
+          NEEDS: ${{ toJSON(needs) }}
+        run: printf '%s\n' "$NEEDS"
+      # Each job is given with its result ("missing" when empty, which would shift the words) and
+      # whether its area changed, as the job's `if` decides it.
+      - env:
+          JOBS: >-
+            changes ${{ needs.changes.result || 'missing' }} true
+            spdx ${{ needs.spdx.result || 'missing' }} true
+            spec ${{ needs.spec.result || 'missing' }} ${{ needs.changes.outputs.spec == 'true' }}
+            lint ${{ needs.lint.result || 'missing' }} ${{ needs.changes.outputs.spec == 'true' || needs.changes.outputs.server == 'true' }}
+            server ${{ needs.server.result || 'missing' }} ${{ needs.changes.outputs.server == 'true' }}
+            app ${{ needs.app.result || 'missing' }} ${{ needs.changes.outputs.app == 'true' }}
+        run: |
+          failed=0
+          # shellcheck disable=SC2086 # split into name, result and changed, three words per job
+          set -- $JOBS
+          while [ "$#" -ge 3 ]; do
+            if [ "$3" = true ] && [ "$2" != success ]; then
+              echo "::error::$1 had to run and succeed, but its result is '$2'"
+              failed=1
+            elif [ "$2" != success ] && [ "$2" != skipped ]; then
+              echo "::error::$1 is '$2'"
+              failed=1
+            fi
+            shift 3
+          done
+          exit "$failed"
