@@ -14,9 +14,9 @@ operators notice. The app and the server are released separately, under the tags
 
 ## Unreleased
 
-### App
+## app-v1.2.0 — 2026-12-15
 
-#### Changed
+### Changed
 
 - The first-run window links the privacy policy and asks for consent to provide personal data to Cloudflare, Inc. in the United States when komado.dev is used, so people who agreed before are asked once more.
 - Text that is not about Claude Code itself calls the AI that asks and receives answers "agent", for example "Copy for your agent" and "Delivered to the agent".
