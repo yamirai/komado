@@ -11,7 +11,7 @@
     "start": "node dist/node.mjs"
   },
   "dependencies": {
-    "@hono/node-server": "^2.1.11",
+    "@hono/node-server": "^2.1.13",
     "@komado/spec": "workspace:*",
     "better-sqlite3": "^13.2.0",
     "hono": "^5.0.1",
