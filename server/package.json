@@ -21,7 +21,7 @@
     "pg": "^8.23.1"
   },
   "devDependencies": {
-    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@cloudflare/vitest-plugin": "^1.12.0",
     "@cloudflare/workers-types": "^5.20261209.1",
     "@electric-sql/pglite": "^0.6.3",
     "@electric-sql/pglite-socket": "^0.3.3",
