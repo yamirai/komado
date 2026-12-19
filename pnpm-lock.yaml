@@ -223,8 +223,8 @@ importers:
         specifier: ^1.11.3
         version: 1.11.3(@types/node@26.6.12)(vitest@5.1.2(@types/node@26.6.12)(vite@8.3.8(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1)))
       '@cloudflare/workers-types':
-        specifier: ^5.20261209.1
-        version: 5.20261209.1
+        specifier: ^5.20261214.1
+        version: 5.20261214.1
       '@electric-sql/pglite':
         specifier: ^0.6.3
         version: 0.6.3
@@ -331,8 +331,8 @@ packages:
   '@cloudflare/workers-types@5.20261208.1':
     resolution: {integrity: sha512-ydbxtJZ76JPAYAOsziih9KRqm3V+e7/qdKwPu7hl3yaEbINqwM+QzdzT9Y1o5hhEgUEZANtF2BjCYrFJCZt38w==}
 
-  '@cloudflare/workers-types@5.20261209.1':
-    resolution: {integrity: sha512-lyB8jCoYY+hnnM3XbPmey85OtcSvzPdsakwi5ry5BYhoFUKAijYEncYPtzLYaRj1wYFrMzzozr6DzcGDsN0KAA==}
+  '@cloudflare/workers-types@5.20261214.1':
+    resolution: {integrity: sha512-31ZwUWHenjsDI5VVOqv3BGbgHbxw6GKOLrE9udoIhUAIOFbC9dbnt+zFc+nqtDGWd7hDV8xGu0ZJTCc05GEpSA==}
 
   '@cspotcode/source-map-support@0.8.1':
     resolution: {integrity: sha512-IchNf6dN4tHoMFIn/7OE8LWZ19Y6q/67Bmf6vnGREv8RSbBVb9LPJxEcnwrcwX6ixSvaiGoomAUvu4YSxXrVgw==}
@@ -2115,7 +2115,7 @@ snapshots:
 
   '@cloudflare/workers-types@5.20261208.1': {}
 
-  '@cloudflare/workers-types@5.20261209.1': {}
+  '@cloudflare/workers-types@5.20261214.1': {}
 
   '@cspotcode/source-map-support@0.8.1':
     dependencies:
