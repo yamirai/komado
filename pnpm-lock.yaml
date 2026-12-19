@@ -229,8 +229,8 @@ importers:
         specifier: ^0.6.3
         version: 0.6.3
       '@electric-sql/pglite-socket':
-        specifier: ^0.3.3
-        version: 0.3.3(@electric-sql/pglite-age@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_hashids@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_ivm@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_textsearch@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_uuidv7@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgtap@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgvector@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite@0.6.3)
+        specifier: ^0.3.4
+        version: 0.3.4(@electric-sql/pglite-age@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_hashids@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_ivm@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_textsearch@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_uuidv7@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgtap@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgvector@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite@0.6.3)
       '@types/better-sqlite3':
         specifier: ^9.6.0
         version: 9.6.0
@@ -373,8 +373,8 @@ packages:
     peerDependencies:
       '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-socket@0.3.3':
-    resolution: {integrity: sha512-Y/XSoVr0OWWk/Pz/P6TuAa3uiMgklc6ltNT4v9Qqdku6m9ZdadW0fd1MlIltMFDGnazX/YVMnpqhVNAVfeJ6/Q==}
+  '@electric-sql/pglite-socket@0.3.4':
+    resolution: {integrity: sha512-YByl2+tzRDu2TgOIV1iFd/XmDsIk3XJW83ttb5mUzdSGHAINq8LB3KPBMupfA1FaaXb6bghAdx9caUa3/FBopA==}
     hasBin: true
     peerDependencies:
       '@electric-sql/pglite': 0.6.3
@@ -2149,7 +2149,7 @@ snapshots:
     dependencies:
       '@electric-sql/pglite': 0.6.3
 
-  '@electric-sql/pglite-socket@0.3.3(@electric-sql/pglite-age@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_hashids@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_ivm@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_textsearch@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_uuidv7@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgtap@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgvector@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite@0.6.3)':
+  '@electric-sql/pglite-socket@0.3.4(@electric-sql/pglite-age@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_hashids@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_ivm@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_textsearch@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pg_uuidv7@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgtap@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite-pgvector@0.1.3(@electric-sql/pglite@0.6.3))(@electric-sql/pglite@0.6.3)':
     dependencies:
       '@electric-sql/pglite': 0.6.3
       '@electric-sql/pglite-age': 0.1.3(@electric-sql/pglite@0.6.3)
