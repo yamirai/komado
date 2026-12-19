@@ -196,7 +196,7 @@ importers:
     dependencies:
       '@hono/node-server':
         specifier: ^2.1.11
-        version: 2.1.11(hono@5.0.1)
+        version: 2.1.11(hono@5.0.3)
       '@komado/spec':
         specifier: workspace:*
         version: link:../spec
@@ -204,8 +204,8 @@ importers:
         specifier: ^13.2.0
         version: 13.2.0
       hono:
-        specifier: ^5.0.1
-        version: 5.0.1
+        specifier: ^5.0.3
+        version: 5.0.3
       jose:
         specifier: ^6.3.1
         version: 6.3.1
@@ -1556,8 +1556,8 @@ packages:
     resolution: {integrity: sha512-XjH1AECxf0giL2V1aU8vKyRR2ppRUb5c0EvT7zuJTokQ74bNo52zOtghqdWIqrhUD79fo3x0WfKZdOqxF6LG1Q==}
     engines: {node: '>=18'}
 
-  hono@5.0.1:
-    resolution: {integrity: sha512-siurwv4W+0FS3eK2HSrvq01HB3HPC4dQCKtjiKVArZfCFgZldKjAqjrSJwjGTFY3oDjOrholT29hcV/VzMiiWw==}
+  hono@5.0.3:
+    resolution: {integrity: sha512-2xMH6gh8+aX9cAOtx+IflNZIwEHP5tvs7ENACWW07kyAIAdSqKl3XkfcTvZLfIgmAuPvhOSVcCW6toMOMpHANw==}
     engines: {node: '>=22.12.0'}
 
   is-safe-filename@0.1.1:
@@ -2261,9 +2261,9 @@ snapshots:
   '@esbuild/win32-x64@0.28.2':
     optional: true
 
-  '@hono/node-server@2.1.11(hono@5.0.1)':
+  '@hono/node-server@2.1.11(hono@5.0.3)':
     dependencies:
-      hono: 5.0.1
+      hono: 5.0.3
 
   '@img/colour@1.1.0': {}
 
@@ -2964,7 +2964,7 @@ snapshots:
 
   get-east-asian-width@1.7.0: {}
 
-  hono@5.0.1: {}
+  hono@5.0.3: {}
 
   is-safe-filename@0.1.1: {}
 
