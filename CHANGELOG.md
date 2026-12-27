@@ -14,9 +14,9 @@ operators notice. The app and the server are released separately, under the tags
 
 ## Unreleased
 
-### App
+## app-v1.2.1 — 2026-12-27
 
-#### Fixed
+### Fixed
 
 - The tools komado provides to Claude Code no longer make macOS log a provisioning profile error each time they start.
 
